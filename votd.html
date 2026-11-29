@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body {
+      margin: 0; padding: 10px; background: transparent;
+      font-family: 'VT323', monospace; color: #5C4B51;
+    }
+    .votd-box {
+      background: #FFF9FB; border: 2px solid #F4B8C8;
+      border-radius: 12px; box-shadow: 3px 3px 0px #FADADD;
+      padding: 14px 18px; font-size: 20px; line-height: 1.4;
+    }
+    .votd-title {
+      font-size: 16px; color: #D46A8C; margin-bottom: 6px; letter-spacing: 1px;
+    }
+    .dailyVerses.bibleText { font-size: 21px; margin-bottom: 6px; }
+    .dailyVerses.bibleVerse a {
+      color: #8A5A9E; text-decoration: none; font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="votd-box">
+    <div class="votd-title">✨ VERSE OF THE DAY (ESV) ✨</div>
+    <div id="dailyVersesWrapper"></div>
+  </div>
+  <script async defer src="https://dailyverses.net"></script>
+</body>
+</html>
