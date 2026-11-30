@@ -6,71 +6,43 @@
   <title>Bible Memory Arcade | CCBG RPG</title>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
-    @font-face {
-      font-family: 'PressStart2P';
-      src: url('./PressStart2P-Regular.ttf') format('truetype');
-    }
-    @font-face {
-      font-family: 'Unlucky';
-      src: url('./Unlucky%20Handwriting.ttf') format('truetype');
-    }
+    @font-face { font-family: 'PressStart2P'; src: url('./PressStart2P-Regular.ttf') format('truetype'); }
+    @font-face { font-family: 'Unlucky'; src: url('./Unlucky%20Handwriting.ttf') format('truetype'); }
     :root {
       --bg: #fdf4f8; --ink: #35294c; --sh: #8c7aa9; --white: #ffffff;
       --pink: #ffd1e6; --lav: #e6dcff; --blue: #d6f0ff;
       --mint: #d7f9e9; --yel: #fff4c2; --peach: #ffe2cc;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0; padding: 14px; background: var(--bg);
-      color: var(--ink); font-family: 'Unlucky', cursive, sans-serif; font-size: 20px;
-    }
-    .px, .btn, .win-bar { font-family: 'PressStart2P', 'Press Start 2P', monospace; letter-spacing: 0.5px; }
-    .arcade-wrap {
-      max-width: 1120px; margin: 0 auto; background: var(--white);
-      border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink);
-    }
-    .hud-bar {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; padding: 10px 14px; background: var(--peach); border-bottom: 3px solid var(--ink);
-    }
-    .xp-track {
-      width: 160px; height: 14px; background: var(--white);
-      border: 2px solid var(--ink); display: inline-block; vertical-align: middle; overflow: hidden;
-    }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--ink); font-family: 'Unlucky', cursive, sans-serif; font-size: 20px; }
+    .px, .btn, .win-bar, select { font-family: 'PressStart2P', 'Press Start 2P', monospace; letter-spacing: 0.5px; }
+    .arcade-wrap { max-width: 1120px; margin: 0 auto; background: var(--white); border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+    .hud-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; background: var(--peach); border-bottom: 3px solid var(--ink); }
+    .level-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; background: var(--blue); border-bottom: 3px solid var(--ink); }
+    .xp-track { width: 130px; height: 14px; background: var(--white); border: 2px solid var(--ink); display: inline-block; vertical-align: middle; overflow: hidden; }
     .xp-fill { height: 100%; background: #8ce99a; width: 0%; transition: width 0.3s; }
-    .btn {
-      font-size: 10px; padding: 8px 12px; background: var(--white); color: var(--ink);
-      border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer;
-    }
+    .btn { font-size: 9px; padding: 7px 10px; background: var(--white); color: var(--ink); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
     .btn:hover { background: var(--yel); transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--ink); }
     .btn.active { background: var(--lav); }
-    .c-pink { background: var(--pink); } .c-lav { background: var(--lav); }
-    .c-blue { background: var(--blue); } .c-mint { background: var(--mint); }
-    .c-yel { background: var(--yel); } .c-peach { background: var(--peach); }
-    .body-pad { padding: 16px; }
+    select { font-size: 9px; padding: 6px 8px; border: 2px solid var(--ink); background: var(--white); color: var(--ink); }
+    .c-pink { background: var(--pink); } .c-lav { background: var(--lav); } .c-blue { background: var(--blue); }
+    .c-mint { background: var(--mint); } .c-yel { background: var(--yel); } .c-peach { background: var(--peach); }
+    .body-pad { padding: 14px; }
     .win-box { border: 3px solid var(--ink); background: var(--white); box-shadow: 4px 4px 0 var(--ink); margin-bottom: 14px; }
-    .win-bar { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-bottom: 3px solid var(--ink); font-size: 10px; }
-    .win-content { padding: 16px; }
-    .tile-pool, .answer-slot {
-      min-height: 54px; padding: 10px; border: 2px dashed var(--ink);
-      background: #fff9fc; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0;
-    }
+    .win-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 12px; border-bottom: 3px solid var(--ink); font-size: 9px; }
+    .win-content { padding: 14px; }
+    .clue-pill { display: inline-block; padding: 4px 10px; background: var(--yel); border: 2px solid var(--ink); font-size: 18px; margin-bottom: 10px; }
+    .tile-pool, .answer-slot { min-height: 52px; padding: 10px; border: 2px dashed var(--ink); background: #fff9fc; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
     .answer-slot { border-style: solid; background: var(--blue); }
-    .word-tile {
-      padding: 6px 12px; background: var(--yel); border: 2px solid var(--ink);
-      box-shadow: 2px 2px 0 var(--ink); cursor: pointer; font-size: 20px; user-select: none;
-    }
+    .word-tile { padding: 6px 12px; background: var(--yel); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; font-size: 20px; user-select: none; }
     .word-tile:hover { background: var(--pink); }
-    .choice-btn {
-      display: block; width: 100%; text-align: left; padding: 10px 14px; margin: 8px 0;
-      background: var(--white); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
-      font-family: 'Unlucky', cursive, sans-serif; font-size: 20px; cursor: pointer; color: var(--ink);
-    }
+    .choice-btn { display: block; width: 100%; text-align: left; padding: 10px 14px; margin: 8px 0; background: var(--white); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); font-family: 'Unlucky', cursive, sans-serif; font-size: 20px; cursor: pointer; color: var(--ink); }
     .choice-btn:hover { background: var(--lav); }
     .choice-btn.correct { background: var(--mint); }
     .choice-btn.wrong { background: var(--pink); }
     .game-panel { display: none; }
     .game-panel.active { display: block; }
+    .inp { width: 100%; padding: 7px; border: 2px solid var(--ink); font-family: inherit; font-size: 19px; margin-bottom: 8px; }
   </style>
 </head>
 <body>
@@ -84,12 +56,29 @@
         <span class="px" style="font-size:9px;">XP: <span id="xp-num">0</span>/100</span>
         <div class="xp-track"><div class="xp-fill" id="xp-bar"></div></div>
         <span class="px" style="font-size:9px; color:#d44;">&#9829; <span id="hearts-num">3</span></span>
+        <button class="btn c-pink" onclick="resetArcade()">↻ RESET</button>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:6px;">
         <button class="btn active" id="tab-btn-mem" onclick="openGame('mem')">📜 VERSE QUEST</button>
-        <button class="btn" id="tab-btn-hist" onclick="openGame('hist')">⚔️ HISTORY BOSS</button>
-        <button class="btn c-mint" id="tab-btn-add" onclick="openGame('add')">+ ADD VERSE</button>
+        <button class="btn" id="tab-btn-hist" onclick="openGame('hist')">⚔️ BIBLE TRIVIA</button>
+        <button class="btn c-mint" id="tab-btn-add" onclick="openGame('add')">+ BUILD QUESTS</button>
       </div>
+    </div>
+
+    <!-- CANONICAL BOOK ORDER LEVEL SELECTOR -->
+    <div class="level-bar">
+      <span class="px" style="font-size:9px;">CANONICAL STAGE:</span>
+      <select id="canon-stage" onchange="changeStage()">
+        <option value="1">STAGE 1: GENESIS (BEGINNINGS)</option>
+        <option value="2">STAGE 2: EXODUS – DEUTERONOMY</option>
+        <option value="3">STAGE 3: JOSHUA – ESTHER</option>
+        <option value="4">STAGE 4: JOB – SONG OF SOLOMON</option>
+        <option value="5">STAGE 5: ISAIAH – MALACHI</option>
+        <option value="6">STAGE 6: GOSPELS &amp; ACTS</option>
+        <option value="7">STAGE 7: EPISTLES &amp; REVELATION</option>
+        <option value="ALL">ALL 66 BOOKS (MASTER MIX)</option>
+      </select>
+      <span id="deck-count" style="font-size:18px; color:var(--ink);"></span>
     </div>
 
     <div class="body-pad">
@@ -114,37 +103,75 @@
         </div>
       </section>
 
-      <!-- GAME 2: ANCIENT HISTORY & BIBLICAL ORIGINS BOSS BATTLE -->
+      <!-- GAME 2: OPEN-BOOK BIBLE TRIVIA & ANCIENT HISTORY -->
       <section id="game-hist" class="game-panel">
         <div class="win-box">
           <div class="win-bar c-lav">
-            <span>ANCIENT HISTORY &amp; ORIGINS BOSS BATTLE</span>
+            <span>OPEN-BOOK BIBLE &amp; ANCIENT HISTORY QUEST</span>
             <span id="hist-progress"></span>
           </div>
           <div class="win-content">
+            <div class="clue-pill">📖 LOOK UP IN YOUR BIBLE: <strong id="hist-clue"></strong></div>
             <div id="hist-q" style="font-size:22px; font-weight:bold; margin-bottom:10px;"></div>
             <div id="hist-choices"></div>
             <div id="hist-exp" style="margin-top:10px; padding:10px; background:var(--yel); border:2px solid var(--ink); display:none;"></div>
-            <button class="btn c-blue" id="hist-next-btn" onclick="nextHistory()" style="margin-top:10px; display:none;">NEXT BATTLE ➔</button>
+            <button class="btn c-blue" id="hist-next-btn" onclick="nextHistory()" style="margin-top:10px; display:none;">NEXT QUEST ➔</button>
           </div>
         </div>
       </section>
 
-      <!-- CUSTOM STUDY DECK VERSE ADDER -->
+      <!-- PIN-PROTECTED FIREBASE QUEST & VERSE BUILDER -->
       <section id="game-add" class="game-panel">
         <div class="win-box">
-          <div class="win-bar c-mint"><span>ADD CUSTOM ESV VERSE TO YOUR DECK</span><span>SAVES TO DEVICE</span></div>
+          <div class="win-bar c-mint"><span>ADMIN QUEST BUILDER (SYNCED TO FIREBASE)</span><span id="pin-badge">LOCKED</span></div>
           <div class="win-content">
-            <div style="margin-bottom:8px;">
-              <label class="px" style="font-size:9px; display:block; margin-bottom:4px;">VERSE REFERENCE (E.G. ROMANS 8:28):</label>
-              <input type="text" id="new-v-ref" placeholder="Romans 8:28 (ESV)" style="width:100%; padding:8px; border:2px solid var(--ink); font-family:inherit; font-size:20px;">
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; padding:8px; background:var(--yel); border:2px solid var(--ink);">
+              <span class="px" style="font-size:9px;">ADMIN PIN:</span>
+              <input type="password" id="admin-pin-inp" placeholder="Enter PIN" style="padding:5px 8px; border:2px solid var(--ink); width:130px;">
+              <button class="btn c-pink" onclick="unlockBuilder()">UNLOCK</button>
+              <span id="sync-status" style="font-size:18px; font-weight:bold;"></span>
             </div>
-            <div style="margin-bottom:10px;">
-              <label class="px" style="font-size:9px; display:block; margin-bottom:4px;">ESV VERSE TEXT:</label>
-              <textarea id="new-v-txt" rows="3" placeholder="And we know that for those who love God all things work together for good..." style="width:100%; padding:8px; border:2px solid var(--ink); font-family:inherit; font-size:20px;"></textarea>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px;">
+              <!-- ADD TRIVIA QUESTION -->
+              <div style="border:2px solid var(--ink); padding:12px; background:#fff9fc;">
+                <div class="px" style="font-size:9px; margin-bottom:8px;">+ ADD OPEN-BOOK TRIVIA QUESTION</div>
+                <select id="q-stage" class="inp">
+                  <option value="1">Stage 1: Genesis</option>
+                  <option value="2">Stage 2: Exodus – Deuteronomy</option>
+                  <option value="3">Stage 3: Joshua – Esther</option>
+                  <option value="4">Stage 4: Job – Song of Solomon</option>
+                  <option value="5">Stage 5: Isaiah – Malachi</option>
+                  <option value="6">Stage 6: Gospels &amp; Acts</option>
+                  <option value="7">Stage 7: Epistles &amp; Revelation</option>
+                </select>
+                <input type="text" id="q-clue" class="inp" placeholder="Bible Clue (e.g. Genesis 6:14)">
+                <input type="text" id="q-text" class="inp" placeholder="Question (e.g. What wood did Noah build the ark from?)">
+                <input type="text" id="q-c0" class="inp" placeholder="Choice A (Correct Answer)">
+                <input type="text" id="q-c1" class="inp" placeholder="Choice B (Wrong)">
+                <input type="text" id="q-c2" class="inp" placeholder="Choice C (Wrong)">
+                <input type="text" id="q-c3" class="inp" placeholder="Choice D (Wrong)">
+                <input type="text" id="q-exp" class="inp" placeholder="Fun Fact / Explanation after answering">
+                <button class="btn c-lav" onclick="addTriviaCloud()">💾 SAVE TRIVIA TO CLOUD</button>
+              </div>
+
+              <!-- ADD MEMORY VERSE -->
+              <div style="border:2px solid var(--ink); padding:12px; background:#f4fbff;">
+                <div class="px" style="font-size:9px; margin-bottom:8px;">+ ADD ESV MEMORY VERSE</div>
+                <select id="v-stage" class="inp">
+                  <option value="1">Stage 1: Genesis</option>
+                  <option value="2">Stage 2: Exodus – Deuteronomy</option>
+                  <option value="3">Stage 3: Joshua – Esther</option>
+                  <option value="4">Stage 4: Job – Song of Solomon</option>
+                  <option value="5">Stage 5: Isaiah – Malachi</option>
+                  <option value="6">Stage 6: Gospels &amp; Acts</option>
+                  <option value="7">Stage 7: Epistles &amp; Revelation</option>
+                </select>
+                <input type="text" id="new-v-ref" class="inp" placeholder="Reference (e.g. Genesis 1:1 (ESV))">
+                <textarea id="new-v-txt" class="inp" rows="4" placeholder="In the beginning, God created the heavens and the earth."></textarea>
+                <button class="btn c-mint" onclick="addVerseCloud()">💾 SAVE VERSE TO CLOUD</button>
+              </div>
             </div>
-            <button class="btn c-pink" onclick="saveCustomVerse()">💾 SAVE TO VERSE QUEST</button>
-            <span id="add-msg" style="margin-left:10px; font-weight:bold;"></span>
           </div>
         </div>
       </section>
@@ -152,27 +179,39 @@
   </div>
 
   <script>
-    const defaultVerses = [
-      { ref: "Psalm 51:10 (ESV)", text: "Create in me a clean heart, O God, and renew a right spirit within me." },
-      { ref: "Proverbs 3:5–6 (ESV)", text: "Trust in the LORD with all your heart, and do not lean on your own understanding. In all your ways acknowledge him, and he will make straight your paths." },
-      { ref: "Psalm 119:105 (ESV)", text: "Your word is a lamp to my feet and a light to my path." },
-      { ref: "Isaiah 41:10 (ESV)", text: "Fear not, for I am with you; be not dismayed, for I am your God; I will strengthen you, I will help you." },
-      { ref: "Philippians 4:6 (ESV)", text: "Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God." },
-      { ref: "Joshua 1:9 (ESV)", text: "Have I not commanded you? Be strong and courageous. Do not be frightened, and do not be dismayed, for the LORD your God is with you wherever you go." }
-    ];
-    let savedCustom = JSON.parse(localStorage.getItem('ccbg-custom-verses') || '[]');
-    let verseDeck = defaultVerses.concat(savedCustom);
-    let xp = parseInt(localStorage.getItem('ccbg-xp') || '0', 10);
-    let hearts = 3, vIdx = 0, hIdx = 0, currentChunks = [], chosenChunks = [];
+    const ARCADE_DB = 'https://firebaseio.com';
+    let builderPin = '';
 
-    const historyQs = [
-      { q: "Which ancient empire conquered the Northern Kingdom of Israel in 722 BC?", opts: ["Assyria", "Babylon", "Persia", "Rome"], a: 0, exp: "The Assyrian Empire captured Samaria in 722 BC under Shalmaneser V and Sargon II (2 Kings 17)." },
-      { q: "Which Persian king issued the decree allowing Jewish exiles to return and rebuild the Jerusalem Temple?", opts: ["Nebuchadnezzar", "Cyrus the Great", "Darius the Mede", "Artaxerxes"], a: 1, exp: "Cyrus the Great issued this decree in 538 BC, fulfilling Isaiah's prophecy (Ezra 1:1–4)." },
-      { q: "Where were the Dead Sea Scrolls discovered starting in 1946–1947?", opts: ["Mount Sinai", "Qumran Caves", "Jericho", "Antioch"], a: 1, exp: "Shepherds found ancient Hebrew manuscripts in caves at Qumran near the Dead Sea—confirming the accuracy of Old Testament texts!" },
-      { q: "What language was the majority of the New Testament originally written in?", opts: ["Latin", "Biblical Hebrew", "Koine Greek", "Aramaic"], a: 2, exp: "Koine (common) Greek was the everyday trade language across the Roman Empire, allowing the Gospel to spread rapidly." },
-      { q: "Which river valley was home to Ur, the city Abraham originally left in Genesis 11?", opts: ["Nile Valley", "Jordan Valley", "Mesopotamia (Tigris & Euphrates)", "Indus Valley"], a: 2, exp: "Ur of the Chaldeans was a major Sumerian city in southern Mesopotamia near the Euphrates River." },
-      { q: "Who ruled Judea as Roman-appointed king when Jesus was born in Bethlehem?", opts: ["Pontius Pilate", "Herod the Great", "Caesar Augustus", "Herod Antipas"], a: 1, exp: "Herod the Great reigned over Judea until 4 BC and rebuilt the Second Temple complex in Jerusalem (Matthew 2:1)." }
+    const starterVerses = [
+      { stage: "1", ref: "Genesis 1:1 (ESV)", text: "In the beginning, God created the heavens and the earth." },
+      { stage: "1", ref: "Genesis 1:27 (ESV)", text: "So God created man in his own image, in the image of God he created him; male and female he created them." },
+      { stage: "1", ref: "Genesis 15:6 (ESV)", text: "And he believed the LORD, and he counted it to him as righteousness." },
+      { stage: "1", ref: "Genesis 50:20 (ESV)", text: "As for you, you meant evil against me, but God meant it for good." },
+      { stage: "2", ref: "Deuteronomy 31:6 (ESV)", text: "Be strong and courageous. Do not fear or be in dread of them, for it is the LORD your God who goes with you." },
+      { stage: "3", ref: "Joshua 1:9 (ESV)", text: "Have I not commanded you? Be strong and courageous. Do not be frightened, and do not be dismayed, for the LORD your God is with you wherever you go." },
+      { stage: "4", ref: "Psalm 51:10 (ESV)", text: "Create in me a clean heart, O God, and renew a right spirit within me." },
+      { stage: "4", ref: "Proverbs 3:5–6 (ESV)", text: "Trust in the LORD with all your heart, and do not lean on your own understanding. In all your ways acknowledge him, and he will make straight your paths." },
+      { stage: "5", ref: "Isaiah 41:10 (ESV)", text: "Fear not, for I am with you; be not dismayed, for I am your God; I will strengthen you, I will help you." },
+      { stage: "6", ref: "John 1:1 (ESV)", text: "In the beginning was the Word, and the Word was with God, and the Word was God." },
+      { stage: "7", ref: "Philippians 4:6 (ESV)", text: "Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God." }
     ];
+
+        const starterTrivia = [
+      { stage: "1", clue: "Genesis 1:3–5", q: "What did God create on the very first day of creation?", opts: ["Light", "Sun and Moon", "Dry land and plants", "Birds and sea creatures"], a: 0, exp: "God spoke light into existence on Day 1 and separated light from darkness (Genesis 1:3–5)!" },
+      { stage: "1", clue: "Genesis 2:7–8", q: "What was the name of the garden God planted in the east for Adam?", opts: ["Eden", "Gethsemane", "Canaan", "Sinai"], a: 0, exp: "God formed man from dust and placed him in the Garden of Eden (Genesis 2:8)." },
+      { stage: "1", clue: "Genesis 6:14", q: "What type of wood did God tell Noah to use to build the ark?", opts: ["Gopher wood", "Cedar of Lebanon", "Acacia wood", "Olive wood"], a: 0, exp: "God instructed Noah to make an ark of gopher wood (Genesis 6:14)." },
+      { stage: "1", clue: "Genesis 9:13", q: "What sign did God set in the clouds as a covenant never to flood the whole earth again?", opts: ["A rainbow", "A pillar of fire", "A bright star", "A dove"], a: 0, exp: "God placed His rainbow in the clouds as a reminder of His covenant (Genesis 9:13)." },
+      { stage: "1", clue: "Genesis 11:31", q: "Which ancient Mesopotamian city did Abram leave with his father Terah?", opts: ["Ur of the Chaldeans", "Nineveh", "Jericho", "Damascus"], a: 0, exp: "Ur was a major Sumerian city near the Euphrates River (Genesis 11:31)." },
+      { stage: "1", clue: "Genesis 37:3", q: "What special gift did Jacob give his son Joseph that made his brothers jealous?", opts: ["A robe of many colors", "A bronze sword", "A flock of sheep", "A silver cup"], a: 0, exp: "Israel loved Joseph and made him a robe of many colors (Genesis 37:3)." },
+      { stage: "2", clue: "Exodus 3:2", q: "How did the angel of the LORD appear to Moses at Mount Horeb?", opts: ["In a flame of fire out of a bush", "In a whirlwind", "In a dream at night", "As a cloud of smoke"], a: 0, exp: "The bush was burning with fire, yet it was not consumed (Exodus 3:2)." },
+      { stage: "3", clue: "2 Kings 17:6", q: "Which ancient empire conquered the Northern Kingdom of Israel in 722 BC?", opts: ["Assyria", "Babylon", "Persia", "Rome"], a: 0, exp: "The King of Assyria captured Samaria and carried Israel into exile (2 Kings 17:6)." },
+      { stage: "5", clue: "Ezra 1:1–2", q: "Which Persian king issued the decree allowing Jewish exiles to return and rebuild the Temple?", opts: ["Cyrus the Great", "Nebuchadnezzar", "Darius", "Artaxerxes"], a: 0, exp: "Cyrus king of Persia issued this decree in 538 BC (Ezra 1:1–2)." },
+      { stage: "6", clue: "Matthew 2:1", q: "Who was king of Judea when Jesus was born in Bethlehem?", opts: ["Herod the Great", "Pontius Pilate", "Caesar Augustus", "Herod Antipas"], a: 0, exp: "Jesus was born in Bethlehem of Judea in the days of Herod the king (Matthew 2:1)." },
+      { stage: "7", clue: "Acts 17:11", q: "Which city's believers examined the Scriptures daily to verify Paul's teaching?", opts: ["Berea", "Corinth", "Ephesus", "Thessalonica"], a: 0, exp: "The Bereans examined the Scriptures daily (Acts 17:11)!" }
+    ];
+    let cloudData = { verses: [], trivia: [] };
+    let xp = parseInt(localStorage.getItem('ccbg-xp') || '0', 10);
+    let hearts = 3, vIdx = 0, hIdx = 0, currentChunks = [], chosenChunks = [], activeVerses = [], activeTrivia = [];
 
     const ranks = ["LV.1 SEEKER", "LV.2 SCROLL READER", "LV.3 BEREAN SCHOLAR", "LV.4 TRUTH KEEPER", "LV.5 ARMOR BEARER"];
     function updateHUD() {
@@ -183,12 +222,36 @@
       document.getElementById('hearts-num').textContent = hearts;
       localStorage.setItem('ccbg-xp', xp);
     }
+
+    function resetArcade() {
+      xp = 0; hearts = 3; vIdx = 0; hIdx = 0;
+      localStorage.setItem('ccbg-xp', '0');
+      updateHUD();
+      changeStage();
+    }
+
+    function changeStage() {
+      const st = document.getElementById('canon-stage').value;
+      const allV = starterVerses.concat(cloudData.verses || []);
+      const allT = starterTrivia.concat(cloudData.trivia || []);
+      activeVerses = st === 'ALL' ? allV : allV.filter(x => x.stage === st);
+      activeTrivia = st === 'ALL' ? allT : allT.filter(x => x.stage === st);
+      if (!activeVerses.length) activeVerses = allV;
+      if (!activeTrivia.length) activeTrivia = allT;
+      activeTrivia = activeTrivia.slice().sort(() => Math.random() - 0.5);
+      vIdx = 0; hIdx = 0;
+      document.getElementById('deck-count').textContent = '(' + activeVerses.length + ' Verses • ' + activeTrivia.length + ' Quests)';
+      loadScramble();
+      loadHistory();
+    }
+
     function openGame(id) {
       document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.hud-bar .btn').forEach(b => b.classList.remove('active'));
       document.getElementById('game-' + id).classList.add('active');
       document.getElementById('tab-btn-' + id).classList.add('active');
     }
+
     function chunkVerse(text) {
       const words = text.split(' ');
       const chunks = [];
@@ -196,7 +259,7 @@
       return chunks;
     }
     function loadScramble() {
-      const item = verseDeck[vIdx % verseDeck.length];
+      const item = activeVerses[vIdx % activeVerses.length];
       document.getElementById('mem-ref').textContent = item.ref;
       document.getElementById('mem-feedback').textContent = '';
       currentChunks = chunkVerse(item.text);
@@ -234,41 +297,88 @@
     function nextScramble() { vIdx++; loadScramble(); }
 
     function loadHistory() {
-      const item = historyQs[hIdx % historyQs.length];
-      document.getElementById('hist-progress').textContent = 'QUEST ' + ((hIdx % historyQs.length) + 1) + ' OF ' + historyQs.length;
+      const item = activeTrivia[hIdx % activeTrivia.length];
+      document.getElementById('hist-progress').textContent = 'QUEST #' + (hIdx + 1) + ' (ENDLESS MODE)';
+      document.getElementById('hist-clue').textContent = item.clue || 'Search the Scriptures';
       document.getElementById('hist-q').textContent = item.q;
       document.getElementById('hist-exp').style.display = 'none';
       document.getElementById('hist-next-btn').style.display = 'none';
       const box = document.getElementById('hist-choices'); box.innerHTML = '';
-      item.opts.forEach((opt, i) => {
-        const b = document.createElement('button'); b.className = 'choice-btn'; b.textContent = opt;
+      const mixed = item.opts.map((txt, idx) => ({ txt, isRight: idx === item.a })).sort(() => Math.random() - 0.5);
+      mixed.forEach((optObj) => {
+        const b = document.createElement('button'); b.className = 'choice-btn'; b.textContent = optObj.txt;
         b.onclick = () => {
-          document.querySelectorAll('.choice-btn').forEach(x => x.disabled = true);
-          if (i === item.a) { b.classList.add('correct'); xp += 30; updateHUD(); }
-          else { b.classList.add('wrong'); document.querySelectorAll('.choice-btn')[item.a].classList.add('correct'); }
+          document.querySelectorAll('.choice-btn').forEach(x => { x.disabled = true; if (x.dataset.right === '1') x.classList.add('correct'); });
+          if (optObj.isRight) { b.classList.add('correct'); xp += 30; updateHUD(); }
+          else { b.classList.add('wrong'); hearts = Math.max(1, hearts - 1); updateHUD(); }
           const exp = document.getElementById('hist-exp');
-          exp.textContent = (i === item.a ? '⚔️ +30 XP! ' : '📜 Lore Note: ') + item.exp;
+          exp.textContent = (optObj.isRight ? '⚔️ +30 XP! ' : '📜 Open-Book Note: ') + item.exp;
           exp.style.display = 'block';
           document.getElementById('hist-next-btn').style.display = 'inline-block';
         };
+        if (optObj.isRight) b.dataset.right = '1';
         box.appendChild(b);
       });
     }
-    function nextHistory() { hIdx++; loadHistory(); }
-
-    function saveCustomVerse() {
-      const ref = document.getElementById('new-v-ref').value.trim();
-      const txt = document.getElementById('new-v-txt').value.trim();
-      if (!ref || !txt) return;
-      savedCustom.push({ ref, text: txt });
-      localStorage.setItem('ccbg-custom-verses', JSON.stringify(savedCustom));
-      verseDeck = defaultVerses.concat(savedCustom);
-      document.getElementById('new-v-ref').value = '';
-      document.getElementById('new-v-txt').value = '';
-      document.getElementById('add-msg').textContent = '✨ Added to Verse Quest!';
+    function nextHistory() {
+      hIdx++;
+      if (hIdx % activeTrivia.length === 0) activeTrivia.sort(() => Math.random() - 0.5);
+      loadHistory();
     }
 
-    updateHUD(); loadScramble(); loadHistory();
+    function unlockBuilder() {
+      const val = document.getElementById('admin-pin-inp').value.trim();
+      if (val) { builderPin = val; document.getElementById('pin-badge').textContent = 'UNLOCKED'; document.getElementById('sync-status').textContent = 'Ready to sync!'; }
+    }
+    async function pushArcade() {
+      if (!builderPin) { document.getElementById('sync-status').textContent = 'Enter PIN first!'; return; }
+      const res = await fetch(ARCADE_DB, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verses: cloudData.verses || [], trivia: cloudData.trivia || [], _pin: builderPin })
+      });
+      document.getElementById('sync-status').textContent = res.ok ? 'SAVED TO CLOUD ✓' : 'WRONG PIN!';
+    }
+    async function addTriviaCloud() {
+      const stage = document.getElementById('q-stage').value;
+      const clue = document.getElementById('q-clue').value.trim();
+      const q = document.getElementById('q-text').value.trim();
+      const c0 = document.getElementById('q-c0').value.trim();
+      const c1 = document.getElementById('q-c1').value.trim();
+      const c2 = document.getElementById('q-c2').value.trim();
+      const c3 = document.getElementById('q-c3').value.trim();
+      const exp = document.getElementById('q-exp').value.trim();
+      if (!q || !c0 || !c1) return;
+      cloudData.trivia = cloudData.trivia || [];
+      cloudData.trivia.push({ stage, clue: clue || 'Bible', q, opts: [c0, c1, c2 || 'None of these', c3 || 'All of these'], a: 0, exp: exp || ('Found in ' + clue) });
+      await pushArcade();
+      ['q-clue','q-text','q-c0','q-c1','q-c2','q-c3','q-exp'].forEach(id => document.getElementById(id).value = '');
+      changeStage();
+    }
+    async function addVerseCloud() {
+      const stage = document.getElementById('v-stage').value;
+      const ref = document.getElementById('new-v-ref').value.trim();
+      const text = document.getElementById('new-v-txt').value.trim();
+      if (!ref || !text) return;
+      cloudData.verses = cloudData.verses || [];
+      cloudData.verses.push({ stage, ref, text });
+      await pushArcade();
+      document.getElementById('new-v-ref').value = '';
+      document.getElementById('new-v-txt').value = '';
+      changeStage();
+    }
+    async function loadArcadeCloud() {
+      try {
+        const res = await fetch(ARCADE_DB);
+        const data = await res.json();
+        if (data) cloudData = { verses: data.verses || [], trivia: data.trivia || [] };
+      } catch (e) {}
+      changeStage();
+    }
+
+    updateHUD();
+    loadArcadeCloud();
   </script>
 </body>
 </html>
+
