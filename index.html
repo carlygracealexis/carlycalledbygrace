@@ -149,6 +149,7 @@
       </div>
       <nav class="nav-pills">
         <button class="rpg-btn active" id="btn-home" onclick="switchTab('home')">♡ WORLD MAP</button>
+        <button class="rpg-btn" id="btn-study" onclick="switchTab('study')">📖 STUDY STUDIO</button>
         <button class="rpg-btn" id="btn-planner" onclick="switchTab('planner')">📅 MY PLANNER</button>
         <button class="rpg-btn" id="btn-ink" onclick="switchTab('ink')">✏️ INK PAD</button>
         <button class="rpg-btn" id="btn-games" onclick="switchTab('games')">🎮 MINI-GAMES</button>
@@ -181,7 +182,7 @@
               <div class="win-bar c-pink"><span>PLAYER_CARD.TXT</span><div class="win-dots"><span>_</span><span>&#9633;</span><span>&times;</span></div></div>
               <div class="win-content">
                 <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
-                  <img src="./cga-player-id.png" style="width:80px; height:80px; object-fit:contain; border:2px solid var(--ink); background:var(--lav); padding:2px;">
+                  <img src="./cga-player-id.jpg" style="width:80px; height:80px; object-fit:contain; border:2px solid var(--ink); background:var(--lav); padding:2px;">
                   <div>
                     <div class="px" style="font-size:11px; margin-bottom:4px;">CARLY GRACE ALEXIS</div>
                     <div style="font-size:18px; color:var(--sh);">Class: Scripture Explorer &amp; Builder</div>
@@ -213,27 +214,27 @@
               <div class="win-bar c-lav"><span>SELECT A REALM TO EXPLORE</span><div class="win-dots"><span>_</span><span>&#9633;</span><span>&times;</span></div></div>
               <div class="win-content">
                 <div class="grid-3">
-                  <a href="https://carlygracealexis.notion.site/the-library?v=e50f832016a283d99cac08cd9a926281&source=copy_link" target="_blank" rel="noopener noreferrer" class="portal-card c-mint">
-                    <img src="./kawaii-icon-blush-nb.png" style="width:36px; margin-bottom:6px;">
+                <div onclick="switchTab('study')" class="portal-card c-mint" style="cursor:pointer;">
+                    <img src="./cga-pixel-schoolgirl.jpg" style="width:52px; height:52px; object-fit:contain; margin-bottom:4px;">
                     <div class="px" style="font-size:10px; margin-bottom:6px;">THE LIBRARY</div>
                     <div style="font-size:18px;">Books, chapters, word studies &amp; deep-dive research.</div>
-                  </a>
-                  <a href="https://carlygracealexis.notion.site/prayer-board?v=41bf832016a28077aaf4000c43aeb236&source=copy_link" target="_blank" rel="noopener noreferrer" class="portal-card c-lav">
+                  </div>
+                  <div onclick="switchTab('study')" class="portal-card c-lav" style="cursor:pointer;">
                     <img src="./Kawaii%20icon-%20gameboy.png" style="width:36px; margin-bottom:6px;">
                     <div class="px" style="font-size:10px; margin-bottom:6px;">THE WAR ROOM</div>
                     <div style="font-size:18px;">Prayer board, spiritual warfare notes &amp; accountability.</div>
-                  </a>
-                  <a href="https://carlygracealexis.notion.site/player-id?v=414f832016a28004982b000cb9c7dd5c&source=copy_link" target="_blank" rel="noopener noreferrer" class="portal-card c-yel">
+                  </div>
+                  <a href="https://notion.site" target="_blank" rel="noopener noreferrer" class="portal-card c-yel">
                     <img src="./Y2K_sticker_kawaii.png" style="width:36px; margin-bottom:6px;">
                     <div class="px" style="font-size:10px; margin-bottom:6px;">ID CARDS</div>
                     <div class="px" style="font-size:8px; color:var(--sh); margin-bottom:4px;">PEOPLE OF THE BIBLE</div>
                     <div style="font-size:18px;">RPG character stats &amp; bios for biblical figures.</div>
                   </a>
-                  <a href="https://carlygracealexis.notion.site/scrapbook-2026?v=3eef832016a2802696eb000ce0086128&source=copy_link" target="_blank" rel="noopener noreferrer" class="portal-card c-pink">
-                    <img src="./Kawaii%20icon-%20bubble%20tea.png" style="width:36px; margin-bottom:6px;">
+                  <div onclick="switchTab('study')" class="portal-card c-pink" style="cursor:pointer;">
+                    <img src="./banner2026.png" style="width:100%; height:72px; object-fit:cover; border:2px solid var(--ink); margin-bottom:6px;">
                     <div class="px" style="font-size:10px; margin-bottom:6px;">2026 SCRAPBOOK</div>
                     <div style="font-size:18px;">Real-time faith reflections, testimonies &amp; life snapshots.</div>
-                  </a>
+                  </div>
                   <div onclick="switchTab('ink')" class="portal-card c-blue" style="cursor:pointer;">
                     <img src="./Kawaii%20icon-%20blue%20notebook.png" style="width:36px; margin-bottom:6px;">
                     <div class="px" style="font-size:10px; margin-bottom:6px;">INK SKETCHPAD</div>
