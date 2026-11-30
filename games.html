@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bible Memory Arcade | CCBG RPG</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    @font-face {
+      font-family: 'PressStart2P';
+      src: url('./PressStart2P-Regular.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'Unlucky';
+      src: url('./Unlucky%20Handwriting.ttf') format('truetype');
+    }
+    :root {
+      --bg: #fdf4f8; --ink: #35294c; --sh: #8c7aa9; --white: #ffffff;
+      --pink: #ffd1e6; --lav: #e6dcff; --blue: #d6f0ff;
+      --mint: #d7f9e9; --yel: #fff4c2; --peach: #ffe2cc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 14px; background: var(--bg);
+      color: var(--ink); font-family: 'Unlucky', cursive, sans-serif; font-size: 20px;
+    }
+    .px, .btn, .win-bar { font-family: 'PressStart2P', 'Press Start 2P', monospace; letter-spacing: 0.5px; }
+    .arcade-wrap {
+      max-width: 1120px; margin: 0 auto; background: var(--white);
+      border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink);
+    }
+    .hud-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 10px 14px; background: var(--peach); border-bottom: 3px solid var(--ink);
+    }
+    .xp-track {
+      width: 160px; height: 14px; background: var(--white);
+      border: 2px solid var(--ink); display: inline-block; vertical-align: middle; overflow: hidden;
+    }
+    .xp-fill { height: 100%; background: #8ce99a; width: 0%; transition: width 0.3s; }
+    .btn {
+      font-size: 10px; padding: 8px 12px; background: var(--white); color: var(--ink);
+      border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer;
+    }
+    .btn:hover { background: var(--yel); transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--ink); }
+    .btn.active { background: var(--lav); }
+    .c-pink { background: var(--pink); } .c-lav { background: var(--lav); }
+    .c-blue { background: var(--blue); } .c-mint { background: var(--mint); }
+    .c-yel { background: var(--yel); } .c-peach { background: var(--peach); }
+    .body-pad { padding: 16px; }
+    .win-box { border: 3px solid var(--ink); background: var(--white); box-shadow: 4px 4px 0 var(--ink); margin-bottom: 14px; }
+    .win-bar { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-bottom: 3px solid var(--ink); font-size: 10px; }
+    .win-content { padding: 16px; }
+    .tile-pool, .answer-slot {
+      min-height: 54px; padding: 10px; border: 2px dashed var(--ink);
+      background: #fff9fc; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0;
+    }
+    .answer-slot { border-style: solid; background: var(--blue); }
+    .word-tile {
+      padding: 6px 12px; background: var(--yel); border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0 var(--ink); cursor: pointer; font-size: 20px; user-select: none;
+    }
+    .word-tile:hover { background: var(--pink); }
+    .choice-btn {
+      display: block; width: 100%; text-align: left; padding: 10px 14px; margin: 8px 0;
+      background: var(--white); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+      font-family: 'Unlucky', cursive, sans-serif; font-size: 20px; cursor: pointer; color: var(--ink);
+    }
+    .choice-btn:hover { background: var(--lav); }
+    .choice-btn.correct { background: var(--mint); }
+    .choice-btn.wrong { background: var(--pink); }
+    .game-panel { display: none; }
+    .game-panel.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="arcade-wrap">
+    <div class="hud-bar">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <img src="./Y2K_sticker_gaming_headset.png" style="width:26px;">
+        <span class="px" style="font-size:10px;" id="lvl-title">LV.1 SEEKER</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="px" style="font-size:9px;">XP: <span id="xp-num">0</span>/100</span>
+        <div class="xp-track"><div class="xp-fill" id="xp-bar"></div></div>
+        <span class="px" style="font-size:9px; color:#d44;">&#9829; <span id="hearts-num">3</span></span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button class="btn active" id="tab-btn-mem" onclick="openGame('mem')">📜 VERSE QUEST</button>
+        <button class="btn" id="tab-btn-hist" onclick="openGame('hist')">⚔️ HISTORY BOSS</button>
+        <button class="btn c-mint" id="tab-btn-add" onclick="openGame('add')">+ ADD VERSE</button>
+      </div>
+    </div>
+
+    <div class="body-pad">
+      <!-- GAME 1: ESV SCRIPTURE MEMORY QUEST -->
+      <section id="game-mem" class="game-panel active">
+        <div class="win-box">
+          <div class="win-bar c-pink">
+            <span>ESV SCRIPTURE SCRAMBLE QUEST</span>
+            <span id="mem-ref" style="color:#5c2d91;"></span>
+          </div>
+          <div class="win-content">
+            <div style="margin-bottom:6px; font-size:18px; color:var(--sh);">Tap the tiles in order to rebuild the ESV verse (+25 XP):</div>
+            <div class="answer-slot" id="mem-answer"></div>
+            <div class="tile-pool" id="mem-pool"></div>
+            <div id="mem-feedback" style="min-height:26px; font-weight:bold; margin:8px 0;"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button class="btn c-mint" onclick="checkScramble()">✓ CHECK VERSE</button>
+              <button class="btn c-yel" onclick="loadScramble()">↻ RESET TILES</button>
+              <button class="btn c-blue" onclick="nextScramble()">NEXT VERSE ➔</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME 2: ANCIENT HISTORY & BIBLICAL ORIGINS BOSS BATTLE -->
+      <section id="game-hist" class="game-panel">
+        <div class="win-box">
+          <div class="win-bar c-lav">
+            <span>ANCIENT HISTORY &amp; ORIGINS BOSS BATTLE</span>
+            <span id="hist-progress"></span>
+          </div>
+          <div class="win-content">
+            <div id="hist-q" style="font-size:22px; font-weight:bold; margin-bottom:10px;"></div>
+            <div id="hist-choices"></div>
+            <div id="hist-exp" style="margin-top:10px; padding:10px; background:var(--yel); border:2px solid var(--ink); display:none;"></div>
+            <button class="btn c-blue" id="hist-next-btn" onclick="nextHistory()" style="margin-top:10px; display:none;">NEXT BATTLE ➔</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOM STUDY DECK VERSE ADDER -->
+      <section id="game-add" class="game-panel">
+        <div class="win-box">
+          <div class="win-bar c-mint"><span>ADD CUSTOM ESV VERSE TO YOUR DECK</span><span>SAVES TO DEVICE</span></div>
+          <div class="win-content">
+            <div style="margin-bottom:8px;">
+              <label class="px" style="font-size:9px; display:block; margin-bottom:4px;">VERSE REFERENCE (E.G. ROMANS 8:28):</label>
+              <input type="text" id="new-v-ref" placeholder="Romans 8:28 (ESV)" style="width:100%; padding:8px; border:2px solid var(--ink); font-family:inherit; font-size:20px;">
+            </div>
+            <div style="margin-bottom:10px;">
+              <label class="px" style="font-size:9px; display:block; margin-bottom:4px;">ESV VERSE TEXT:</label>
+              <textarea id="new-v-txt" rows="3" placeholder="And we know that for those who love God all things work together for good..." style="width:100%; padding:8px; border:2px solid var(--ink); font-family:inherit; font-size:20px;"></textarea>
+            </div>
+            <button class="btn c-pink" onclick="saveCustomVerse()">💾 SAVE TO VERSE QUEST</button>
+            <span id="add-msg" style="margin-left:10px; font-weight:bold;"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const defaultVerses = [
+      { ref: "Psalm 51:10 (ESV)", text: "Create in me a clean heart, O God, and renew a right spirit within me." },
+      { ref: "Proverbs 3:5–6 (ESV)", text: "Trust in the LORD with all your heart, and do not lean on your own understanding. In all your ways acknowledge him, and he will make straight your paths." },
+      { ref: "Psalm 119:105 (ESV)", text: "Your word is a lamp to my feet and a light to my path." },
+      { ref: "Isaiah 41:10 (ESV)", text: "Fear not, for I am with you; be not dismayed, for I am your God; I will strengthen you, I will help you." },
+      { ref: "Philippians 4:6 (ESV)", text: "Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God." },
+      { ref: "Joshua 1:9 (ESV)", text: "Have I not commanded you? Be strong and courageous. Do not be frightened, and do not be dismayed, for the LORD your God is with you wherever you go." }
+    ];
+    let savedCustom = JSON.parse(localStorage.getItem('ccbg-custom-verses') || '[]');
+    let verseDeck = defaultVerses.concat(savedCustom);
+    let xp = parseInt(localStorage.getItem('ccbg-xp') || '0', 10);
+    let hearts = 3, vIdx = 0, hIdx = 0, currentChunks = [], chosenChunks = [];
+
+    const historyQs = [
+      { q: "Which ancient empire conquered the Northern Kingdom of Israel in 722 BC?", opts: ["Assyria", "Babylon", "Persia", "Rome"], a: 0, exp: "The Assyrian Empire captured Samaria in 722 BC under Shalmaneser V and Sargon II (2 Kings 17)." },
+      { q: "Which Persian king issued the decree allowing Jewish exiles to return and rebuild the Jerusalem Temple?", opts: ["Nebuchadnezzar", "Cyrus the Great", "Darius the Mede", "Artaxerxes"], a: 1, exp: "Cyrus the Great issued this decree in 538 BC, fulfilling Isaiah's prophecy (Ezra 1:1–4)." },
+      { q: "Where were the Dead Sea Scrolls discovered starting in 1946–1947?", opts: ["Mount Sinai", "Qumran Caves", "Jericho", "Antioch"], a: 1, exp: "Shepherds found ancient Hebrew manuscripts in caves at Qumran near the Dead Sea—confirming the accuracy of Old Testament texts!" },
+      { q: "What language was the majority of the New Testament originally written in?", opts: ["Latin", "Biblical Hebrew", "Koine Greek", "Aramaic"], a: 2, exp: "Koine (common) Greek was the everyday trade language across the Roman Empire, allowing the Gospel to spread rapidly." },
+      { q: "Which river valley was home to Ur, the city Abraham originally left in Genesis 11?", opts: ["Nile Valley", "Jordan Valley", "Mesopotamia (Tigris & Euphrates)", "Indus Valley"], a: 2, exp: "Ur of the Chaldeans was a major Sumerian city in southern Mesopotamia near the Euphrates River." },
+      { q: "Who ruled Judea as Roman-appointed king when Jesus was born in Bethlehem?", opts: ["Pontius Pilate", "Herod the Great", "Caesar Augustus", "Herod Antipas"], a: 1, exp: "Herod the Great reigned over Judea until 4 BC and rebuilt the Second Temple complex in Jerusalem (Matthew 2:1)." }
+    ];
+
+    const ranks = ["LV.1 SEEKER", "LV.2 SCROLL READER", "LV.3 BEREAN SCHOLAR", "LV.4 TRUTH KEEPER", "LV.5 ARMOR BEARER"];
+    function updateHUD() {
+      const lvl = Math.min(Math.floor(xp / 100), ranks.length - 1);
+      document.getElementById('lvl-title').textContent = ranks[lvl];
+      document.getElementById('xp-num').textContent = xp;
+      document.getElementById('xp-bar').style.width = (xp % 100) + '%';
+      document.getElementById('hearts-num').textContent = hearts;
+      localStorage.setItem('ccbg-xp', xp);
+    }
+    function openGame(id) {
+      document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.hud-bar .btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('game-' + id).classList.add('active');
+      document.getElementById('tab-btn-' + id).classList.add('active');
+    }
+    function chunkVerse(text) {
+      const words = text.split(' ');
+      const chunks = [];
+      for (let i = 0; i < words.length; i += 3) chunks.push(words.slice(i, i + 3).join(' '));
+      return chunks;
+    }
+    function loadScramble() {
+      const item = verseDeck[vIdx % verseDeck.length];
+      document.getElementById('mem-ref').textContent = item.ref;
+      document.getElementById('mem-feedback').textContent = '';
+      currentChunks = chunkVerse(item.text);
+      chosenChunks = [];
+      const shuffled = currentChunks.map((t, i) => ({ t, i })).sort(() => Math.random() - 0.5);
+      renderTiles(shuffled);
+    }
+    function renderTiles(poolList) {
+      const ansEl = document.getElementById('mem-answer');
+      const poolEl = document.getElementById('mem-pool');
+      ansEl.innerHTML = ''; poolEl.innerHTML = '';
+      chosenChunks.forEach((obj, idx) => {
+        const d = document.createElement('div'); d.className = 'word-tile'; d.textContent = obj.t;
+        d.onclick = () => { chosenChunks.splice(idx, 1); poolList.push(obj); renderTiles(poolList); };
+        ansEl.appendChild(d);
+      });
+      poolList.forEach((obj, idx) => {
+        const d = document.createElement('div'); d.className = 'word-tile'; d.textContent = obj.t;
+        d.onclick = () => { poolList.splice(idx, 1); chosenChunks.push(obj); renderTiles(poolList); };
+        poolEl.appendChild(d);
+      });
+    }
+    function checkScramble() {
+      const built = chosenChunks.map(o => o.t).join(' ');
+      const target = currentChunks.join(' ');
+      const fb = document.getElementById('mem-feedback');
+      if (built === target) {
+        fb.style.color = '#1b7a3d'; fb.textContent = '✨ VICTORY! +25 XP EARNED!';
+        xp += 25; updateHUD();
+      } else {
+        hearts = Math.max(1, hearts - 1); updateHUD();
+        fb.style.color = '#c92a2a'; fb.textContent = 'Not quite—tap any tile in the blue box to move it back and try again!';
+      }
+    }
+    function nextScramble() { vIdx++; loadScramble(); }
+
+    function loadHistory() {
+      const item = historyQs[hIdx % historyQs.length];
+      document.getElementById('hist-progress').textContent = 'QUEST ' + ((hIdx % historyQs.length) + 1) + ' OF ' + historyQs.length;
+      document.getElementById('hist-q').textContent = item.q;
+      document.getElementById('hist-exp').style.display = 'none';
+      document.getElementById('hist-next-btn').style.display = 'none';
+      const box = document.getElementById('hist-choices'); box.innerHTML = '';
+      item.opts.forEach((opt, i) => {
+        const b = document.createElement('button'); b.className = 'choice-btn'; b.textContent = opt;
+        b.onclick = () => {
+          document.querySelectorAll('.choice-btn').forEach(x => x.disabled = true);
+          if (i === item.a) { b.classList.add('correct'); xp += 30; updateHUD(); }
+          else { b.classList.add('wrong'); document.querySelectorAll('.choice-btn')[item.a].classList.add('correct'); }
+          const exp = document.getElementById('hist-exp');
+          exp.textContent = (i === item.a ? '⚔️ +30 XP! ' : '📜 Lore Note: ') + item.exp;
+          exp.style.display = 'block';
+          document.getElementById('hist-next-btn').style.display = 'inline-block';
+        };
+        box.appendChild(b);
+      });
+    }
+    function nextHistory() { hIdx++; loadHistory(); }
+
+    function saveCustomVerse() {
+      const ref = document.getElementById('new-v-ref').value.trim();
+      const txt = document.getElementById('new-v-txt').value.trim();
+      if (!ref || !txt) return;
+      savedCustom.push({ ref, text: txt });
+      localStorage.setItem('ccbg-custom-verses', JSON.stringify(savedCustom));
+      verseDeck = defaultVerses.concat(savedCustom);
+      document.getElementById('new-v-ref').value = '';
+      document.getElementById('new-v-txt').value = '';
+      document.getElementById('add-msg').textContent = '✨ Added to Verse Quest!';
+    }
+
+    updateHUD(); loadScramble(); loadHistory();
+  </script>
+</body>
+</html>
