@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CCBG Study & Prayer Studio</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    @font-face { font-family: 'PressStart2P'; src: url('./PressStart2P-Regular.ttf') format('truetype'); }
+    @font-face { font-family: 'Unlucky'; src: url('./Unlucky%20Handwriting.ttf') format('truetype'); }
+    :root {
+      --bg: #fdf4f8; --ink: #35294c; --sh: #8c7aa9; --white: #ffffff;
+      --pink: #ffd1e6; --lav: #e6dcff; --blue: #d6f0ff;
+      --mint: #d7f9e9; --yel: #fff4c2; --peach: #ffe2cc;
+      --rose-bg: #261426; --rose-card: #361c36; --rose-ink: #fce8f3; --rose-gold: #f5b0cb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 10px; background: var(--bg); color: var(--ink); font-family: 'Unlucky', cursive, sans-serif; font-size: 20px; }
+    .px, .btn, .win-bar { font-family: 'PressStart2P', 'Press Start 2P', monospace; letter-spacing: 0.5px; }
+    .studio-shell { max-width: 1280px; margin: 0 auto; background: var(--white); border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: var(--lav); border-bottom: 3px solid var(--ink); }
+    .btn { font-size: 9px; padding: 8px 10px; background: var(--white); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
+    .btn:hover { background: var(--yel); }
+    .btn.active { background: var(--pink); }
+    .c-pink { background: var(--pink); } .c-lav { background: var(--lav); } .c-blue { background: var(--blue); }
+    .c-mint { background: var(--mint); } .c-yel { background: var(--yel); } .c-peach { background: var(--peach); }
+
+    /* RESPONSIVE 3-COLUMN DESK */
+    .desk-grid { display: grid; grid-template-columns: 230px 300px 1fr; min-height: 620px; }
+    .col-folders { border-right: 3px solid var(--ink); background: #fff9fc; padding: 10px; }
+    .col-list { border-right: 3px solid var(--ink); background: #ffffff; padding: 10px; max-height: 760px; overflow-y: auto; }
+    .col-editor { padding: 14px; background: #ffffff; }
+
+    .folder-item { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 9px 10px; margin-bottom: 6px; border: 2px solid var(--ink); background: var(--white); font-family: inherit; font-size: 19px; cursor: pointer; color: var(--ink); }
+    .folder-item.active { background: var(--mint); font-weight: bold; box-shadow: 2px 2px 0 var(--ink); }
+    .note-card { padding: 10px; margin-bottom: 8px; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; background: var(--white); }
+    .note-card.active { outline: 3px solid #ff7eb6; }
+    .note-card.romance { background: var(--rose-card); color: var(--rose-ink); border-color: var(--rose-gold); }
+    .tag-pill { display: inline-block; font-size: 14px; padding: 1px 7px; border: 1.5px solid currentColor; margin-right: 4px; }
+
+    .inp { width: 100%; padding: 8px 10px; border: 2px solid var(--ink); font-family: inherit; font-size: 19px; margin-bottom: 8px; background: var(--white); color: var(--ink); }
+    .reader-box { padding: 14px; border: 2.5px solid var(--ink); background: #fffdfd; min-height: 280px; white-space: pre-wrap; line-height: 1.45; }
+    .reader-box.romance { background: var(--rose-bg); color: var(--rose-ink); border-color: var(--rose-gold); }
+    .mobile-back { display: none; margin-bottom: 10px; }
+
+    /* TABLET & PHONE BREAKPOINTS */
+    @media (max-width: 960px) {
+      .desk-grid { grid-template-columns: 200px 1fr; }
+      .col-editor { grid-column: 1 / -1; border-top: 3px solid var(--ink); }
+    }
+    @media (max-width: 680px) {
+      body { padding: 6px; }
+      .desk-grid { grid-template-columns: 1fr; min-height: auto; }
+      .col-folders, .col-list { border-right: none; border-bottom: 3px solid var(--ink); max-height: none; }
+      .desk-grid.mobile-reading .col-folders,
+      .desk-grid.mobile-reading .col-list { display: none; }
+      .desk-grid.mobile-reading .mobile-back { display: inline-block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <div class="top-bar">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <img src="./kawaii-icon-blush-nb.png" style="width:24px;">
+        <span class="px" style="font-size:10px;">CCBG_STUDY_STUDIO.EXE</span>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+        <input type="password" id="studio-pin" placeholder="PIN" style="padding:5px 8px; border:2px solid var(--ink); width:95px; font-size:16px;">
+        <button class="btn c-pink" onclick="unlockStudio()">🔓 UNLOCK</button>
+        <button class="btn c-mint" id="new-note-btn" onclick="startNewNote()" style="display:none;">+ NEW NOTE</button>
+        <span id="studio-status" style="font-size:17px; font-weight:bold;"></span>
+      </div>
+    </div>
+
+    <div class="desk-grid" id="desk-grid">
+      <!-- COLUMN 1: FOLDERS -->
+      <aside class="col-folders">
+        <div class="px" style="font-size:9px; margin-bottom:8px;">📁 FOLDERS</div>
+        <div id="folder-list"></div>
+      </aside>
+
+      <!-- COLUMN 2: NOTES & PRAYER CARDS LIST -->
+      <section class="col-list">
+        <input type="text" id="search-inp" class="inp" placeholder="🔍 Search notes or verses..." oninput="renderList()">
+        <div id="note-list"></div>
+      </section>
+
+      <!-- COLUMN 3: READER & PIN-UNLOCKED EDITOR -->
+      <main class="col-editor">
+        <button class="btn c-yel mobile-back" onclick="closeMobileReader()">← BACK TO NOTES</button>
+
+        <!-- PUBLIC / VIEW MODE -->
+        <div id="view-pane">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <div>
+              <span class="tag-pill c-lav" id="v-folder-badge"></span>
+              <span class="tag-pill c-yel" id="v-date-badge"></span>
+              <span class="tag-pill c-mint" id="v-vis-badge"></span>
+            </div>
+            <button class="btn c-blue" id="edit-btn" onclick="openEditor()" style="display:none;">✏️ EDIT</button>
+          </div>
+          <h2 id="v-title" style="margin:4px 0 6px; font-size:26px;"></h2>
+          <div id="v-scripture" style="font-weight:bold; color:#5c2d91; margin-bottom:10px;"></div>
+          <div class="reader-box" id="v-body"></div>
+        </div>
+
+        <!-- ADMIN EDIT MODE -->
+        <div id="edit-pane" style="display:none;">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <span class="px" style="font-size:8px; align-self:center;">1-CLICK TEMPLATES:</span>
+            <button class="btn c-yel" onclick="applyTpl('votd')">☀️ VOTD HEART CHECK-IN</button>
+            <button class="btn c-pink" onclick="applyTpl('prayer')">🥀 BOTANICAL PRAYER CARD</button>
+            <button class="btn c-blue" onclick="applyTpl('map')">🗺️ BIBLE VERSE MAP</button>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <select id="e-folder" class="inp">
+              <option value="Prayer & Spiritual Walk">Prayer &amp; Spiritual Walk</option>
+              <option value="Scripture & Reference">Scripture &amp; Reference</option>
+              <option value="Personal Study & Theology">Personal Study &amp; Theology</option>
+              <option value="2026 Scrapbook">2026 Scrapbook</option>
+            </select>
+            <select id="e-vis" class="inp">
+              <option value="public">🌍 Public (Visible on Site)</option>
+              <option value="private">🔒 Private (Only Me)</option>
+            </select>
+          </div>
+          <input type="text" id="e-title" class="inp" placeholder="Title (e.g. Psalm 51:10 Heart Check-In)">
+          <input type="text" id="e-scripture" class="inp" placeholder="Scripture Reference (e.g. Psalm 51:10 ESV)">
+          <label style="display:inline-flex; align-items:center; gap:6px; margin-bottom:8px; cursor:pointer;">
+            <input type="checkbox" id="e-romance"> 🥀 Use Botanical Romance Candlelit Card Theme
+          </label>
+          <textarea id="e-body" class="inp" rows="10" placeholder="Write your study notes, verse mapping, or prayer here..."></textarea>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn c-mint" onclick="saveNote()">💾 SAVE TO CLOUD</button>
+            <button class="btn" onclick="cancelEdit()">CANCEL</button>
+            <button class="btn c-pink" id="del-btn" onclick="deleteNote()">🗑️ DELETE</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    const STUDY_DB = 'https://firebaseio.com';
+    const folders = ['ALL', 'Prayer & Spiritual Walk', 'Scripture & Reference', 'Personal Study & Theology', '2026 Scrapbook'];
+    let studioPin = '', activeFolder = 'ALL', activeId = null, isNew = false;
+
+    const starterNotes = [
+      {
+        id: 'n1',
+        folder: 'Prayer & Spiritual Walk',
+        vis: 'public',
+        romance: true,
+        date: '2026-11-29',
+        title: 'Unsettled — Leaning Into God\'s Stability',
+        scripture: 'Isaiah 33:5–6 (ESV)',
+        body: '“The LORD is exalted, for he dwells on high; he will fill Zion with justice and righteousness, and he will be the stability of your times, abundance of salvation, wisdom, and knowledge; the fear of the LORD is Zion’s treasure.”\n\nPrayer:\nLord, when everything around me feels uncertain, be the stability of my times today. Anchor my mind in Your truth and keep my heart steady.'
+      },
+      {
+        id: 'n2',
+        folder: 'Scripture & Reference',
+        vis: 'public',
+        romance: false,
+        date: '2026-11-30',
+        title: 'Verse Map: Psalm 51:10 (ESV)',
+        scripture: 'Psalm 51:10 (ESV)',
+        body: 'VERSE:\n“Create in me a clean heart, O God, and renew a right spirit within me.”\n\n• CONTEXT & AUTHOR:\nWritten by David after Nathan confronted him. Notice he asks God to “create” (Hebrew: bara — the same word used in Genesis 1:1 when God creates out of nothing!).\n\n• KEYWORDS:\n- Clean (tahor): pure, unmixed, sincere.\n- Right / Steadfast (nakon): firm, established, unshakeable.\n\n• APPLICATION:\nI cannot manufacture a pure heart on my own—only God creates it fresh.'
+      }
+    ];
+
+    let notes = [];
+
+    function unlockStudio() {
+      const val = document.getElementById('studio-pin').value.trim();
+      if (!val) return;
+      studioPin = val;
+      document.getElementById('new-note-btn').style.display = 'inline-block';
+      document.getElementById('studio-status').textContent = 'UNLOCKED ✓';
+      renderFolders();
+      renderList();
+      if (activeId) selectNote(activeId);
+    }
+
+    function visibleNotes() {
+      return notes.filter(n => studioPin || n.vis !== 'private');
+    }
+
+    function renderFolders() {
+      const box = document.getElementById('folder-list');
+      box.innerHTML = '';
+      const pool = visibleNotes();
+      folders.forEach(f => {
+        const count = f === 'ALL' ? pool.length : pool.filter(n => n.folder === f).length;
+        const b = document.createElement('button');
+        b.className = 'folder-item' + (activeFolder === f ? ' active' : '');
+        b.innerHTML = '<span>' + (f === 'ALL' ? '✨ All Notes' : f) + '</span><span>(' + count + ')</span>';
+        b.onclick = () => { activeFolder = f; renderFolders(); renderList(); };
+        box.appendChild(b);
+      });
+    }
+
+    function renderList() {
+      const q = document.getElementById('search-inp').value.toLowerCase();
+      const box = document.getElementById('note-list');
+      box.innerHTML = '';
+      const filtered = visibleNotes().filter(n => {
+        const matchFolder = activeFolder === 'ALL' || n.folder === activeFolder;
+        const matchText = !q || (n.title + ' ' + n.scripture + ' ' + n.body).toLowerCase().includes(q);
+        return matchFolder && matchText;
+      });
+      if (!filtered.length) {
+        box.innerHTML = '<div style="padding:12px; color:var(--sh);">No notes in this folder yet.</div>';
+        return;
+      }
+      filtered.forEach(n => {
+        const d = document.createElement('div');
+        d.className = 'note-card' + (n.id === activeId ? ' active' : '') + (n.romance ? ' romance' : '');
+        d.innerHTML =
+          '<div style="font-size:15px; opacity:0.85;">' + n.date + (n.vis === 'private' ? ' • 🔒 Private' : '') + '</div>' +
+          '<div style="font-weight:bold; font-size:20px; margin:2px 0;">' + n.title + '</div>' +
+          '<div style="font-size:16px;">' + (n.scripture || '') + '</div>';
+        d.onclick = () => selectNote(n.id, true);
+        box.appendChild(d);
+      });
+    }
+
+    function selectNote(id, openMobile) {
+      const n = notes.find(x => x.id === id);
+      if (!n) return;
+      activeId = id;
+      isNew = false;
+      document.getElementById('edit-pane').style.display = 'none';
+      document.getElementById('view-pane').style.display = 'block';
+      document.getElementById('v-folder-badge').textContent = n.folder;
+      document.getElementById('v-date-badge').textContent = n.date;
+      document.getElementById('v-vis-badge').textContent = n.vis === 'private' ? '🔒 Private' : '🌍 Public';
+      document.getElementById('v-title').textContent = n.title;
+      document.getElementById('v-scripture').textContent = n.scripture || '';
+      const bodyEl = document.getElementById('v-body');
+      bodyEl.textContent = n.body;
+      bodyEl.className = 'reader-box' + (n.romance ? ' romance' : '');
+      document.getElementById('edit-btn').style.display = studioPin ? 'inline-block' : 'none';
+      renderList();
+      if (openMobile) document.getElementById('desk-grid').classList.add('mobile-reading');
+    }
+
+    function closeMobileReader() {
+      document.getElementById('desk-grid').classList.remove('mobile-reading');
+    }
+
+    function startNewNote() {
+      isNew = true;
+      document.getElementById('view-pane').style.display = 'none';
+      document.getElementById('edit-pane').style.display = 'block';
+      document.getElementById('del-btn').style.display = 'none';
+      document.getElementById('e-folder').value = activeFolder === 'ALL' ? 'Prayer & Spiritual Walk' : activeFolder;
+      document.getElementById('e-vis').value = 'public';
+      document.getElementById('e-title').value = '';
+      document.getElementById('e-scripture').value = '';
+      document.getElementById('e-romance').checked = false;
+      document.getElementById('e-body').value = '';
+      document.getElementById('desk-grid').classList.add('mobile-reading');
+    }
+
+    function openEditor() {
+      const n = notes.find(x => x.id === activeId);
+      if (!n) return;
+      isNew = false;
+      document.getElementById('view-pane').style.display = 'none';
+      document.getElementById('edit-pane').style.display = 'block';
+      document.getElementById('del-btn').style.display = 'inline-block';
+      document.getElementById('e-folder').value = n.folder;
+      document.getElementById('e-vis').value = n.vis;
+      document.getElementById('e-title').value = n.title;
+      document.getElementById('e-scripture').value = n.scripture || '';
+      document.getElementById('e-romance').checked = !!n.romance;
+      document.getElementById('e-body').value = n.body;
+    }
+
+    function cancelEdit() {
+      document.getElementById('edit-pane').style.display = 'none';
+      document.getElementById('view-pane').style.display = 'block';
+    }
+
+    function applyTpl(type) {
+      if (type === 'votd') {
+        document.getElementById('e-folder').value = 'Prayer & Spiritual Walk';
+        document.getElementById('e-romance').checked = false;
+        document.getElementById('e-body').value = '☀️ VERSE OF THE DAY:\n\n❤️ HEART CHECK-IN:\nHow I am feeling today:\n\n📖 WHAT THIS REVEALS ABOUT GOD:\n\n🙏 TODAY\'S PRAYER:';
+      } else if (type === 'prayer') {
+        document.getElementById('e-folder').value = 'Prayer & Spiritual Walk';
+        document.getElementById('e-romance').checked = true;
+        document.getElementById('e-body').value = '🥀 SCRIPTURE ANCHOR:\n\n🕯️ POURING OUT MY HEART TO GOD:\n\n✨ GRATITUDE & SURRENDER:';
+      } else if (type === 'map') {
+        document.getElementById('e-folder').value = 'Scripture & Reference';
+        document.getElementById('e-romance').checked = false;
+        document.getElementById('e-body').value = '📜 SCRIPTURE (ESV):\n\n• AUTHOR & AUDIENCE:\n\n• HISTORICAL CONTEXT:\n\n• KEYWORDS & ORIGINAL LANGUAGE:\n\n• CROSS-REFERENCES:\n\n• MEANING & PERSONAL APPLICATION:';
+      }
+    }
+
+    async function pushStudyCloud() {
+      if (!studioPin) return;
+      const res = await fetch(STUDY_DB, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes, _pin: studioPin })
+      });
+      document.getElementById('studio-status').textContent = res.ok ? 'SAVED TO CLOUD ✓' : 'WRONG PIN!';
+    }
+
+    async function saveNote() {
+      const title = document.getElementById('e-title').value.trim();
+      if (!title) return;
+      const entry = {
+        id: isNew ? ('n_' + Date.now()) : activeId,
+        folder: document.getElementById('e-folder').value,
+        vis: document.getElementById('e-vis').value,
+        romance: document.getElementById('e-romance').checked,
+        date: new Date().toISOString().slice(0, 10),
+        title,
+        scripture: document.getElementById('e-scripture').value.trim(),
+        body: document.getElementById('e-body').value
+      };
+      if (isNew) notes.unshift(entry);
+      else notes = notes.map(x => x.id === activeId ? entry : x);
+      await pushStudyCloud();
+      renderFolders();
+      selectNote(entry.id);
+    }
+
+    async function deleteNote() {
+      if (!activeId) return;
+      notes = notes.filter(x => x.id !== activeId);
+      await pushStudyCloud();
+      renderFolders();
+      renderList();
+      if (visibleNotes().length) selectNote(visibleNotes()[0].id);
+    }
+
+    async function loadStudyCloud() {
+      try {
+        const res = await fetch(STUDY_DB);
+        const data = await res.json();
+        notes = (data && Array.isArray(data.notes) && data.notes.length) ? data.notes : starterNotes;
+      } catch (e) {
+        notes = starterNotes;
+      }
+      renderFolders();
+      renderList();
+      if (visibleNotes().length) selectNote(visibleNotes()[0].id);
+    }
+
+    loadStudyCloud();
+  </script>
+</body>
+</html>
