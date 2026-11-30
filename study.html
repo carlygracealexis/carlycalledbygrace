@@ -7,45 +7,44 @@
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
     @font-face { font-family: 'PressStart2P'; src: url('./PressStart2P-Regular.ttf') format('truetype'); }
-    @font-face { font-family: 'Unlucky'; src: url('./Unlucky%20Handwriting.ttf') format('truetype'); }
     :root {
-      --bg: #fdf4f8; --ink: #35294c; --sh: #8c7aa9; --white: #ffffff;
-      --pink: #ffd1e6; --lav: #e6dcff; --blue: #d6f0ff;
+      --bg: #fdf4f8; --ink: #35294c; --sh: #7a6896; --white: #ffffff;
+      --pink: #ffd1e6; --pink-soft: #fff0f7; --lav: #e6dcff; --blue: #d6f0ff;
       --mint: #d7f9e9; --yel: #fff4c2; --peach: #ffe2cc;
-      --rose-bg: #261426; --rose-card: #361c36; --rose-ink: #fce8f3; --rose-gold: #f5b0cb;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 10px; background: var(--bg); color: var(--ink); font-family: 'Unlucky', cursive, sans-serif; font-size: 20px; }
-    .px, .btn, .win-bar { font-family: 'PressStart2P', 'Press Start 2P', monospace; letter-spacing: 0.5px; }
+    body { margin: 0; padding: 10px; background: var(--bg); color: var(--ink); font-family: 'Courier Prime', 'Courier New', monospace; font-size: 15px; line-height: 1.55; }
+    .px, .btn { font-family: 'PressStart2P', 'Press Start 2P', monospace; letter-spacing: 0.4px; }
     .studio-shell { max-width: 1280px; margin: 0 auto; background: var(--white); border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
-    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: var(--lav); border-bottom: 3px solid var(--ink); }
+    .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: var(--pink); border-bottom: 3px solid var(--ink); }
     .btn { font-size: 9px; padding: 8px 10px; background: var(--white); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
     .btn:hover { background: var(--yel); }
-    .btn.active { background: var(--pink); }
     .c-pink { background: var(--pink); } .c-lav { background: var(--lav); } .c-blue { background: var(--blue); }
     .c-mint { background: var(--mint); } .c-yel { background: var(--yel); } .c-peach { background: var(--peach); }
 
-    /* RESPONSIVE 3-COLUMN DESK */
-    .desk-grid { display: grid; grid-template-columns: 230px 300px 1fr; min-height: 620px; }
-    .col-folders { border-right: 3px solid var(--ink); background: #fff9fc; padding: 10px; }
-    .col-list { border-right: 3px solid var(--ink); background: #ffffff; padding: 10px; max-height: 760px; overflow-y: auto; }
-    .col-editor { padding: 14px; background: #ffffff; }
+    .desk-grid { display: grid; grid-template-columns: 245px 305px 1fr; min-height: 640px; }
+    .col-folders { border-right: 3px solid var(--ink); background: var(--pink-soft); padding: 10px; }
+    .col-list { border-right: 3px solid var(--ink); background: var(--white); padding: 10px; max-height: 780px; overflow-y: auto; }
+    .col-editor { padding: 16px; background: var(--white); }
 
-    .folder-item { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 9px 10px; margin-bottom: 6px; border: 2px solid var(--ink); background: var(--white); font-family: inherit; font-size: 19px; cursor: pointer; color: var(--ink); }
-    .folder-item.active { background: var(--mint); font-weight: bold; box-shadow: 2px 2px 0 var(--ink); }
-    .note-card { padding: 10px; margin-bottom: 8px; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; background: var(--white); }
-    .note-card.active { outline: 3px solid #ff7eb6; }
-    .note-card.romance { background: var(--rose-card); color: var(--rose-ink); border-color: var(--rose-gold); }
-    .tag-pill { display: inline-block; font-size: 14px; padding: 1px 7px; border: 1.5px solid currentColor; margin-right: 4px; }
+    .folder-item { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 9px 10px; margin-bottom: 6px; border: 2px solid var(--ink); background: var(--white); font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer; color: var(--ink); }
+    .folder-item.active { background: var(--mint); box-shadow: 2px 2px 0 var(--ink); }
 
-    .inp { width: 100%; padding: 8px 10px; border: 2px solid var(--ink); font-family: inherit; font-size: 19px; margin-bottom: 8px; background: var(--white); color: var(--ink); }
-    .reader-box { padding: 14px; border: 2.5px solid var(--ink); background: #fffdfd; min-height: 280px; white-space: pre-wrap; line-height: 1.45; }
-    .reader-box.romance { background: var(--rose-bg); color: var(--rose-ink); border-color: var(--rose-gold); }
+    .entry-card { padding: 10px; margin-bottom: 8px; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; background: var(--white); }
+    .entry-card:hover { background: var(--pink-soft); }
+    .entry-card.active { background: var(--yel); }
+
+    .prop-pill { display: inline-block; font-size: 12px; font-weight: bold; padding: 2px 8px; border: 1.5px solid var(--ink); margin: 2px 4px 2px 0; }
+    .sec-banner { background: var(--pink); border: 2px solid var(--ink); padding: 6px 10px; font-weight: bold; font-size: 15px; margin: 14px 0 8px; }
+    .notion-box { border: 2px solid var(--ink); background: #fffdfd; padding: 12px; white-space: pre-wrap; font-size: 15px; }
+    .rel-card { border: 2px solid var(--ink); background: var(--pink-soft); padding: 10px; margin-bottom: 8px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); }
+    .rel-card:hover { background: var(--lav); }
+
+    .inp { width: 100%; padding: 8px 10px; border: 2px solid var(--ink); font-family: 'Courier Prime', monospace; font-size: 15px; margin-bottom: 8px; background: var(--white); color: var(--ink); }
     .mobile-back { display: none; margin-bottom: 10px; }
 
-    /* TABLET & PHONE BREAKPOINTS */
     @media (max-width: 960px) {
-      .desk-grid { grid-template-columns: 200px 1fr; }
+      .desk-grid { grid-template-columns: 210px 1fr; }
       .col-editor { grid-column: 1 / -1; border-top: 3px solid var(--ink); }
     }
     @media (max-width: 680px) {
@@ -66,75 +65,60 @@
         <span class="px" style="font-size:10px;">CCBG_STUDY_STUDIO.EXE</span>
       </div>
       <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-        <input type="password" id="studio-pin" placeholder="PIN" style="padding:5px 8px; border:2px solid var(--ink); width:95px; font-size:16px;">
-        <button class="btn c-pink" onclick="unlockStudio()">🔓 UNLOCK</button>
-        <button class="btn c-mint" id="new-note-btn" onclick="startNewNote()" style="display:none;">+ NEW NOTE</button>
-        <span id="studio-status" style="font-size:17px; font-weight:bold;"></span>
+        <input type="password" id="studio-pin" placeholder="PIN" style="padding:5px 8px; border:2px solid var(--ink); width:95px; font-size:15px;">
+        <button class="btn c-mint" onclick="unlockStudio()">🔓 UNLOCK</button>
+        <button class="btn c-yel" id="btn-new-journal" onclick="startNew('journal')" style="display:none;">+ PRAYER JOURNAL</button>
+        <button class="btn c-lav" id="btn-new-req" onclick="startNew('request')" style="display:none;">+ PRAYER REQUEST</button>
+        <button class="btn c-blue" id="btn-new-study" onclick="startNew('study')" style="display:none;">+ STUDY NOTE</button>
+        <span id="studio-status" style="font-size:15px; font-weight:bold;"></span>
       </div>
     </div>
 
     <div class="desk-grid" id="desk-grid">
-      <!-- COLUMN 1: FOLDERS -->
+      <!-- COLUMN 1: NOTEBOOKS / FOLDERS -->
       <aside class="col-folders">
-        <div class="px" style="font-size:9px; margin-bottom:8px;">📁 FOLDERS</div>
+        <div class="px" style="font-size:9px; margin-bottom:8px;">📁 NOTEBOOKS</div>
         <div id="folder-list"></div>
       </aside>
 
-      <!-- COLUMN 2: NOTES & PRAYER CARDS LIST -->
+      <!-- COLUMN 2: ENTRIES LIST -->
       <section class="col-list">
-        <input type="text" id="search-inp" class="inp" placeholder="🔍 Search notes or verses..." oninput="renderList()">
-        <div id="note-list"></div>
+        <input type="text" id="search-inp" class="inp" placeholder="🔍 Search entries or verses..." oninput="renderList()">
+        <div id="entry-list"></div>
       </section>
 
-      <!-- COLUMN 3: READER & PIN-UNLOCKED EDITOR -->
+      <!-- COLUMN 3: NOTION-STYLE RELATIONAL READER & EDITOR -->
       <main class="col-editor">
-        <button class="btn c-yel mobile-back" onclick="closeMobileReader()">← BACK TO NOTES</button>
+        <button class="btn c-yel mobile-back" onclick="closeMobileReader()">← BACK TO LIST</button>
 
-        <!-- PUBLIC / VIEW MODE -->
+        <!-- VIEW MODE -->
         <div id="view-pane">
-          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-            <div>
-              <span class="tag-pill c-lav" id="v-folder-badge"></span>
-              <span class="tag-pill c-yel" id="v-date-badge"></span>
-              <span class="tag-pill c-mint" id="v-vis-badge"></span>
-            </div>
-            <button class="btn c-blue" id="edit-btn" onclick="openEditor()" style="display:none;">✏️ EDIT</button>
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <div id="v-badges"></div>
+            <button class="btn c-blue" id="edit-btn" onclick="openEditor()" style="display:none;">✏️ EDIT ENTRY</button>
           </div>
-          <h2 id="v-title" style="margin:4px 0 6px; font-size:26px;"></h2>
-          <div id="v-scripture" style="font-weight:bold; color:#5c2d91; margin-bottom:10px;"></div>
-          <div class="reader-box" id="v-body"></div>
+          <h2 id="v-title" style="margin:4px 0 6px; font-size:24px;"></h2>
+          <div id="v-props" style="margin-bottom:10px;"></div>
+          <div id="v-sections"></div>
         </div>
 
-        <!-- ADMIN EDIT MODE -->
+        <!-- EDIT MODE (PRE-FILLED TEMPLATES + RELATIONAL LINKING) -->
         <div id="edit-pane" style="display:none;">
-          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-            <span class="px" style="font-size:8px; align-self:center;">1-CLICK TEMPLATES:</span>
-            <button class="btn c-yel" onclick="applyTpl('votd')">☀️ VOTD HEART CHECK-IN</button>
-            <button class="btn c-pink" onclick="applyTpl('prayer')">🥀 BOTANICAL PRAYER CARD</button>
-            <button class="btn c-blue" onclick="applyTpl('map')">🗺️ BIBLE VERSE MAP</button>
-          </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <select id="e-folder" class="inp">
-              <option value="Prayer & Spiritual Walk">Prayer &amp; Spiritual Walk</option>
-              <option value="Scripture & Reference">Scripture &amp; Reference</option>
-              <option value="Personal Study & Theology">Personal Study &amp; Theology</option>
-              <option value="2026 Scrapbook">2026 Scrapbook</option>
-            </select>
-            <select id="e-vis" class="inp">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+            <span class="px" style="font-size:9px;" id="e-mode-label">NEW ENTRY</span>
+            <select id="e-vis" style="padding:5px 8px; border:2px solid var(--ink); font-family:inherit; font-size:14px;">
               <option value="public">🌍 Public (Visible on Site)</option>
               <option value="private">🔒 Private (Only Me)</option>
             </select>
           </div>
-          <input type="text" id="e-title" class="inp" placeholder="Title (e.g. Psalm 51:10 Heart Check-In)">
-          <input type="text" id="e-scripture" class="inp" placeholder="Scripture Reference (e.g. Psalm 51:10 ESV)">
-          <label style="display:inline-flex; align-items:center; gap:6px; margin-bottom:8px; cursor:pointer;">
-            <input type="checkbox" id="e-romance"> 🥀 Use Botanical Romance Candlelit Card Theme
-          </label>
-          <textarea id="e-body" class="inp" rows="10" placeholder="Write your study notes, verse mapping, or prayer here..."></textarea>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="btn c-mint" onclick="saveNote()">💾 SAVE TO CLOUD</button>
+
+          <input type="text" id="e-title" class="inp" placeholder="Entry Title...">
+          <div id="e-dynamic-fields"></div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+            <button class="btn c-mint" onclick="saveEntry()">💾 SAVE TO CLOUD</button>
             <button class="btn" onclick="cancelEdit()">CANCEL</button>
-            <button class="btn c-pink" id="del-btn" onclick="deleteNote()">🗑️ DELETE</button>
+            <button class="btn c-pink" id="del-btn" onclick="deleteEntry()">🗑️ DELETE</button>
           </div>
         </div>
       </main>
@@ -142,104 +126,152 @@
   </div>
   <script>
     const STUDY_DB = 'https://firebaseio.com';
-    const folders = ['ALL', 'Prayer & Spiritual Walk', 'Scripture & Reference', 'Personal Study & Theology', '2026 Scrapbook'];
-    let studioPin = '', activeFolder = 'ALL', activeId = null, isNew = false;
+    const notebooks = [
+      { id: 'ALL', label: '✨ All Notebooks' },
+      { id: 'journal', label: '💌 My Prayer Journal' },
+      { id: 'request', label: '🙏 Prayer Requests' },
+      { id: 'study', label: '📖 Bible Studies' }
+    ];
 
-    const starterNotes = [
+    let studioPin = '', activeNb = 'ALL', activeId = null, editType = 'journal', isNew = false;
+
+    const starterEntries = [
       {
-        id: 'n1',
-        folder: 'Prayer & Spiritual Walk',
+        id: 'j_unsettled',
+        type: 'journal',
         vis: 'public',
-        romance: true,
         date: '2026-11-29',
-        title: 'Unsettled — Leaning Into God\'s Stability',
-        scripture: 'Isaiah 33:5–6 (ESV)',
-        body: '“The LORD is exalted, for he dwells on high; he will fill Zion with justice and righteousness, and he will be the stability of your times, abundance of salvation, wisdom, and knowledge; the fear of the LORD is Zion’s treasure.”\n\nPrayer:\nLord, when everything around me feels uncertain, be the stability of my times today. Anchor my mind in Your truth and keep my heart steady.'
+        title: 'Unsettled',
+        focus: 'Just talking to God',
+        feeling: 'Unsettled',
+        scripture: 'Isaiah 33:5–6 (ESV) — "The LORD is exalted, for he dwells on high; he will fill Zion with justice and righteousness, and he will be the stability of your times..."',
+        body: 'Lord Most High,\n\nI first want to acknowledge Your goodness, Your Power, and Your sovereignty. I thank You for allowing me to live the life You have given me. I woke up today feeling unsettled. I don\'t know the cause or any specific reason, and I\'m not going to explore the depths of my mind to figure it out. I just want to bring it to You and trust You with it.\n\nIn Jesus name I pray. Amen\n-CGA',
+        bringing: '☐ my day\n☐ my mind\n☐ my heart and trust',
+        linkedIds: ['r_forgiveness']
       },
       {
-        id: 'n2',
-        folder: 'Scripture & Reference',
+        id: 'r_forgiveness',
+        type: 'request',
         vis: 'public',
-        romance: false,
-        date: '2026-11-30',
-        title: 'Verse Map: Psalm 51:10 (ESV)',
-        scripture: 'Psalm 51:10 (ESV)',
-        body: 'VERSE:\n“Create in me a clean heart, O God, and renew a right spirit within me.”\n\n• CONTEXT & AUTHOR:\nWritten by David after Nathan confronted him. Notice he asks God to “create” (Hebrew: bara — the same word used in Genesis 1:1 when God creates out of nothing!).\n\n• KEYWORDS:\n- Clean (tahor): pure, unmixed, sincere.\n- Right / Steadfast (nakon): firm, established, unshakeable.\n\n• APPLICATION:\nI cannot manufacture a pure heart on my own—only God creates it fresh.'
+        date: '2025-11-25',
+        title: 'Forgiveness',
+        status: 'Ongoing',
+        category: 'Spiritual Condition',
+        scripture: '"and forgive us our debts, as we also have forgiven our debtors." — Matthew 6:12',
+        body: 'Forgive me of my sin, the known and the unknown. Forgive me for putting things before my time spent with You. Forgive me for speaking when I should be silent. Forgive me when my character shows more of me, and less of You. You are worthy to have ALL of me, not just parts of me.',
+        updates: '• Nov 29, 2026 — Still bringing my heart, mind, and attitude before God in prayer.'
       }
     ];
 
-    let notes = [];
+    let entries = [];
 
     function unlockStudio() {
       const val = document.getElementById('studio-pin').value.trim();
       if (!val) return;
       studioPin = val;
-      document.getElementById('new-note-btn').style.display = 'inline-block';
+      ['btn-new-journal', 'btn-new-req', 'btn-new-study'].forEach(id => document.getElementById(id).style.display = 'inline-block');
       document.getElementById('studio-status').textContent = 'UNLOCKED ✓';
-      renderFolders();
+      renderNotebooks();
       renderList();
-      if (activeId) selectNote(activeId);
+      if (activeId) selectEntry(activeId);
     }
 
-    function visibleNotes() {
-      return notes.filter(n => studioPin || n.vis !== 'private');
+    function visibleEntries() {
+      return entries.filter(e => studioPin || e.vis !== 'private');
     }
 
-    function renderFolders() {
+    function renderNotebooks() {
       const box = document.getElementById('folder-list');
       box.innerHTML = '';
-      const pool = visibleNotes();
-      folders.forEach(f => {
-        const count = f === 'ALL' ? pool.length : pool.filter(n => n.folder === f).length;
+      const pool = visibleEntries();
+      notebooks.forEach(nb => {
+        const count = nb.id === 'ALL' ? pool.length : pool.filter(e => e.type === nb.id).length;
         const b = document.createElement('button');
-        b.className = 'folder-item' + (activeFolder === f ? ' active' : '');
-        b.innerHTML = '<span>' + (f === 'ALL' ? '✨ All Notes' : f) + '</span><span>(' + count + ')</span>';
-        b.onclick = () => { activeFolder = f; renderFolders(); renderList(); };
+        b.className = 'folder-item' + (activeNb === nb.id ? ' active' : '');
+        b.innerHTML = '<span>' + nb.label + '</span><span>(' + count + ')</span>';
+        b.onclick = () => { activeNb = nb.id; renderNotebooks(); renderList(); };
         box.appendChild(b);
       });
     }
 
     function renderList() {
       const q = document.getElementById('search-inp').value.toLowerCase();
-      const box = document.getElementById('note-list');
+      const box = document.getElementById('entry-list');
       box.innerHTML = '';
-      const filtered = visibleNotes().filter(n => {
-        const matchFolder = activeFolder === 'ALL' || n.folder === activeFolder;
-        const matchText = !q || (n.title + ' ' + n.scripture + ' ' + n.body).toLowerCase().includes(q);
-        return matchFolder && matchText;
+      const filtered = visibleEntries().filter(e => {
+        const matchNb = activeNb === 'ALL' || e.type === activeNb;
+        const blob = [e.title, e.scripture, e.body, e.focus, e.feeling, e.category].join(' ').toLowerCase();
+        return matchNb && (!q || blob.includes(q));
       });
       if (!filtered.length) {
-        box.innerHTML = '<div style="padding:12px; color:var(--sh);">No notes in this folder yet.</div>';
+        box.innerHTML = '<div style="padding:12px; color:var(--sh);">No entries in this notebook yet.</div>';
         return;
       }
-      filtered.forEach(n => {
+      filtered.forEach(e => {
+        const badge = e.type === 'journal' ? '💌 Journal' : (e.type === 'request' ? '🙏 Request' : '📖 Study');
         const d = document.createElement('div');
-        d.className = 'note-card' + (n.id === activeId ? ' active' : '') + (n.romance ? ' romance' : '');
+        d.className = 'entry-card' + (e.id === activeId ? ' active' : '');
         d.innerHTML =
-          '<div style="font-size:15px; opacity:0.85;">' + n.date + (n.vis === 'private' ? ' • 🔒 Private' : '') + '</div>' +
-          '<div style="font-weight:bold; font-size:20px; margin:2px 0;">' + n.title + '</div>' +
-          '<div style="font-size:16px;">' + (n.scripture || '') + '</div>';
-        d.onclick = () => selectNote(n.id, true);
+          '<div style="font-size:12px; color:var(--sh); font-weight:bold;">' + badge + ' • ' + e.date + (e.vis === 'private' ? ' • 🔒' : '') + '</div>' +
+          '<div style="font-weight:bold; font-size:16px; margin:2px 0;">' + e.title + '</div>' +
+          '<div style="font-size:13px; color:#5c2d91;">' + (e.focus || e.status || e.scripture || '') + '</div>';
+        d.onclick = () => selectEntry(e.id, true);
         box.appendChild(d);
       });
     }
-
-    function selectNote(id, openMobile) {
-      const n = notes.find(x => x.id === id);
-      if (!n) return;
+    function selectEntry(id, openMobile) {
+      const e = entries.find(x => x.id === id);
+      if (!e) return;
       activeId = id;
       isNew = false;
       document.getElementById('edit-pane').style.display = 'none';
       document.getElementById('view-pane').style.display = 'block';
-      document.getElementById('v-folder-badge').textContent = n.folder;
-      document.getElementById('v-date-badge').textContent = n.date;
-      document.getElementById('v-vis-badge').textContent = n.vis === 'private' ? '🔒 Private' : '🌍 Public';
-      document.getElementById('v-title').textContent = n.title;
-      document.getElementById('v-scripture').textContent = n.scripture || '';
-      const bodyEl = document.getElementById('v-body');
-      bodyEl.textContent = n.body;
-      bodyEl.className = 'reader-box' + (n.romance ? ' romance' : '');
       document.getElementById('edit-btn').style.display = studioPin ? 'inline-block' : 'none';
+
+      const nbLabel = e.type === 'journal' ? '💌 My Prayer Journal' : (e.type === 'request' ? '🙏 Prayer Requests' : '📖 Bible Studies');
+      document.getElementById('v-badges').innerHTML =
+        '<span class="prop-pill c-pink">' + nbLabel + '</span>' +
+        '<span class="prop-pill c-yel">' + e.date + '</span>' +
+        '<span class="prop-pill c-mint">' + (e.vis === 'private' ? '🔒 Private' : '🌍 Public') + '</span>';
+
+      document.getElementById('v-title').textContent = e.title;
+
+      let propsHtml = '';
+      if (e.focus) propsHtml += '<span class="prop-pill c-lav">♡ Focus: ' + e.focus + '</span>';
+      if (e.feeling) propsHtml += '<span class="prop-pill c-blue">Feeling: ' + e.feeling + '</span>';
+      if (e.status) propsHtml += '<span class="prop-pill c-mint">Status: ' + e.status + '</span>';
+      if (e.category) propsHtml += '<span class="prop-pill c-peach">' + e.category + '</span>';
+      document.getElementById('v-props').innerHTML = propsHtml;
+
+      let secHtml = '';
+      if (e.type === 'journal') {
+        if (e.scripture) secHtml += '<div class="sec-banner">📖 Scripture Anchor</div><div class="notion-box">' + e.scripture + '</div>';
+        secHtml += '<div class="sec-banner">💗 My Prayer / Letter to God</div><div class="notion-box">' + (e.body || '') + '</div>';
+        if (e.bringing) secHtml += '<div class="sec-banner">🌸 Bringing to God</div><div class="notion-box">' + e.bringing + '</div>';
+
+        const linked = (e.linkedIds || []).map(rid => entries.find(x => x.id === rid)).filter(Boolean);
+        secHtml += '<div class="sec-banner">🙏 Linked Prayer Requests (' + linked.length + ')</div>';
+        if (!linked.length) secHtml += '<div style="font-size:14px; color:var(--sh);">No prayer requests linked to this entry yet.</div>';
+        linked.forEach(r => {
+          secHtml += '<div class="rel-card" onclick="selectEntry(\'' + r.id + '\')"><strong>🙏 ' + r.title + '</strong> <span class="prop-pill c-mint">' + (r.status || 'Ongoing') + '</span><div style="font-size:13px; margin-top:4px;">' + (r.scripture || '') + '</div></div>';
+        });
+      } else if (e.type === 'request') {
+        secHtml += '<div class="sec-banner">💗 My Request (Summary)</div><div class="notion-box">' + (e.body || '') + '</div>';
+        if (e.scripture) secHtml += '<div class="sec-banner">📖 Scripture / Promise</div><div class="notion-box">' + e.scripture + '</div>';
+        secHtml += '<div class="sec-banner">💗 Prayer Updates (Tracked Over Time)</div><div class="notion-box">' + (e.updates || 'No updates logged yet.') + '</div>';
+
+        const relatedJournals = visibleEntries().filter(j => j.type === 'journal' && (j.linkedIds || []).includes(e.id));
+        secHtml += '<div class="sec-banner">💌 Related Journal Entries (' + relatedJournals.length + ')</div>';
+        if (!relatedJournals.length) secHtml += '<div style="font-size:14px; color:var(--sh);">Not linked to a journal entry yet.</div>';
+        relatedJournals.forEach(j => {
+          secHtml += '<div class="rel-card" onclick="selectEntry(\'' + j.id + '\')"><strong>💌 ' + j.title + '</strong> <span class="prop-pill c-yel">' + j.date + '</span><div style="font-size:13px; margin-top:4px;">' + (j.focus || '') + '</div></div>';
+        });
+      } else {
+        if (e.scripture) secHtml += '<div class="sec-banner">📜 Scripture Passage (ESV)</div><div class="notion-box">' + e.scripture + '</div>';
+        secHtml += '<div class="sec-banner">🗺️ Verse Map &amp; Study Notes</div><div class="notion-box">' + (e.body || '') + '</div>';
+      }
+
+      document.getElementById('v-sections').innerHTML = secHtml;
       renderList();
       if (openMobile) document.getElementById('desk-grid').classList.add('mobile-reading');
     }
@@ -247,34 +279,63 @@
     function closeMobileReader() {
       document.getElementById('desk-grid').classList.remove('mobile-reading');
     }
+    function renderEditFields(data) {
+      const box = document.getElementById('e-dynamic-fields');
+      if (editType === 'journal') {
+        const reqs = entries.filter(x => x.type === 'request');
+        const chosen = data.linkedIds || [];
+        const checks = reqs.map(r =>
+          '<label style="display:block; margin:4px 0; cursor:pointer;"><input type="checkbox" class="rel-chk" value="' + r.id + '"' + (chosen.includes(r.id) ? ' checked' : '') + '> 🙏 ' + r.title + ' (' + (r.status || 'Ongoing') + ')</label>'
+        ).join('');
+        box.innerHTML =
+          '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
+          '<input type="text" id="f-focus" class="inp" placeholder="Journal Focus" value="' + (data.focus || 'Just talking to God') + '">' +
+          '<input type="text" id="f-feeling" class="inp" placeholder="Feeling (e.g. Unsettled)" value="' + (data.feeling || '') + '">' +
+          '</div>' +
+          '<input type="text" id="f-scripture" class="inp" placeholder="Scripture Anchor (ESV)" value="' + (data.scripture || '') + '">' +
+          '<textarea id="f-body" class="inp" rows="7" placeholder="My Prayer / Letter to God...">' + (data.body || 'Lord Most High,\n\n\n\nIn Jesus name I pray. Amen\n-CGA') + '</textarea>' +
+          '<textarea id="f-bringing" class="inp" rows="3" placeholder="Bringing to God...">' + (data.bringing || '☐ my day\n☐ my mind\n☐ my heart and trust') + '</textarea>' +
+          '<div class="sec-banner">🙏 Link Existing Prayer Requests</div>' +
+          '<div style="border:2px solid var(--ink); padding:8px; background:var(--pink-soft);">' + (checks || 'Create a Prayer Request first!') + '</div>';
+      } else if (editType === 'request') {
+        box.innerHTML =
+          '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">' +
+          '<input type="text" id="f-status" class="inp" placeholder="Status (Ongoing / Answered)" value="' + (data.status || 'Ongoing') + '">' +
+          '<input type="text" id="f-category" class="inp" placeholder="Category" value="' + (data.category || '') + '">' +
+          '</div>' +
+          '<textarea id="f-body" class="inp" rows="5" placeholder="My Request (Summary)...">' + (data.body || '') + '</textarea>' +
+          '<input type="text" id="f-scripture" class="inp" placeholder="Scripture / Promise" value="' + (data.scripture || '') + '">' +
+          '<textarea id="f-updates" class="inp" rows="4" placeholder="Prayer Updates...">' + (data.updates || '• ' + new Date().toISOString().slice(0, 10) + ' — ') + '</textarea>';
+      } else {
+        box.innerHTML =
+          '<input type="text" id="f-scripture" class="inp" placeholder="Scripture Passage (ESV)" value="' + (data.scripture || '') + '">' +
+          '<textarea id="f-body" class="inp" rows="10" placeholder="Study Notes...">' + (data.body || '• AUTHOR & AUDIENCE:\n\n• HISTORICAL CONTEXT:\n\n• KEYWORDS:\n\n• CROSS-REFERENCES:\n\n• APPLICATION:') + '</textarea>';
+      }
+    }
 
-    function startNewNote() {
-      isNew = true;
+    function startNew(type) {
+      isNew = true; editType = type;
       document.getElementById('view-pane').style.display = 'none';
       document.getElementById('edit-pane').style.display = 'block';
       document.getElementById('del-btn').style.display = 'none';
-      document.getElementById('e-folder').value = activeFolder === 'ALL' ? 'Prayer & Spiritual Walk' : activeFolder;
+      document.getElementById('e-mode-label').textContent = type === 'journal' ? 'NEW PRAYER JOURNAL' : (type === 'request' ? 'NEW PRAYER REQUEST' : 'NEW BIBLE STUDY');
       document.getElementById('e-vis').value = 'public';
       document.getElementById('e-title').value = '';
-      document.getElementById('e-scripture').value = '';
-      document.getElementById('e-romance').checked = false;
-      document.getElementById('e-body').value = '';
+      renderEditFields({});
       document.getElementById('desk-grid').classList.add('mobile-reading');
     }
 
     function openEditor() {
-      const n = notes.find(x => x.id === activeId);
-      if (!n) return;
-      isNew = false;
+      const e = entries.find(x => x.id === activeId);
+      if (!e) return;
+      isNew = false; editType = e.type;
       document.getElementById('view-pane').style.display = 'none';
       document.getElementById('edit-pane').style.display = 'block';
       document.getElementById('del-btn').style.display = 'inline-block';
-      document.getElementById('e-folder').value = n.folder;
-      document.getElementById('e-vis').value = n.vis;
-      document.getElementById('e-title').value = n.title;
-      document.getElementById('e-scripture').value = n.scripture || '';
-      document.getElementById('e-romance').checked = !!n.romance;
-      document.getElementById('e-body').value = n.body;
+      document.getElementById('e-mode-label').textContent = 'EDITING: ' + e.title.toUpperCase();
+      document.getElementById('e-vis').value = e.vis;
+      document.getElementById('e-title').value = e.title;
+      renderEditFields(e);
     }
 
     function cancelEdit() {
@@ -282,72 +343,62 @@
       document.getElementById('view-pane').style.display = 'block';
     }
 
-    function applyTpl(type) {
-      if (type === 'votd') {
-        document.getElementById('e-folder').value = 'Prayer & Spiritual Walk';
-        document.getElementById('e-romance').checked = false;
-        document.getElementById('e-body').value = '☀️ VERSE OF THE DAY:\n\n❤️ HEART CHECK-IN:\nHow I am feeling today:\n\n📖 WHAT THIS REVEALS ABOUT GOD:\n\n🙏 TODAY\'S PRAYER:';
-      } else if (type === 'prayer') {
-        document.getElementById('e-folder').value = 'Prayer & Spiritual Walk';
-        document.getElementById('e-romance').checked = true;
-        document.getElementById('e-body').value = '🥀 SCRIPTURE ANCHOR:\n\n🕯️ POURING OUT MY HEART TO GOD:\n\n✨ GRATITUDE & SURRENDER:';
-      } else if (type === 'map') {
-        document.getElementById('e-folder').value = 'Scripture & Reference';
-        document.getElementById('e-romance').checked = false;
-        document.getElementById('e-body').value = '📜 SCRIPTURE (ESV):\n\n• AUTHOR & AUDIENCE:\n\n• HISTORICAL CONTEXT:\n\n• KEYWORDS & ORIGINAL LANGUAGE:\n\n• CROSS-REFERENCES:\n\n• MEANING & PERSONAL APPLICATION:';
-      }
-    }
-
     async function pushStudyCloud() {
       if (!studioPin) return;
       const res = await fetch(STUDY_DB, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notes, _pin: studioPin })
+        body: JSON.stringify({ entries, _pin: studioPin })
       });
       document.getElementById('studio-status').textContent = res.ok ? 'SAVED TO CLOUD ✓' : 'WRONG PIN!';
     }
 
-    async function saveNote() {
+    async function saveEntry() {
       const title = document.getElementById('e-title').value.trim();
       if (!title) return;
-      const entry = {
-        id: isNew ? ('n_' + Date.now()) : activeId,
-        folder: document.getElementById('e-folder').value,
-        vis: document.getElementById('e-vis').value,
-        romance: document.getElementById('e-romance').checked,
-        date: new Date().toISOString().slice(0, 10),
-        title,
-        scripture: document.getElementById('e-scripture').value.trim(),
-        body: document.getElementById('e-body').value
+      const existing = isNew ? {} : (entries.find(x => x.id === activeId) || {});
+      const item = {
+        id: isNew ? (editType + '_' + Date.now()) : activeId,
+        type: editType, vis: document.getElementById('e-vis').value,
+        date: existing.date || new Date().toISOString().slice(0, 10),
+        title, scripture: document.getElementById('f-scripture').value.trim(),
+        body: document.getElementById('f-body').value
       };
-      if (isNew) notes.unshift(entry);
-      else notes = notes.map(x => x.id === activeId ? entry : x);
+      if (editType === 'journal') {
+        item.focus = document.getElementById('f-focus').value.trim();
+        item.feeling = document.getElementById('f-feeling').value.trim();
+        item.bringing = document.getElementById('f-bringing').value;
+        item.linkedIds = Array.from(document.querySelectorAll('.rel-chk:checked')).map(c => c.value);
+      } else if (editType === 'request') {
+        item.status = document.getElementById('f-status').value.trim();
+        item.category = document.getElementById('f-category').value.trim();
+        item.updates = document.getElementById('f-updates').value;
+      }
+      if (isNew) entries.unshift(item);
+      else entries = entries.map(x => x.id === activeId ? item : x);
       await pushStudyCloud();
-      renderFolders();
-      selectNote(entry.id);
+      renderNotebooks();
+      selectEntry(item.id);
     }
 
-    async function deleteNote() {
+    async function deleteEntry() {
       if (!activeId) return;
-      notes = notes.filter(x => x.id !== activeId);
+      entries = entries.filter(x => x.id !== activeId);
       await pushStudyCloud();
-      renderFolders();
+      renderNotebooks();
       renderList();
-      if (visibleNotes().length) selectNote(visibleNotes()[0].id);
+      if (visibleEntries().length) selectEntry(visibleEntries().id);
     }
 
     async function loadStudyCloud() {
       try {
         const res = await fetch(STUDY_DB);
         const data = await res.json();
-        notes = (data && Array.isArray(data.notes) && data.notes.length) ? data.notes : starterNotes;
-      } catch (e) {
-        notes = starterNotes;
-      }
-      renderFolders();
+        entries = (data && Array.isArray(data.entries) && data.entries.length) ? data.entries : starterEntries;
+      } catch (e) { entries = starterEntries; }
+      renderNotebooks();
       renderList();
-      if (visibleNotes().length) selectNote(visibleNotes()[0].id);
+      if (visibleEntries().length) selectEntry(visibleEntries().id);
     }
 
     loadStudyCloud();
