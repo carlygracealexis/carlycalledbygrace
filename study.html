@@ -22,10 +22,11 @@
     .c-pink { background: var(--pink); } .c-lav { background: var(--lav); } .c-blue { background: var(--blue); }
     .c-mint { background: var(--mint); } .c-yel { background: var(--yel); } .c-peach { background: var(--peach); }
 
-    .desk-grid { display: grid; grid-template-columns: 245px 305px 1fr; min-height: 640px; }
-    .col-folders { border-right: 3px solid var(--ink); background: var(--pink-soft); padding: 10px; }
-    .col-list { border-right: 3px solid var(--ink); background: var(--white); padding: 10px; max-height: 780px; overflow-y: auto; }
-    .col-editor { padding: 16px; background: var(--white); }
+    .desk-grid { display: grid; grid-template-columns: 175px 225px 1fr; min-height: 640px; }
+    .col-folders { border-right: 3px solid var(--ink); background: var(--pink-soft); padding: 8px; min-width: 0; }
+    .col-list { border-right: 3px solid var(--ink); background: var(--white); padding: 8px; max-height: 720px; overflow-y: auto; min-width: 0; }
+    .col-editor { padding: 12px; background: var(--white); min-width: 0; overflow-x: hidden; }
+
 
     .folder-item { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 9px 10px; margin-bottom: 6px; border: 2px solid var(--ink); background: var(--white); font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer; color: var(--ink); }
     .folder-item.active { background: var(--mint); box-shadow: 2px 2px 0 var(--ink); }
@@ -414,7 +415,16 @@
         const raw = await f.text();
         const cleanTitle = f.name.replace(/\.md$/i, '').replace(/\s+[0-9a-f]{32}$/i, '').trim();
         const lines = raw.split('\n');
-        const bodyText = lines.slice(1).join('\n').trim();
+        const rawBody = lines.slice(1).join('\n');
+        const bodyText = rawBody
+       .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+       .replace(/\[https?:\/\/carlygracealexis\.github\.io[^\]]*\]\([^)]+\)/g, '')
+       .replace(/https?:\/\/carlygracealexis\.github\.io\S+/g, '')
+       .replace(/notion:\/\/\S+/g, '')
+       .replace(/^#{1,4}\s*/gm, '')
+       .replace(/\n{3,}/g, '\n\n')
+       .trim();
+
         entries.unshift({
           id: cleanType + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           type: cleanType,
