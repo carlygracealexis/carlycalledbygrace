@@ -104,51 +104,60 @@
    setTimeout(() => btn.textContent = '📋 COPY', 1800);
  }
 
- function shareFB() {
-   navigator.clipboard.writeText(getVerseString());
-   const url = encodeURIComponent('https://carlycalledbygrace.com');
-   const quote = encodeURIComponent(getVerseString());
-   window.open('https://facebook.com' + url + '&quote=' + quote, '_blank', 'noopener,noreferrer,width=600,height=500');
- }
+     function shareFB() {
+      navigator.clipboard.writeText(getVerseString());
+      const url = encodeURIComponent('https://carlycalledbygrace.com');
+      const quote = encodeURIComponent(getVerseString());
+      const fbUrl = 'https://facebook.com' + url + '&quote=' + quote;
+      const win = window.open(fbUrl, '_blank');
+      if (!win) window.top.location.href = fbUrl;
+    }
 
- function makeIGCard() {
-   const txt = document.querySelector('.verse-text').innerText.trim();
-   const ref = document.querySelector('.verse-ref').innerText.trim();
-   const c = document.createElement('canvas');
-   c.width = 1080; c.height = 1920;
-   const ctx = c.getContext('2d');
+    function makeIGCard() {
+      const txt = document.getElementById('v-text').textContent.trim();
+      const ref = document.getElementById('v-ref').textContent.trim();
+      const c = document.createElement('canvas');
+      c.width = 1080; c.height = 1920;
+      const ctx = c.getContext('2d');
 
-   ctx.fillStyle = '#fdf4f8'; ctx.fillRect(0, 0, 1080, 1920);
-   ctx.fillStyle = '#ffd1e6'; ctx.fillRect(70, 420, 940, 1080);
-   ctx.lineWidth = 10; ctx.strokeStyle = '#35294c'; ctx.strokeRect(70, 420, 940, 1080);
-   ctx.fillStyle = '#ffffff'; ctx.fillRect(110, 520, 860, 860);
-   ctx.strokeRect(110, 520, 860, 860);
+      ctx.fillStyle = '#fdf4f8'; ctx.fillRect(0, 0, 1080, 1920);
+      ctx.fillStyle = '#ffd1e6'; ctx.fillRect(70, 420, 940, 1080);
+      ctx.lineWidth = 10; ctx.strokeStyle = '#35294c'; ctx.strokeRect(70, 420, 940, 1080);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(110, 520, 860, 860);
+      ctx.strokeRect(110, 520, 860, 860);
 
-   ctx.fillStyle = '#35294c'; ctx.font = 'bold 34px monospace'; ctx.textAlign = 'center';
-   ctx.fillText('✨ DAILY SCRIPTURE (ESV) ✨', 540, 485);
+      ctx.fillStyle = '#35294c'; ctx.font = 'bold 34px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('✨ DAILY SCRIPTURE (ESV) ✨', 540, 485);
 
-   ctx.fillStyle = '#4A3B40'; ctx.font = '44px Georgia, serif';
-   const words = txt.split(' ');
-   let line = '', y = 680;
-   for (const w of words) {
-     const test = line + w + ' ';
-     if (ctx.measureText(test).width > 760 && line) {
-       ctx.fillText(line.trim(), 540, y); line = w + ' '; y += 64;
-     } else { line = test; }
-   }
-   ctx.fillText(line.trim(), 540, y);
+      ctx.fillStyle = '#4A3B40'; ctx.font = '44px Georgia, serif';
+      const words = txt.split(' ');
+      let line = '', y = 680;
+      for (const w of words) {
+        const test = line + w + ' ';
+        if (ctx.measureText(test).width > 760 && line) {
+          ctx.fillText(line.trim(), 540, y); line = w + ' '; y += 64;
+        } else { line = test; }
+      }
+      ctx.fillText(line.trim(), 540, y);
 
-   ctx.fillStyle = '#8A5A9E'; ctx.font = 'bold 38px monospace';
-   ctx.fillText(ref, 540, y + 110);
+      ctx.fillStyle = '#8A5A9E'; ctx.font = 'bold 38px monospace';
+      ctx.fillText(ref, 540, y + 110);
 
-   ctx.fillStyle = '#35294c'; ctx.font = 'bold 30px monospace';
-   ctx.fillText('♡ CARLYCALLEDBYGRACE.COM ♡', 540, 1455);
+      ctx.fillStyle = '#35294c'; ctx.font = 'bold 30px monospace';
+      ctx.fillText('♡ CARLYCALLEDBYGRACE.COM ♡', 540, 1455);
 
-   const a = document.createElement('a');
-   a.download = 'ccbg-votd-story.png';
-   a.href = c.toDataURL('image/png');
-   a.click();
- }
+      c.toBlob(async (blob) => {
+        const file = new File([blob], 'ccbg-votd-story.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: 'Daily Scripture (ESV)' }); return; } catch (e) {}
+        }
+        const a = document.createElement('a');
+        a.download = 'ccbg-votd-story.png';
+        a.href = URL.createObjectURL(blob);
+        a.click();
+      });
+    }
+
   </script>
 </body>
 </html>
