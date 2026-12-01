@@ -70,7 +70,9 @@
         <button class="btn c-yel" id="btn-new-journal" onclick="startNew('journal')" style="display:none;">+ PRAYER JOURNAL</button>
         <button class="btn c-lav" id="btn-new-req" onclick="startNew('request')" style="display:none;">+ PRAYER REQUEST</button>
         <button class="btn c-blue" id="btn-new-study" onclick="startNew('study')" style="display:none;">+ STUDY NOTE</button>
-        <span id="studio-status" style="font-size:15px; font-weight:bold;"></span>
+        <button class="btn c-peach" id="btn-import" onclick="document.getElementById('notion-folder-inp').click()" style="display:none;">📥 IMPORT FOLDER</button>
+        <input type="file" id="notion-folder-inp" webkitdirectory directory multiple style="display:none;" onchange="importNotionFolder(event)">
+<span id="studio-status" style="font-size:15px; font-weight:bold;"></span>
       </div>
     </div>
 
@@ -169,7 +171,7 @@
       const val = document.getElementById('studio-pin').value.trim();
       if (!val) return;
       studioPin = val;
-      ['btn-new-journal', 'btn-new-req', 'btn-new-study'].forEach(id => document.getElementById(id).style.display = 'inline-block');
+        ['btn-new-journal', 'btn-new-req', 'btn-new-study', 'btn-import'].forEach(id => document.getElementById(id).style.display = 'inline-block');
       document.getElementById('studio-status').textContent = 'UNLOCKED ✓';
       renderNotebooks();
       renderList();
@@ -396,6 +398,34 @@
         const data = await res.json();
         entries = (data && Array.isArray(data.entries) && data.entries.length) ? data.entries : starterEntries;
       } catch (e) { entries = starterEntries; }
+      renderNotebooks();
+      renderList();
+      if (visibleEntries().length) selectEntry(visibleEntries().id);
+    }
+        async function importNotionFolder(ev) {
+      const files = Array.from(ev.target.files || []).filter(f => f.name.toLowerCase().endsWith('.md'));
+      if (!files.length) return;
+      const targetType = prompt('Import ' + files.length + ' Notion pages into which notebook?\nType: journal, request, or study', 'study');
+      if (!targetType || !['journal', 'request', 'study'].includes(targetType.trim().toLowerCase())) return;
+      const cleanType = targetType.trim().toLowerCase();
+      document.getElementById('studio-status').textContent = 'IMPORTING ' + files.length + '...';
+
+      for (const f of files) {
+        const raw = await f.text();
+        const cleanTitle = f.name.replace(/\.md$/i, '').replace(/\s+[0-9a-f]{32}$/i, '').trim();
+        const lines = raw.split('\n');
+        const bodyText = lines.slice(1).join('\n').trim();
+        entries.unshift({
+          id: cleanType + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: cleanType,
+          vis: 'public',
+          date: new Date().toISOString().slice(0, 10),
+          title: cleanTitle,
+          scripture: '',
+          body: bodyText
+        });
+      }
+      await pushStudyCloud();
       renderNotebooks();
       renderList();
       if (visibleEntries().length) selectEntry(visibleEntries().id);
