@@ -29,16 +29,20 @@
   </style>
 </head>
 <body>
-  <div class="votd-box">
+   <div class="votd-box">
     <div class="votd-header">
-      <span>✨ VERSE OF THE DAY (ESV) ✨</span>
-         <div style="display:flex; gap:5px; flex-wrap:wrap;">
-     <button class="rand-btn" onclick="showRandom()">🎲 NEW</button>
-     <button class="rand-btn" onclick="shareFB()">📘 FB</button>
-     <button class="rand-btn" onclick="makeIGCard()">📸 IG STORY</button>
-     <button class="rand-btn" id="copy-btn" onclick="copyVerse()">📋 COPY</button>
-   </div>
+      <span>✨ VERSE OF THE DAY</span>
+      <div style="display:flex; gap:4px;">
+        <button class="rand-btn" onclick="showRandom()">🎲 NEW</button>
+        <button class="rand-btn" onclick="shareFB()">📘 FB</button>
+        <button class="rand-btn" onclick="makeIGCard()">📸 IG</button>
+        <button class="rand-btn" id="copy-btn" onclick="copyVerse()">📋 COPY</button>
+      </div>
     </div>
+    <div class="verse-text" id="v-text"></div>
+    <div class="verse-ref" id="v-ref"></div>
+  </div>
+
   <script>
     const esvVerses = [
       ["“Trust in the LORD with all your heart, and do not lean on your own understanding. In all your ways acknowledge him, and he will make straight your paths.”", "Proverbs 3:5–6 (ESV)"],
