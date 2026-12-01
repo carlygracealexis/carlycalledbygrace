@@ -411,30 +411,44 @@
       const cleanType = targetType.trim().toLowerCase();
       document.getElementById('studio-status').textContent = 'IMPORTING ' + files.length + '...';
 
-      for (const f of files) {
+            for (const f of files) {
         const raw = await f.text();
         const cleanTitle = f.name.replace(/\.md$/i, '').replace(/\s+[0-9a-f]{32}$/i, '').trim();
         const lines = raw.split('\n');
-        const rawBody = lines.slice(1).join('\n');
-        const bodyText = rawBody
-       .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
-       .replace(/\[https?:\/\/carlygracealexis\.github\.io[^\]]*\]\([^)]+\)/g, '')
-       .replace(/https?:\/\/carlygracealexis\.github\.io\S+/g, '')
-       .replace(/notion:\/\/\S+/g, '')
-       .replace(/^#{1,4}\s*/gm, '')
-       .replace(/\n{3,}/g, '\n\n')
-       .trim();
+
+        const grabMeta = (key) => {
+          const hit = lines.find(l => l.toLowerCase().startsWith(key.toLowerCase() + ':'));
+          return hit ? hit.slice(key.length + 1).trim() : '';
+        };
+
+        const rawDate = grabMeta('Date');
+        const parsedDate = rawDate && !isNaN(Date.parse(rawDate))
+          ? new Date(Date.parse(rawDate)).toISOString().slice(0, 10)
+          : new Date().toLocaleDateString('en-CA');
+
+        const bodyText = lines.slice(1).join('\n')
+          .replace(/^(Cover Pic|Date|Feeling|Journal Focus|Scripture):.*$/gim, '')
+          .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+          .replace(/\[https?:\/\/carlygracealexis\.github\.io[^\]]*\]\([^)]+\)/g, '')
+          .replace(/https?:\/\/carlygracealexis\.github\.io\S+/g, '')
+          .replace(/notion:\/\/\S+/g, '')
+          .replace(/^#{1,4}\s*/gm, '')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
 
         entries.unshift({
           id: cleanType + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           type: cleanType,
           vis: 'public',
-          date: new Date().toISOString().slice(0, 10),
+          date: parsedDate,
           title: cleanTitle,
-          scripture: '',
+          focus: grabMeta('Journal Focus'),
+          feeling: grabMeta('Feeling'),
+          scripture: grabMeta('Scripture'),
           body: bodyText
         });
       }
+
       await pushStudyCloud();
       renderNotebooks();
       renderList();
