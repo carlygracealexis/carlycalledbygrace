@@ -32,12 +32,13 @@
   <div class="votd-box">
     <div class="votd-header">
       <span>✨ VERSE OF THE DAY (ESV) ✨</span>
-      <button class="rand-btn" onclick="showRandom()">🎲 NEW VERSE</button>
+         <div style="display:flex; gap:5px; flex-wrap:wrap;">
+     <button class="rand-btn" onclick="showRandom()">🎲 NEW</button>
+     <button class="rand-btn" onclick="shareFB()">📘 FB</button>
+     <button class="rand-btn" onclick="makeIGCard()">📸 IG STORY</button>
+     <button class="rand-btn" id="copy-btn" onclick="copyVerse()">📋 COPY</button>
+   </div>
     </div>
-    <div class="verse-text" id="v-text"></div>
-    <div class="verse-ref" id="v-ref"></div>
-  </div>
-
   <script>
     const esvVerses = [
       ["“Trust in the LORD with all your heart, and do not lean on your own understanding. In all your ways acknowledge him, and he will make straight your paths.”", "Proverbs 3:5–6 (ESV)"],
@@ -86,6 +87,64 @@
     const now = new Date();
     const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
     renderVerse(dayOfYear);
+     function getVerseString() {
+   const txt = document.querySelector('.verse-text').innerText.trim();
+   const ref = document.querySelector('.verse-ref').innerText.trim();
+   return txt + ' — ' + ref + '\n✨ Read more at https://carlycalledbygrace.com';
+ }
+
+ function copyVerse() {
+   navigator.clipboard.writeText(getVerseString());
+   const btn = document.getElementById('copy-btn');
+   btn.textContent = '✓ COPIED';
+   setTimeout(() => btn.textContent = '📋 COPY', 1800);
+ }
+
+ function shareFB() {
+   navigator.clipboard.writeText(getVerseString());
+   const url = encodeURIComponent('https://carlycalledbygrace.com');
+   const quote = encodeURIComponent(getVerseString());
+   window.open('https://facebook.com' + url + '&quote=' + quote, '_blank', 'noopener,noreferrer,width=600,height=500');
+ }
+
+ function makeIGCard() {
+   const txt = document.querySelector('.verse-text').innerText.trim();
+   const ref = document.querySelector('.verse-ref').innerText.trim();
+   const c = document.createElement('canvas');
+   c.width = 1080; c.height = 1920;
+   const ctx = c.getContext('2d');
+
+   ctx.fillStyle = '#fdf4f8'; ctx.fillRect(0, 0, 1080, 1920);
+   ctx.fillStyle = '#ffd1e6'; ctx.fillRect(70, 420, 940, 1080);
+   ctx.lineWidth = 10; ctx.strokeStyle = '#35294c'; ctx.strokeRect(70, 420, 940, 1080);
+   ctx.fillStyle = '#ffffff'; ctx.fillRect(110, 520, 860, 860);
+   ctx.strokeRect(110, 520, 860, 860);
+
+   ctx.fillStyle = '#35294c'; ctx.font = 'bold 34px monospace'; ctx.textAlign = 'center';
+   ctx.fillText('✨ DAILY SCRIPTURE (ESV) ✨', 540, 485);
+
+   ctx.fillStyle = '#4A3B40'; ctx.font = '44px Georgia, serif';
+   const words = txt.split(' ');
+   let line = '', y = 680;
+   for (const w of words) {
+     const test = line + w + ' ';
+     if (ctx.measureText(test).width > 760 && line) {
+       ctx.fillText(line.trim(), 540, y); line = w + ' '; y += 64;
+     } else { line = test; }
+   }
+   ctx.fillText(line.trim(), 540, y);
+
+   ctx.fillStyle = '#8A5A9E'; ctx.font = 'bold 38px monospace';
+   ctx.fillText(ref, 540, y + 110);
+
+   ctx.fillStyle = '#35294c'; ctx.font = 'bold 30px monospace';
+   ctx.fillText('♡ CARLYCALLEDBYGRACE.COM ♡', 540, 1455);
+
+   const a = document.createElement('a');
+   a.download = 'ccbg-votd-story.png';
+   a.href = c.toDataURL('image/png');
+   a.click();
+ }
   </script>
 </body>
 </html>
