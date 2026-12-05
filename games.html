@@ -76,6 +76,10 @@
         <option value="5">STAGE 5: ISAIAH – MALACHI</option>
         <option value="6">STAGE 6: GOSPELS &amp; ACTS</option>
         <option value="7">STAGE 7: EPISTLES &amp; REVELATION</option>
+        <option value="8">STAGE 8: BIBLE HISTORY</option>
+        <option value="9">STAGE 9: CHURCH HISTORY</option>
+        <option value="10">STAGE 10: DOCTRINE &amp; THEOLOGY</option>
+        <option value="11">STAGE 11: ISRAEL'S HISTORY</option>
         <option value="ALL">ALL 66 BOOKS (MASTER MIX)</option>
       </select>
       <span id="deck-count" style="font-size:18px; color:var(--ink);"></span>
@@ -144,13 +148,24 @@
                   <option value="5">Stage 5: Isaiah – Malachi</option>
                   <option value="6">Stage 6: Gospels &amp; Acts</option>
                   <option value="7">Stage 7: Epistles &amp; Revelation</option>
+                  <option value="8">STAGE 8: BIBLE HISTORY</option>
+                  <option value="9">STAGE 9: CHURCH HISTORY</option>
+                  <option value="10">STAGE 10: DOCTRINE &amp; THEOLOGY</option>
+                  <option value="11">STAGE 11: ISRAEL'S HISTORY</option>
                 </select>
                 <input type="text" id="q-clue" class="inp" placeholder="Bible Clue (e.g. Genesis 6:14)">
                 <input type="text" id="q-text" class="inp" placeholder="Question (e.g. What wood did Noah build the ark from?)">
                 <input type="text" id="q-c0" class="inp" placeholder="Choice A (Correct Answer)">
-                <input type="text" id="q-c1" class="inp" placeholder="Choice B (Wrong)">
-                <input type="text" id="q-c2" class="inp" placeholder="Choice C (Wrong)">
-                <input type="text" id="q-c3" class="inp" placeholder="Choice D (Wrong)">
+                <input type="text" id="q-c1" class="inp" placeholder="Choice B">
+                <input type="text" id="q-c2" class="inp" placeholder="Choice C">
+                <input type="text" id="q-c3" class="inp" placeholder="Choice D">
+                     <select id="q-correct" class="inp">
+       <option value="0">Correct Answer: Choice A</option>
+       <option value="1">Correct Answer: Choice B</option>
+       <option value="2">Correct Answer: Choice C</option>
+       <option value="3">Correct Answer: Choice D</option>
+     </select>
+
                 <input type="text" id="q-exp" class="inp" placeholder="Fun Fact / Explanation after answering">
                 <button class="btn c-lav" onclick="addTriviaCloud()">💾 SAVE TRIVIA TO CLOUD</button>
               </div>
@@ -350,7 +365,7 @@
       const exp = document.getElementById('q-exp').value.trim();
       if (!q || !c0 || !c1) return;
       cloudData.trivia = cloudData.trivia || [];
-      cloudData.trivia.push({ stage, clue: clue || 'Bible', q, opts: [c0, c1, c2 || 'None of these', c3 || 'All of these'], a: 0, exp: exp || ('Found in ' + clue) });
+      cloudData.trivia.push({ stage, clue: clue || 'Bible', q, opts: [c0, c1, c2 || 'None of these', c3 || 'All of these'], a: Number(document.getElementById('q-correct').value);
       await pushArcade();
       ['q-clue','q-text','q-c0','q-c1','q-c2','q-c3','q-exp'].forEach(id => document.getElementById(id).value = '');
       changeStage();
