@@ -27,6 +27,58 @@
       --yel: #fff4c2;
       --peach: #ffe2cc;
     }
+        body.midnight {
+      --bg: #0B0E1A;
+      --white: #1A1026;
+      --ink: #F3E6EC;
+      --pink-soft: #241634;
+      --pink: #7E496B;
+      --lav: #5E3A5C;
+      --mint: #2D4A53;
+      --yel: #4A3856;
+      --peach: #6B3E5B;
+      background-color: #0B0E1A;
+      background-image:
+        radial-gradient(rgba(240, 217, 228, 0.14) 1px, transparent 1px),
+        radial-gradient(circle at top right, rgba(126, 73, 107, 0.25), transparent 55%);
+      background-size: 24px 24px, 100% 100%;
+      color: #F3E6EC;
+    }
+    body.midnight .win-box,
+    body.midnight .portal-card {
+      border-color: #C1A0AC;
+      box-shadow: 4px 4px 0 #05070E, 0 0 14px rgba(193, 160, 172, 0.22);
+    }
+    body.midnight .win-bar {
+      background: linear-gradient(90deg, #1A1026, #5E3A5C, #7E496B) !important;
+      color: #F0D9E4 !important;
+      border-bottom-color: #C1A0AC;
+    }
+    body.midnight .btn {
+      border-color: #C1A0AC;
+      color: #F3E6EC;
+      box-shadow: 2px 2px 0 #05070E;
+    }
+    body.midnight .portal-card {
+      background: #1A1026 !important;
+      color: #F3E6EC !important;
+    }
+    body.midnight .rpg-btn {
+      background: #241634;
+      color: #F3E6EC;
+      border-color: #C1A0AC;
+      box-shadow: 2px 2px 0 #05070E;
+ }
+    body.midnight .rpg-btn.active {
+      background: #7E496B;
+      color: #F0D9E4;
+ }
+    body.midnight .hero-banner {
+      background: linear-gradient(135deg, #1A1026 0%, #5E3A5C 50%, #7E496B 100%);
+      border-color: #C1A0AC;
+      box-shadow: 4px 4px 0 #05070E, 0 0 18px rgba(193, 160, 172, 0.25);
+ }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -153,6 +205,8 @@
         <button class="rpg-btn" id="btn-planner" onclick="switchTab('planner')">📅 MY PLANNER</button>
         <button class="rpg-btn" id="btn-ink" onclick="switchTab('ink')">✏️ INK PAD</button>
         <button class="rpg-btn" id="btn-games" onclick="switchTab('games')">🎮 MINI-GAMES</button>
+        <button id="theme-btn" class="rpg-btn" onclick="toggleTheme()" style="background:#1A1026; color:#F0D9E4;">🌙 MIDNIGHT SAKURA</button>
+
       </nav>
     </header>
 
@@ -279,7 +333,7 @@
    </section>
     </main>
   </div>
-
+  
   <script>
     function switchTab(name) {
       document.querySelectorAll('.tab-view').forEach(function(el) { el.classList.remove('active'); });
@@ -287,6 +341,25 @@
       document.getElementById('tab-' + name).classList.add('active');
       document.getElementById('btn-' + name).classList.add('active');
 }
+        function applyTheme(mode) {
+      const isNight = mode === 'midnight';
+      document.body.classList.toggle('midnight', isNight);
+      const btn = document.getElementById('theme-btn');
+      if (btn) {
+        btn.textContent = isNight ? '🌸 SOFT DAY' : '🌙 MIDNIGHT SAKURA';
+        btn.style.background = isNight ? '#F0D9E4' : '#1A1026';
+        btn.style.color = isNight ? '#1A1026' : '#F0D9E4';
+      }
+    }
+
+    function toggleTheme() {
+      const next = document.body.classList.contains('midnight') ? 'day' : 'midnight';
+      localStorage.setItem('ccbg_theme', next);
+      applyTheme(next);
+    }
+
+    applyTheme(localStorage.getItem('ccbg_theme') || 'day');
+
   </script>
 </body>
 </html>
