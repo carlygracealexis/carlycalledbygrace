@@ -338,7 +338,7 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
        <div class="panel-head">PLAYER_CARD.TXT</div>
        <div class="player">
         <div class="avatar" aria-hidden="true">
-         <span class="px-ico big" data-ico="girl"></span>
+         <img src="./cga-player-id.jpg" alt="Carly Grace" style="width:100%; height:100%; object-fit:cover; display:block;">
         </div>
         <div>
          <h2 class="pname">Carly Grace</h2>
@@ -539,26 +539,24 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
    On Canva, the prayer board saves to a Canva Sheet and ignores firebase.
    On GitHub Pages, fill these in. */
 window.CCBG_CONFIG = {
-  // Paste the firebaseConfig from Firebase console > Project settings > Your apps.
-  // It must include databaseURL.
-  firebase: null,
+  firebase: {
+    apiKey: "AIzaSyCgbEau--OWzNAJpXVpspK8gwuN-CedIWc",
+    authDomain: "https://firebaseapp.com",
+    databaseURL: "https://firebaseio.com",
+    projectId: "ccbg-planner",
+    storageBucket: "ccbg-planner.firebasestorage.app",
+    messagingSenderId: "175824719186",
+    appId: "1:175824719186:web:fb8cd1f26aae46603bfe8b",
+    measurementId: "G-N6Q4BGY6E8"
+  },
 
-  // OWNER PIN on your site: the email of a Firebase Auth user whose password is your PIN
-  // (Authentication > Users > Add user; Firebase needs 6+ characters).
-  ownerEmail: "",
-
-  // Already have your own PIN check? Put it here instead and return true or false:
-  // verifyPin: async function (pin, fb) { ... },
-
-  // OWNER PIN on the Canva version (made with the Owner PIN button > Make code).
+  ownerEmail: "carlygracealexis@gmail.com",
   canvaPinHash: "",
 
-  // Where things live in your Realtime Database.
   prayersPath: "prayers",
   triviaPath: "kbTrivia",
   versesPath: "kbVerses",
 
-  // The daily Notion sync writes this file next to the page.
   studiesUrl: "studies.json",
   siteUrl: "https://carlycalledbygrace.com"
 };
