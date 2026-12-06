@@ -1,418 +1,2119 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Carly Called By Grace | Bible Study RPG</title>
-  <link href="https://googleapis.com" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Carly Called By Grace | Bible Study RPG</title>
   <style>
     @font-face {
-      font-family: 'PressStart2P';
-      src: url('./PressStart2P-Regular.ttf') format('truetype');
+      font-family: "Press Start 2P";
+      src: url("./PressStart2P-Regular.ttf") format("truetype");
     }
-    @font-face {
-      font-family: 'Unlucky';
-      src: url('./Unlucky%20Handwriting.ttf') format('truetype');
-    }
-    :root {
-      --bg: #fdf4f8;
-      --ink: #35294c;
-      --sh: #8c7aa9;
-      --white: #ffffff;
-      --pink: #ffd1e6;
-      --pink-d: #ff9ec9;
-      --lav: #e6dcff;
-      --blue: #d6f0ff;
-      --mint: #d7f9e9;
-      --yel: #fff4c2;
-      --peach: #ffe2cc;
-    }
-        body.midnight {
-      --bg: #0B0E1A;
-      --white: #1A1026;
-      --ink: #F3E6EC;
-      --pink-soft: #241634;
-      --pink: #7E496B;
-      --lav: #5E3A5C;
-      --mint: #2D4A53;
-      --yel: #4A3856;
-      --peach: #6B3E5B;
-      background-color: #0B0E1A;
-      background-image:
-        radial-gradient(rgba(240, 217, 228, 0.14) 1px, transparent 1px),
-        radial-gradient(circle at top right, rgba(126, 73, 107, 0.25), transparent 55%);
-      background-size: 24px 24px, 100% 100%;
-      color: #F3E6EC;
-    }
-    body.midnight .win-box,
-    body.midnight .portal-card {
-      border-color: #C1A0AC;
-      box-shadow: 4px 4px 0 #05070E, 0 0 14px rgba(193, 160, 172, 0.22);
-    }
-    body.midnight .win-bar {
-      background: linear-gradient(90deg, #1A1026, #5E3A5C, #7E496B) !important;
-      color: #F0D9E4 !important;
-      border-bottom-color: #C1A0AC;
-    }
-    body.midnight .btn {
-      border-color: #C1A0AC;
-      color: #F3E6EC;
-      box-shadow: 2px 2px 0 #05070E;
-    }
-    body.midnight .tag,
-    body.midnight .badge,
-    body.midnight .c-blue {
-      background: #482A46 !important;
-      color: #F3E6EC !important;
-      border-color: #C1A0AC !important;
-    }
-      .sakura-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 9999;
-    }
-    .px-petal {
-      position: absolute;
-      top: -24px;
-      width: 10px;
-      height: 10px;
-      background: #ffb7d5;
-      box-shadow:
-        4px 0 0 #ff8fc0,
-        0 4px 0 #ffd9e8,
-        4px 4px 0 #ffb7d5,
-        -2px 2px 0 #ff8fc0;
-      image-rendering: pixelated;
-      opacity: 0.85;
-      animation: sakuraFall linear infinite;
-    }
-    body.midnight .px-petal {
-      background: #F0D9E4;
-      box-shadow:
-        4px 0 0 #C1A0AC,
-        0 4px 0 #ff9ec9,
-        4px 4px 0 #F0D9E4,
-        0 0 8px rgba(240, 217, 228, 0.65);
-    }
-    @keyframes sakuraFall {
-      0% { transform: translateY(-30px) translateX(0px) rotate(0deg); }
-      50% { transform: translateY(50vh) translateX(28px) rotate(180deg); }
-      100% { transform: translateY(105vh) translateX(-18px) rotate(360deg); }
-    }
-    body.midnight .rpg-btn {
-      background: #241634;
-      color: #F3E6EC;
-      border-color: #C1A0AC;
-      box-shadow: 2px 2px 0 #05070E;
- }
-    body.midnight .rpg-btn.active {
-      background: #7E496B;
-      color: #F0D9E4;
- }
-    body.midnight .hero-banner {
-      background: linear-gradient(135deg, #1A1026 0%, #5E3A5C 50%, #7E496B 100%);
-      border-color: #C1A0AC;
-      box-shadow: 4px 4px 0 #05070E, 0 0 18px rgba(193, 160, 172, 0.25);
- }
 
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 16px;
-      background-color: var(--bg);
-      background-image: radial-gradient(#f2cde0 1.5px, transparent 1.5px);
-      background-size: 18px 18px;
-      color: var(--ink);
-      font-family: 'Unlucky', 'Comic Sans MS', cursive, sans-serif;
-      font-size: 20px;
-    }
-        .px, .rpg-btn, .win-bar { font-family: 'PressStart2P', 'Press Start 2P', monospace !important; letter-spacing: 0.5px; }
-    .rpg-shell {
-      max-width: 1200px;
-      margin: 0 auto;
-      background: var(--white);
-      border: 3px solid var(--ink);
-      box-shadow: 6px 6px 0 var(--ink);
-    }
-    .top-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 14px;
-      background: var(--pink);
-      border-bottom: 3px solid var(--ink);
-    }
-    .nav-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-    .rpg-btn {
-      font-family: 'PressStart2P', monospace;
-      font-size: 10px;
-      padding: 8px 12px;
-      background: var(--white);
-      color: var(--ink);
-      border: 2px solid var(--ink);
-      box-shadow: 3px 3px 0 var(--ink);
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .rpg-btn:hover { background: var(--yel); transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--ink); }
-    .rpg-btn.active { background: var(--lav); }
-    .c-pink { background: var(--pink); }
-    .c-lav { background: var(--lav); }
-    .c-blue { background: var(--blue); }
-    .c-mint { background: var(--mint); }
-    .c-yel { background: var(--yel); }
-    .c-peach { background: var(--peach); }
-    .main-body { padding: 18px; }
-    .win-box {
-      border: 3px solid var(--ink);
-      background: var(--white);
-      box-shadow: 4px 4px 0 var(--ink);
-      margin-bottom: 18px;
-    }
-    .win-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 7px 12px;
-      border-bottom: 3px solid var(--ink);
-      font-family: 'PressStart2P', monospace;
-      font-size: 10px;
-    }
-    .win-dots span {
-      display: inline-block;
-      width: 16px;
-      height: 16px;
-      line-height: 14px;
-      text-align: center;
-      border: 1.5px solid var(--ink);
-      background: var(--white);
-      margin-left: 3px;
-      font-size: 10px;
-    }
-    .win-content { padding: 14px; }
-    .hero-banner {
-      background: linear-gradient(135deg, var(--pink) 0%, var(--lav) 50%, var(--blue) 100%);
-      border: 3px solid var(--ink);
-      box-shadow: 4px 4px 0 var(--ink);
-      padding: 20px;
-      text-align: center;
-      margin-bottom: 18px;
-    }
-    .grid-2 { display: grid; grid-template-columns: 1.1fr 1.4fr; gap: 18px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    @media (max-width: 820px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
-    .portal-card {
-      border: 2.5px solid var(--ink);
-      box-shadow: 4px 4px 0 var(--ink);
-      padding: 14px;
-      text-decoration: none;
-      color: var(--ink);
-      display: block;
-      transition: transform 0.12s;
-    }
-    .portal-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
-    .stat-pill {
-      display: inline-block;
-      padding: 3px 8px;
-      border: 1.5px solid var(--ink);
-      font-size: 16px;
-      margin: 2px;
-    }
-    .tab-view { display: none; }
-    .tab-view.active { display: block; }
-        .px, .rpg-btn, .win-bar { font-family: 'PressStart2P', 'Press Start 2P', monospace !important; letter-spacing: 0.5px; }
-  </style>
-</head>
-<body>
-  <div class="rpg-shell">
-    <header class="top-bar">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <img src="./Y2K_sticker_heart.png" style="width:24px;">
-        <span class="px" style="font-size:11px;">CCBG_BIBLE_RPG.EXE</span>
-      </div>
-      <nav class="nav-pills">
-        <button class="rpg-btn active" id="btn-home" onclick="switchTab('home')">♡ WORLD MAP</button>
-        <button class="rpg-btn" id="btn-study" onclick="switchTab('study')">📖 STUDY STUDIO</button>
-        <button class="rpg-btn" id="btn-planner" onclick="switchTab('planner')">📅 MY PLANNER</button>
-        <button class="rpg-btn" id="btn-ink" onclick="switchTab('ink')">✏️ INK PAD</button>
-        <button class="rpg-btn" id="btn-games" onclick="switchTab('games')">🎮 MINI-GAMES</button>
-        <button id="theme-btn" class="rpg-btn" onclick="toggleTheme()" style="background:#1A1026; color:#F0D9E4;">🌙 MIDNIGHT SAKURA</button>
-
-      </nav>
-    </header>
-
-    <main class="main-body">
-      <!-- HOME / WORLD MAP TAB -->
-      <section id="tab-home" class="tab-view active">
-        <div class="hero-banner">
-          <div style="margin-bottom:8px;">
-            <img src="./Kawaii%20icon-%20sparkles.png" style="width:28px; vertical-align:middle;">
-            <span class="px" style="font-size:18px;">CARLY CALLED BY GRACE</span>
-            <img src="./Kawaii%20icon-%20sparkles.png" style="width:28px; vertical-align:middle;">
-          </div>
-          <p style="margin:6px auto 12px; max-width:760px; font-size:21px;">
-            Welcome to my live, open-book walk through Scripture! Explore my Bible Study RPG library, rabbit-hole research, player cards, and daily faith notes—built ADHD-friendly to help you navigate God's Word.
-          </p>
-          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">
-            <a href="https://carlygracealexis.notion.site/?source=copy_link" target="_blank" rel="noopener noreferrer" class="rpg-btn c-yel">✨ OPEN FULL NOTION HUB</a>
-            <button class="rpg-btn c-mint" onclick="switchTab('planner')">📅 OPEN MY PLANNER</button>
-            <button class="rpg-btn c-pink" onclick="switchTab('games')">⚔️ PLAY BIBLE QUESTS</button>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <!-- LEFT: PLAYER CARD + ESV VERSE -->
-          <div>
-            <div class="win-box">
-              <div class="win-bar c-pink"><span>PLAYER_CARD.TXT</span><div class="win-dots"><span>_</span><span>&#9633;</span><span>&times;</span></div></div>
-              <div class="win-content">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
-                  <img src="./cga-player-id.jpg" style="width:80px; height:80px; object-fit:contain; border:2px solid var(--ink); background:var(--lav); padding:2px;">
-                  <div>
-                    <div class="px" style="font-size:11px; margin-bottom:4px;">CARLY GRACE ALEXIS</div>
-                    <div style="font-size:18px; color:var(--sh);">Class: Scripture Explorer &amp; Builder</div>
-                  </div>
-                </div>
-                <div style="margin-bottom:8px;">
-                  <span class="stat-pill c-blue">Justice-Driven</span>
-                  <span class="stat-pill c-mint">Creative</span>
-                  <span class="stat-pill c-yel">Outspoken</span>
-                  <span class="stat-pill c-pink">Passionate</span>
-                </div>
-                <p style="margin:6px 0 0; font-size:19px;">
-                  Studying the Bible, learning code &amp; website building, storytelling through music, and sharing every discovery openly so no one has to start their Bible journey feeling lost.
-                </p>
-              </div>
-            </div>
-
-            <div class="win-box">
-              <div class="win-bar c-yel"><span>DAILY_SCRIPTURE (ESV)</span><div class="win-dots"><span>_</span><span>&#9633;</span><span>&times;</span></div></div>
-              <div class="win-content" style="padding:0;">
-                <iframe src="./votd.html" style="width:100%; height:215px; border:none; display:block;"></iframe>
-              </div>
-            </div>
-          </div>
-
-          <!-- RIGHT: RPG WORLD PORTALS TO NOTION LIBRARY -->
-          <div>
-            <div class="win-box">
-              <div class="win-bar c-lav"><span>SELECT A REALM TO EXPLORE</span><div class="win-dots"><span>_</span><span>&#9633;</span><span>&times;</span></div></div>
-              <div class="win-content">
-                <div class="grid-3">
-                  <a href="https://carlygracealexis.notion.site/the-library?v=e50f832016a283d99cac08cd9a926281&source=copy_link" target="_blank" rel="noopener noreferrer" class="portal-card c-mint">
-                    <img src="./cga-pixel-schoolgirl.jpg" style="width:52px; height:52px; object-fit:contain; margin-bottom:4px;">
-                    <div class="px" style="font-size:10px; margin-bottom:6px;">THE LIBRARY</div>
-                    <div style="font-size:18px;">Books, chapters, word studies &amp; deep-dive research.</div>
-                  </a>
-                  <a href="https://carlygracealexis.notion.site/My-Prayer-Journal-425f832016a28078b065edd5544736c2?source=copy_link" target="_blank" rel="noopener noreferrer" class="portal-card c-lav">
-                    <img src="./Kawaii%20icon-%20gameboy.png" style="width:36px; margin-bottom:6px;">
-                    <div class="px" style="font-size:10px; margin-bottom:6px;">THE WAR ROOM</div>
-                    <div style="font-size:18px;">Prayer board, spiritual warfare notes &amp; accountability.</div>
-                  </a>
-     
-                  <a href="https://carlygracealexis.notion.site/player-id?v=41cf832016a280a2b4f4000c32aa2e0f&source=copy_link" target="_blank" rel="noopener noreferrer" class="portal-card c-yel">
-                    <img src="./Y2K_sticker_kawaii.png" style="width:36px; margin-bottom:6px;">
-                    <div class="px" style="font-size:10px; margin-bottom:6px;">ID CARDS</div>
-                    <div class="px" style="font-size:8px; color:var(--sh); margin-bottom:4px;">PEOPLE OF THE BIBLE</div>
-                    <div style="font-size:18px;">RPG character stats &amp; bios for biblical figures.</div>
-                  </a>
-                   <a href="https://carlygracealexis.notion.site/scrapbook-2026?v=3eff832016a28016ad70000cf82f6c22" target="_blank" rel="noopener noreferrer" class="portal-card c-pink">
-                    <img src="./banner2026.png" style="width:100%; height:72px; object-fit:cover; border:2px solid var(--ink); margin-bottom:6px;">
-                    <div class="px" style="font-size:10px; margin-bottom:6px;">2026 SCRAPBOOK</div>
-                    <div style="font-size:18px;">Real-time faith reflections, testimonies &amp; life snapshots.</div>
-                  </a>
-                  <div onclick="switchTab('ink')" class="portal-card c-blue" style="cursor:pointer;">
-                    <img src="./Kawaii%20icon-%20blue%20notebook.png" style="width:36px; margin-bottom:6px;">
-                    <div class="px" style="font-size:10px; margin-bottom:6px;">INK SKETCHPAD</div>
-                    <div style="font-size:18px;">Surface Pro stylus margin notes &amp; handwritten studies.</div>
-                  </div>
-                  <div onclick="switchTab('games')" class="portal-card c-peach" style="cursor:pointer;">
-                    <img src="./Y2K_sticker_gaming_headset.png" style="width:36px; margin-bottom:6px;">
-                    <div class="px" style="font-size:10px; margin-bottom:6px;">BIBLE ARCADE</div>
-                    <div style="font-size:18px;">Scripture memory battles &amp; ancient history quests!</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-     <!-- LIVE NATIVE STUDY & PRAYER STUDIO SANDBOX -->
-   <section id="tab-study" class="tab-view">
-     <iframe src="./study.html" style="width:100%; height:760px; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink);"></iframe>
-   </section>
-      <!-- EMBEDDED MY PLANNER TAB -->
-      <section id="tab-planner" class="tab-view">
-        <iframe src="./my-planner.html" style="width:100%; height:920px; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink);"></iframe>
-      </section>
-
-      <!-- PLACEHOLDER FOR PHASE 2: SURFACE PEN INK PAD -->
-      <section id="tab-ink" class="tab-view">
-        <div class="win-box">
-          <div class="win-bar c-blue"><span>SURFACE_PEN_INK_PAD.EXE (PHASE 2)</span><div class="win-dots"><span>_</span><span>&#9633;</span><span>&times;</span></div></div>
-          <div class="win-content" style="text-align:center; padding:36px;">
-            <img src="./Kawaii%20icon-%20blue%20notebook.png" style="width:54px; margin-bottom:10px;">
-            <div class="px" style="font-size:12px; margin-bottom:10px;">GOODNOTES-STYLE STYLUS CANVAS COMING NEXT!</div>
-            <p style="max-width:560px; margin:0 auto;">Ready to build your custom Surface Pro handwriting &amp; margin-sketch notebook with pastel pens, highlighters, and Firebase cloud saving whenever you say go!</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- PLACEHOLDER FOR PHASE 3: BIBLE MEMORY & ANCIENT HISTORY MINI-GAMES -->
-         <section id="tab-games" class="tab-view">
-     <iframe src="./games.html" style="width:100%; height:680px; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink);"></iframe>
-   </section>
-    </main>
-  </div>
-  
-  <script>
-    function switchTab(name) {
-      document.querySelectorAll('.tab-view').forEach(function(el) { el.classList.remove('active'); });
-      document.querySelectorAll('.nav-pills .rpg-btn').forEach(function(b) { b.classList.remove('active'); });
-      document.getElementById('tab-' + name).classList.add('active');
-      document.getElementById('btn-' + name).classList.add('active');
+:root{
+  --ground:#1f0f1b; --ground2:#2b1426;
+  --panel:#3a1d33; --panel2:#4b2743; --panel3:#5a3050;
+  --line:#f2b6cf; --line-dim:#8e5679;
+  --ink:#fdf0f5; --muted:#dcb6c9; --soft:#b88aa2;
+  --sakura:#ff9fca; --sakura-deep:#e2649c;
+  --teal:#3e7c76; --shadow:#12070f;
+  --fd:"Press Start 2P",monospace; --fb:"Pixelify Sans",system-ui,sans-serif; --fm:"VT323",monospace;
 }
-        function applyTheme(mode) {
-      const isNight = mode === 'midnight';
-      document.body.classList.toggle('midnight', isNight);
-      const btn = document.getElementById('theme-btn');
-      if (btn) {
-        btn.textContent = isNight ? '🌸 SOFT DAY' : '🌙 MIDNIGHT SAKURA';
-        btn.style.background = isNight ? '#F0D9E4' : '#1A1026';
-        btn.style.color = isNight ? '#1A1026' : '#F0D9E4';
-      }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--fb);font-size:17px;line-height:1.5;
+  background:linear-gradient(180deg,#160a14 0%,#2a1225 55%,#3a1830 100%) fixed;}
+#sky{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;image-rendering:pixelated}
+.shell{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:20px 20px 40px}
+a{color:var(--sakura)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+h1,h2,h3{margin:0;font-weight:400}
+
+/* pixel frame */
+.panel{position:relative;background:rgba(58,29,51,.93);border:3px solid var(--line);
+  box-shadow:0 0 0 3px var(--shadow),6px 6px 0 3px rgba(18,7,15,.7);margin:0 0 24px;padding:18px 20px 20px}
+.panel-head{font-family:var(--fd);font-size:10px;letter-spacing:.08em;color:var(--ink);background:var(--panel3);
+  margin:-18px -20px 16px;padding:10px 14px;border-bottom:3px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+/* window bar */
+.window-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel3);border:3px solid var(--line);
+  box-shadow:0 0 0 3px var(--shadow);padding:8px 10px;margin-bottom:10px}
+.wb-title{display:flex;align-items:center;gap:10px;font-family:var(--fd);font-size:11px;min-width:0}
+.wb-title span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.petal-toggle{display:inline-flex;align-items:center;gap:8px;font-family:var(--fd);font-size:9px;color:var(--ink);background:var(--panel);
+  border:2px solid var(--line);padding:7px 10px;cursor:pointer;white-space:nowrap}
+.petal-toggle:hover{background:var(--panel2)}
+.petal-toggle[aria-pressed=false]{color:var(--soft);border-color:var(--line-dim)}
+
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.tabs a{display:inline-flex;align-items:center;gap:8px;font-family:var(--fd);font-size:9.5px;text-transform:uppercase;text-decoration:none;
+  color:var(--ink);background:var(--panel);border:2px solid var(--line);box-shadow:3px 3px 0 var(--shadow);padding:10px 12px}
+.tabs a:hover{background:var(--panel2)}
+.tabs a.on{background:var(--sakura);color:#3a0f28;border-color:#ffe0ee}
+
+/* icons */
+.px-ico{display:inline-block;width:16px;height:16px;flex:none;vertical-align:middle}
+.px-ico svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.px-ico.big{width:40px;height:40px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--fd);font-size:9.5px;line-height:1.4;text-transform:uppercase;text-decoration:none;
+  color:var(--ink);background:var(--panel2);border:2px solid var(--line);box-shadow:3px 3px 0 var(--shadow);padding:11px 14px;cursor:pointer}
+.btn:hover{background:var(--panel3)}
+.btn.primary{background:var(--sakura);color:#3a0f28;border-color:#ffe0ee}
+.btn.primary:hover{background:#ffb8d8}
+.btn.small{padding:8px 10px;font-size:8.5px}
+.btn:disabled{opacity:.55;cursor:default}
+
+/* hero */
+.hero{padding:44px 40px 40px;background:rgba(43,20,38,.9)}
+.kicker{font-family:var(--fm);font-size:22px;color:var(--sakura);margin:0 0 14px;letter-spacing:.04em}
+.hero h1{font-family:var(--fd);font-size:clamp(26px,5vw,48px);line-height:1.25;color:var(--ink);text-shadow:4px 4px 0 var(--sakura-deep),8px 8px 0 var(--shadow)}
+.lede{max-width:40em;font-size:19px;color:var(--muted);margin:22px 0 26px}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px}
+
+.grid-2{display:grid;grid-template-columns:1.1fr 1fr;gap:24px}
+.player{display:flex;gap:16px;align-items:center}
+.avatar{width:84px;height:84px;flex:none;display:grid;place-items:center;background:var(--ground2);border:3px solid var(--line)}
+.avatar .px-ico.big{width:60px;height:60px}
+.pname{font-family:var(--fd);font-size:14px;line-height:1.4}
+.pclass{margin:6px 0 10px;color:var(--muted);font-size:15px}
+.stat-line{display:flex;justify-content:space-between;font-family:var(--fm);font-size:20px;color:var(--muted)}
+.stat-line b{color:var(--ink);font-weight:400}
+.bar{height:14px;background:var(--ground);border:2px solid var(--line);position:relative;width:min(260px,100%)}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(90deg,var(--sakura) 0 8px,#ffc1dd 8px 10px)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 0}
+.stats div{background:var(--ground2);border:2px solid var(--line-dim);padding:10px}
+.stats dt{font-family:var(--fm);font-size:17px;color:var(--soft);line-height:1.1}
+.stats dd{margin:4px 0 0;font-family:var(--fd);font-size:16px;color:var(--ink)}
+.verse-panel{display:flex;flex-direction:column;background:#fbe9f1;color:#3a1530}
+.verse-panel .panel-head{background:var(--sakura);color:#3a0f28}
+blockquote{margin:6px 0 16px;font-size:22px;line-height:1.45;flex:1}
+.verse-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+cite{font-style:normal;font-family:var(--fd);font-size:10px;color:var(--sakura-deep)}
+
+.realms{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.realm{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--muted);background:var(--ground2);border:2px solid var(--line-dim);padding:16px;font-size:15px}
+.realm:hover{border-color:var(--line);background:#331a2e}
+.realm b{font-family:var(--fd);font-size:10.5px;font-weight:400;color:var(--ink);line-height:1.5}
+
+/* lists */
+.quest-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.quest-list li button{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;text-align:left;cursor:pointer;
+  font:inherit;color:var(--ink);background:var(--ground2);border:2px solid var(--line-dim);padding:10px 14px}
+.quest-list li button:hover{border-color:var(--line);background:#331a2e}
+.q-title{font-size:16px;line-height:1.35}
+.q-date{font-family:var(--fm);font-size:18px;color:var(--soft);white-space:nowrap}
+.tag{display:inline-block;font-family:var(--fm);font-size:16px;line-height:1;padding:4px 7px 3px;border:2px solid currentColor;white-space:nowrap}
+.t-chapter{color:#ffb3d4}.t-deep{color:#ffe17a}.t-topical{color:#9fe0d6}.t-quick{color:#c7b6ff}.t-journal{color:#ffc6a8}.t-intro{color:#fff}
+.draft{color:var(--soft);font-family:var(--fm);font-size:16px;margin-left:6px}
+
+/* routes */
+.intro-panel p{max-width:46em;color:var(--muted);margin:12px 0 0}
+.h-route{font-family:var(--fd);font-size:clamp(18px,3vw,26px);line-height:1.3;text-shadow:3px 3px 0 var(--sakura-deep)}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.panel>.toolbar:first-child{margin-top:0}
+.search{flex:1 1 260px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--ground);border:2px solid var(--line-dim);padding:10px 12px;border-radius:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sakura)}
+input::placeholder,textarea::placeholder{color:var(--soft)}
+.seg{display:flex;gap:6px}
+.seg.wrap{flex-wrap:wrap}
+.seg button{font-family:var(--fd);font-size:8.5px;text-transform:uppercase;color:var(--muted);background:var(--ground2);border:2px solid var(--line-dim);padding:9px 10px;cursor:pointer}
+.seg button:hover{color:var(--ink);border-color:var(--line)}
+.seg button.on{background:var(--sakura);color:#3a0f28;border-color:#ffe0ee}
+.board-meta{font-family:var(--fm);font-size:19px;color:var(--soft);margin:14px 0 10px}
+
+/* library */
+.sec-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sec-title span{font-family:var(--fm);font-size:18px;color:var(--soft)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.slot{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:92px;text-align:left;cursor:pointer;
+  font:inherit;color:var(--ink);background:var(--ground2);border:2px solid var(--line-dim);padding:10px}
+.slot:hover{border-color:var(--line);background:#331a2e}
+.slot b{font-weight:500;font-size:15px;line-height:1.2}
+.slot small{font-family:var(--fm);font-size:16px;color:var(--soft);line-height:1}
+.slot.studied::before{content:"";position:absolute;top:-2px;right:-2px;width:14px;height:14px;background:var(--sakura);
+  clip-path:polygon(0 0,100% 0,100% 100%)}
+.slot .mini{height:6px;background:var(--ground);border:1px solid var(--line-dim)}
+.slot .mini i{display:block;height:100%;background:var(--sakura)}
+.empty{color:var(--soft);font-family:var(--fm);font-size:20px}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:20;background:rgba(18,7,15,.78);display:grid;place-items:center;padding:20px}
+.modal[hidden]{display:none}
+.modal-card{width:min(560px,100%);max-height:88vh;overflow:auto;margin:0}
+.x{font:inherit;font-size:14px;color:var(--ink);background:none;border:2px solid var(--line);width:28px;height:28px;cursor:pointer;line-height:1}
+.x:hover{background:var(--panel2)}
+.item-top{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+.item-top .px-ico.big{width:56px;height:56px}
+.item-name{font-family:var(--fd);font-size:17px;line-height:1.4}
+.item-sub{font-family:var(--fm);font-size:19px;color:var(--soft)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0;font-size:16px}
+.kv dt{font-family:var(--fm);font-size:19px;color:var(--soft)}
+.kv dd{margin:0}
+.flavor{background:var(--ground2);border-left:4px solid var(--sakura);padding:12px 14px;font-size:17px;margin:12px 0}
+.modal-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+/* chronicle */
+.levels{list-style:none;margin:0;padding:0 0 0 0;position:relative}
+.levels::before{content:"";position:absolute;left:31px;top:20px;bottom:20px;border-left:4px dashed var(--line-dim)}
+.level{position:relative;padding-left:78px;margin-bottom:18px}
+.lv-badge{position:absolute;left:0;top:10px;width:66px;height:66px;display:grid;place-items:center;text-align:center;font-family:var(--fd);font-size:9px;line-height:1.5;
+  color:#3a0f28;background:var(--sakura);border:3px solid #ffe0ee;box-shadow:0 0 0 3px var(--shadow)}
+.level details{background:rgba(58,29,51,.93);border:3px solid var(--line);box-shadow:0 0 0 3px var(--shadow)}
+.level summary{list-style:none;cursor:pointer;padding:14px 18px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
+.level summary::-webkit-details-marker{display:none}
+.level summary:hover{background:var(--panel2)}
+.lv-name{font-family:var(--fm);font-size:19px;color:var(--sakura);grid-column:1}
+.lv-title{font-family:var(--fd);font-size:12px;line-height:1.5;grid-column:1}
+.lv-when{font-family:var(--fm);font-size:20px;color:var(--muted);grid-column:2;grid-row:1/3;text-align:right;white-space:nowrap}
+.lv-body{padding:4px 18px 18px;border-top:2px solid var(--line-dim)}
+.lv-body ul{margin:12px 0;padding-left:0;list-style:none}
+.lv-body li{position:relative;padding-left:22px;margin:6px 0}
+.lv-body li::before{content:"";position:absolute;left:2px;top:.55em;width:8px;height:8px;background:var(--sakura)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font:inherit;font-family:var(--fm);font-size:18px;color:var(--ink);background:var(--ground2);border:2px solid var(--line-dim);padding:3px 9px;cursor:pointer}
+.chip:hover{border-color:var(--line)}
+.lv-refs{font-family:var(--fm);font-size:18px;color:var(--soft)}
+
+/* prayer */
+.grid-prayer{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
+.prayer-form{position:sticky;top:16px}
+.prayer-form label{display:block;font-family:var(--fm);font-size:19px;color:var(--muted);margin-bottom:12px}
+.prayer-form label small{color:var(--soft);font-size:16px}
+.prayer-form input,.prayer-form select,.prayer-form textarea{margin-top:4px;font-family:var(--fb)}
+.form-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--fm);font-size:18px;color:var(--soft)}
+.msg{min-height:1.4em;margin:10px 0 0;font-family:var(--fm);font-size:19px;color:var(--sakura)}
+.msg.err{color:#ffb0a0}
+.prayer-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.prayer{background:#fbe9f1;color:#3a1530;border:3px solid #ffe0ee;box-shadow:0 0 0 3px var(--shadow),5px 5px 0 3px rgba(18,7,15,.6);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.prayer.answered{background:#e6f4f1;border-color:#d2efe9}
+.pr-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pr-cat{font-family:var(--fd);font-size:8px;text-transform:uppercase;color:#fff;background:var(--sakura-deep);padding:5px 7px}
+.answered .pr-cat{background:var(--teal)}
+.pr-when{font-family:var(--fm);font-size:17px;color:#8a5a75}
+.pr-text{margin:0;font-size:17px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.pr-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto}
+.pr-name{font-family:var(--fm);font-size:19px;color:#6b3a58}
+.pray-btn{display:inline-flex;align-items:center;gap:6px;font-family:var(--fd);font-size:8px;text-transform:uppercase;color:#3a1530;background:#fff;border:2px solid #3a1530;padding:7px 9px;cursor:pointer;box-shadow:2px 2px 0 #3a1530}
+.pray-btn:hover{background:#ffe0ee}
+.pray-btn.done{background:var(--sakura);cursor:default}
+.answered-mark{font-family:var(--fd);font-size:8px;color:var(--teal)}
+
+/* bosses */
+.bosses{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.boss{font:inherit;text-align:left;cursor:pointer;color:var(--ink);background:var(--ground2);border:2px solid var(--line-dim);padding:12px}
+.boss:hover,.boss.on{border-color:var(--line);background:#331a2e}
+.boss-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px}
+.boss-top b{font-weight:500;font-size:16px}
+.boss-top span{font-family:var(--fm);font-size:18px;color:var(--soft)}
+.hp{height:12px;background:var(--ground);border:2px solid var(--line-dim)}
+.hp i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--sakura) 0 6px,#ffc1dd 6px 8px)}
+.cleared{display:inline-block;margin-top:8px;font-family:var(--fd);font-size:8px;color:#3a0f28;background:#ffe17a;padding:4px 6px}
+
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-family:var(--fm);font-size:18px;color:var(--soft);
+  background:rgba(31,15,27,.88);border:2px solid var(--line-dim);padding:10px 14px}
+
+@media (max-width:900px){
+  .grid-2,.grid-prayer{grid-template-columns:1fr}
+  .prayer-form{position:static}
+  .realms{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  .shell{padding:12px 12px 30px}
+  .hero{padding:28px 20px}
+  .panel{padding:16px 14px 16px}
+  .panel-head{margin:-16px -14px 14px}
+  .realms{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .tabs a{font-size:8px;padding:9px 9px}
+  .wb-title{font-size:8px}
+  .petal-toggle{font-size:7.5px;padding:6px 7px}
+  .quest-list li button{grid-template-columns:1fr auto;gap:6px 10px}
+  .quest-list li button .tag{grid-column:1;justify-self:start}
+  .quest-list li button .q-title{grid-column:1/3;grid-row:2}
+  .quest-list li button .q-date{grid-column:2;grid-row:1}
+  .level{padding-left:0}
+  .levels::before{display:none}
+  .lv-badge{position:static;width:auto;height:auto;display:inline-block;padding:6px 8px;margin:0 0 8px}
+  .level summary{grid-template-columns:1fr}
+  .lv-when{grid-column:1;grid-row:auto;text-align:left}
+}
+
+/* arcade */
+.realms{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.hud{display:flex;flex-wrap:wrap;gap:8px 22px;font-family:var(--fm);font-size:20px;color:var(--soft)}
+.hud b{color:var(--ink);font-weight:400}
+.game-help{color:var(--muted);margin:10px 0 14px}
+.answer-line{min-height:64px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:12px;background:var(--ground);border:3px dashed var(--line-dim);margin-bottom:14px}
+.answer-line.win{border-style:solid;border-color:#9fe0d6}
+.block-pool{display:flex;flex-wrap:wrap;gap:8px;min-height:50px}
+.vblock{font:inherit;font-size:17px;color:#3a1530;background:#fbe9f1;border:2px solid #ffe0ee;box-shadow:3px 3px 0 var(--shadow);padding:8px 11px;cursor:pointer}
+.vblock:hover{background:#fff}
+.vblock.placed{background:var(--sakura);border-color:#ffe0ee}
+.vblock.bad{background:#ffb0a0}
+.vblock.hint{outline:3px solid #ffe17a;outline-offset:1px}
+.t-start{text-align:left}
+.t-q{font-family:var(--fb);font-weight:600;font-size:22px;line-height:1.35;margin:14px 0}
+.t-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.t-opt{font:inherit;font-size:17px;text-align:left;color:var(--ink);background:var(--ground2);border:2px solid var(--line-dim);padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.t-opt:hover:not(:disabled){border-color:var(--line);background:#331a2e}
+.t-opt .k{font-family:var(--fd);font-size:9px;color:var(--sakura);padding-top:5px}
+.t-opt.right{background:#1f4a45;border-color:#9fe0d6}
+.t-opt.wrong{background:#5a2230;border-color:#ffb0a0}
+.t-opt:disabled{cursor:default}
+.fact{margin-top:14px;background:#fbe9f1;color:#3a1530;border:3px solid #ffe0ee;padding:12px 14px}
+.fact b{font-family:var(--fd);font-size:9px;color:var(--sakura-deep)}
+.fact p{margin:6px 0 0;font-size:17px}
+@media (max-width:560px){.t-opts{grid-template-columns:1fr}}
+.clue{margin:14px 0 0;font-family:var(--fm);font-size:20px;color:var(--muted)}
+.clue b{font-family:var(--fd);font-size:8.5px;font-weight:400;color:#3a0f28;background:var(--sakura);padding:4px 6px;margin-right:6px;vertical-align:2px}
+.clue span{color:var(--soft)}
+.clue+.t-q{margin-top:8px}
+[hidden]{display:none!important}
+.wb-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
+.owner-bar{display:flex;flex-wrap:wrap;gap:6px;border-top:2px dashed #e7b9cf;padding-top:10px}
+.obtn{font-family:var(--fd);font-size:7.5px;text-transform:uppercase;color:#3a1530;background:#fff;border:2px solid #3a1530;padding:6px 7px;cursor:pointer}
+.obtn:hover{background:#ffe0ee}
+.obtn.danger{color:#8f1f3a;border-color:#8f1f3a}
+#builder .obtn{background:var(--ground2);color:var(--ink);border-color:var(--line-dim)}
+#builder .obtn:hover{border-color:var(--line)}
+#builder .obtn.danger{color:#ffb0a0;border-color:#a0505f}
+.pr-edit{width:100%;font:inherit;font-size:16px;color:#3a1530;background:#fff;border:2px solid #3a1530;padding:8px}
+.pin-form{display:flex;gap:10px;flex-wrap:wrap}
+.pin-form input{flex:1 1 160px;font-family:var(--fm);font-size:24px;letter-spacing:.2em}
+.code-out{white-space:pre-wrap;word-break:break-all;background:var(--ground);border:2px solid var(--line-dim);padding:10px;font-family:var(--fm);font-size:17px;user-select:all}
+.bform label{display:block;font-family:var(--fm);font-size:19px;color:var(--muted);margin-bottom:10px}
+.bform input,.bform textarea{margin-top:4px}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.blist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:420px;overflow:auto}
+.blist li{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--ground2);border:2px solid var(--line-dim);padding:8px 10px;font-size:15px}
+.blist b{font-family:var(--fm);font-weight:400;font-size:17px;color:var(--sakura);margin-right:6px}
+.bl-act{display:flex;gap:6px;flex:none}
+@media (max-width:560px){.bgrid{grid-template-columns:1fr}.wb-title span:last-child{display:none}}
+.t-research{color:#ffe17a}.t-observation{color:#9fe0d6}.t-reference{color:#c7b6ff}.t-application{color:#ffc6a8}.t-devotional{color:#ffb3d4}.t-votd{color:#fff}.t-study{color:#e9d6e2}
+.shelf select{font-family:var(--fm);font-size:20px;color:var(--ink);background:var(--ground2);border:2px solid var(--line-dim);padding:6px 10px;min-height:44px;max-width:100%}
+.shelf select:focus{outline:2px solid var(--sakura);outline-offset:2px}
+.chip.static{cursor:default}
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:4px;margin:6px 0 14px}
+.ch-grid .ch{font-family:var(--fm);font-size:16px;text-align:center;padding:4px 0;color:var(--soft);background:var(--ground);border:2px solid var(--line-dim);text-decoration:none}
+.ch-grid .ch.on{color:#3a0f28;background:var(--sakura);border-color:#ffd7ea}
+.ch-grid a.ch.on:hover{background:#fff}
+</style>
+   </head>
+ <body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="shell">
+   <header class="window-bar">
+    <div class="wb-title">
+     <span class="px-ico" data-ico="heart"></span><span>CCBG_KNOWLEDGEBASE.EXE</span>
+    </div>
+    <div class="wb-btns">
+     <button class="petal-toggle" id="ownerBtn" aria-pressed="false" title="Owner PIN"><span class="px-ico" data-ico="key"></span><span id="ownerLabel">OWNER PIN</span></button> <button class="petal-toggle" id="petalToggle" aria-pressed="true" title="Turn falling petals on or off"><span class="px-ico" data-ico="blossom"></span><span id="petalLabel">PETALS: ON</span></button>
+    </div>
+   </header>
+   <nav class="tabs" id="tabs" aria-label="Realms">
+    <a href="#/home" data-route="home"><span class="px-ico" data-ico="map"></span>World Map</a> <a href="#/library" data-route="library"><span class="px-ico" data-ico="book"></span>The Library</a> <a href="#/chronicle" data-route="chronicle"><span class="px-ico" data-ico="hourglass"></span>Chronicle</a> <a href="#/prayers" data-route="prayers"><span class="px-ico" data-ico="candle"></span>Prayer Board</a> <a href="#/quests" data-route="quests"><span class="px-ico" data-ico="scroll"></span>Quest Log</a> <a href="#/arcade" data-route="arcade"><span class="px-ico" data-ico="joy"></span>Arcade</a>
+   </nav>
+   <main id="view">
+    <!-- HOME -->
+    <section class="route" id="r-home">
+     <div class="panel hero">
+      <div class="hero-text">
+       <p class="kicker">◆ Press start to begin your journey ◆</p>
+       <h1>Carly Called
+        <br>
+        By Grace</h1>
+       <p class="lede">Welcome to my open-book walk through Scripture. Explore every book of the Bible like an item in your inventory, travel the timeline of biblical history level by level, leave a prayer on the public board, and open my quest log of chapter studies and rabbit-hole deep dives.</p>
+       <div class="cta-row">
+        <a class="btn primary" href="#/library"><span class="px-ico" data-ico="book"></span>Enter the Library</a> <a class="btn" href="#/prayers"><span class="px-ico" data-ico="candle"></span>Leave a prayer</a> <a class="btn" href="#/arcade"><span class="px-ico" data-ico="joy"></span>Play mini games</a>
+       </div>
+      </div>
+     </div>
+     <div class="grid-2">
+      <div class="panel">
+       <div class="panel-head">PLAYER_CARD.TXT</div>
+       <div class="player">
+        <div class="avatar" aria-hidden="true">
+         <span class="px-ico big" data-ico="girl"></span>
+        </div>
+        <div>
+         <h2 class="pname">Carly Grace</h2>
+         <p class="pclass">Class: Scripture Explorer &amp; Builder</p>
+         <div class="stat-line">
+          <span>LV <b id="pLevel">1</b></span><span id="pXpText">0 XP</span>
+         </div>
+         <div class="bar">
+          <i id="pXpBar"></i>
+         </div>
+        </div>
+       </div>
+       <dl class="stats">
+        <div>
+         <dt>Quests cleared</dt>
+         <dd id="sCleared">0</dd>
+        </div>
+        <div>
+         <dt>Books explored</dt>
+         <dd id="sBooks">0</dd>
+        </div>
+        <div>
+         <dt>Chapters read</dt>
+         <dd id="sDeep">0</dd>
+        </div>
+        <div>
+         <dt>Bosses defeated</dt>
+         <dd id="sBoss">0</dd>
+        </div>
+       </dl>
+      </div>
+      <div class="panel verse-panel">
+       <div class="panel-head">DAILY_SCRIPTURE (ESV)</div>
+       <blockquote id="verseText"></blockquote>
+       <div class="verse-foot">
+        <cite id="verseRef"></cite><button class="btn small" id="verseNext">Next verse ▶</button>
+       </div>
+      </div>
+     </div>
+     <div class="panel">
+      <div class="panel-head">SELECT A REALM TO EXPLORE</div>
+      <div class="realms">
+       <a class="realm" href="#/library"><span class="px-ico big" data-ico="book"></span><b>The Library</b><span>All 66 books: authors, chapters, themes, and where they sit in the story.</span></a> <a class="realm" href="#/chronicle"><span class="px-ico big" data-ico="hourglass"></span><b>The Chronicle</b><span>Eleven levels of Bible history, from Creation to the early church.</span></a> <a class="realm" href="#/prayers"><span class="px-ico big" data-ico="candle"></span><b>Prayer Board</b><span>Post a request, or let someone know you prayed for theirs.</span></a> <a class="realm" href="#/quests"><span class="px-ico big" data-ico="scroll"></span><b>Quest Log</b><span>Every chapter study, topical question, and deep dive I've finished.</span></a> <a class="realm" href="#/arcade"><span class="px-ico big" data-ico="joy"></span><b>Bible Arcade</b><span>Rebuild memory verses block by block, then test yourself with trivia.</span></a>
+      </div>
+     </div>
+     <div class="panel">
+      <div class="panel-head">RECENTLY CLEARED</div>
+      <ul class="quest-list" id="recentList"></ul>
+     </div>
+    </section>
+    <!-- LIBRARY -->
+    <section class="route" id="r-library" hidden>
+     <div class="panel intro-panel">
+      <h1 class="h-route">The Library</h1>
+      <p>Every book of the Bible is an item in your inventory. Tap one to see its stats. Pink corners mark books I've studied.</p>
+      <div class="toolbar">
+       <label class="search"><span class="sr">Search books</span><input id="libSearch" type="search" placeholder="Search a book, author or theme..."></label>
+       <div class="seg" role="group" aria-label="Testament">
+        <button data-test="all" class="on">All</button><button data-test="OT">Old</button><button data-test="NT">New</button>
+       </div>
+      </div>
+     </div>
+     <div id="libSections"></div>
+    </section>
+    <!-- CHRONICLE -->
+    <section class="route" id="r-chronicle" hidden>
+     <div class="panel intro-panel">
+      <h1 class="h-route">The Chronicle</h1>
+      <p>Biblical history as a level map. Open any level to see what happened and which books belong to it. Dates are approximate; Old Testament dates follow the traditional early-Exodus chronology.</p>
+     </div>
+     <ol class="levels" id="levels"></ol>
+    </section>
+    <!-- PRAYERS -->
+    <section class="route" id="r-prayers" hidden>
+     <div class="panel intro-panel">
+      <h1 class="h-route">Prayer Board</h1>
+      <p>"Bear one another's burdens." (Galatians 6:2) Leave a request and others can tap <b>I prayed</b> to let you know. Everything posted here is public, so share only what you're comfortable with.</p>
+     </div>
+     <div class="grid-prayer">
+      <form class="panel prayer-form" id="prayerForm">
+       <div class="panel-head">NEW_REQUEST.TXT</div>
+       <label>Your name <small>(optional)</small><input id="pfName" maxlength="40" placeholder="Anonymous"></label> <label>Category <select id="pfCat"><option>Guidance</option><option>Healing</option><option>Family</option><option>Faith</option><option>Provision</option><option>Praise</option></select> </label> <label>Prayer request<textarea id="pfText" maxlength="500" rows="5" required placeholder="What can we pray with you about?"></textarea></label>
+       <div class="form-foot">
+        <span id="pfCount">0 / 500</span><button class="btn primary" id="pfSubmit" type="submit"><span class="px-ico" data-ico="candle"></span>Post request</button>
+       </div>
+       <p class="msg" id="pfMsg" role="status"></p>
+      </form>
+      <div>
+       <div class="seg wrap" id="prayerFilter" role="group" aria-label="Filter prayers">
+        <button data-cat="all" class="on">All</button><button data-cat="Guidance">Guidance</button><button data-cat="Healing">Healing</button><button data-cat="Family">Family</button><button data-cat="Faith">Faith</button><button data-cat="Provision">Provision</button><button data-cat="Praise">Praise</button>
+       </div>
+       <p class="board-meta" id="boardMeta">Loading the board...</p>
+       <div class="prayer-wall" id="prayerWall"></div>
+      </div>
+     </div>
+    </section>
+    <!-- QUESTS -->
+    <section class="route" id="r-quests" hidden>
+     <div class="panel intro-panel">
+      <h1 class="h-route">Quest Log</h1>
+      <p>My studies, straight from my Study library and organized by folder, binder and notebook. Each book of the Bible is a boss fight: read every chapter to defeat it.</p>
+     </div>
+     <div class="panel">
+      <div class="panel-head">BOSS PROGRESS</div>
+      <div class="bosses" id="bosses"></div>
+     </div>
+     <div class="panel">
+      <div class="toolbar">
+       <label class="search"><span class="sr">Search quests</span><input id="qSearch" type="search" placeholder="Search studies..."></label> <label class="shelf"><span class="sr">Binder</span><select id="qShelf"></select></label>
+       <div class="seg wrap" id="qType" role="group" aria-label="Quest type"></div>
+      </div>
+      <p class="board-meta" id="qMeta"></p>
+      <ul class="quest-list" id="questList"></ul>
+     </div>
+    </section>
+    <!-- ARCADE -->
+    <section class="route" id="r-arcade" hidden>
+     <div class="panel intro-panel">
+      <h1 class="h-route">Bible Arcade</h1>
+      <p>Two mini games for hiding God's Word in your heart. Your best scores are saved on this device.</p>
+      <div class="seg" role="group" aria-label="Choose a game" id="gamePick" style="margin-top:16px">
+       <button data-game="verse" class="on">Verse Blocks</button><button data-game="trivia">Bible Trivia</button>
+      </div>
+     </div>
+     <div class="panel game" id="g-verse">
+      <div class="panel-head">
+       <span>VERSE_BLOCKS.EXE</span><span id="vStage">STAGE 1</span>
+      </div>
+      <div class="hud">
+       <span>Ref: <b id="vRef"></b></span><span>Hearts <b id="vHearts"></b></span><span>Cleared <b id="vScore">0</b></span><span>Best <b id="vBest">0</b></span>
+      </div>
+      <p class="game-help">Tap the blocks in the right order to rebuild the verse. Tap a placed block to send it back.</p>
+      <div class="answer-line" id="vAnswer" aria-label="Your verse"></div>
+      <div class="block-pool" id="vPool" aria-label="Verse blocks"></div>
+      <p class="msg" id="vMsg" role="status"></p>
+      <div class="modal-actions">
+       <button class="btn" id="vHint">Hint</button><button class="btn" id="vReset">Shuffle again</button><button class="btn primary" id="vNext">Skip verse ▶</button>
+      </div>
+     </div>
+     <div class="panel game" id="g-trivia" hidden>
+      <div class="panel-head">
+       <span>BIBLE_TRIVIA.EXE</span><span id="tProg">Q 1 / 10</span>
+      </div>
+      <div id="tStart" class="t-start">
+       <p class="game-help">Pick a stage: each one is a book group with 8 questions, or choose <b>All stages</b> for 10 random questions from all <b id="tBank">0</b>. Every question comes with a Bible clue, and a fun fact unlocks after you answer.</p>
+       <div class="seg wrap" id="tStages" role="group" aria-label="Trivia stage" style="margin-bottom:14px"></div>
+       <div class="hud">
+        <span id="tBestLine">Best: <b id="tBest">0</b></span>
+       </div>
+       <button class="btn primary" id="tGo">Start round ▶</button>
+      </div>
+      <div id="tPlay" hidden>
+       <div class="hud">
+        <span>Score <b id="tScore">0</b></span><span>Streak <b id="tStreak">0</b></span>
+       </div>
+       <p class="clue" id="tClue"></p>
+       <h2 class="t-q" id="tQ"></h2>
+       <div class="t-opts" id="tOpts"></div>
+       <div class="fact" id="tFact" hidden>
+        <b>FUN FACT</b>
+        <p id="tFactText"></p>
+       </div>
+       <div class="modal-actions">
+        <button class="btn primary" id="tNext" hidden>Next ▶</button>
+       </div>
+      </div>
+      <div id="tEnd" hidden class="t-start">
+       <h2 class="t-q" id="tEndTitle"></h2>
+       <p class="game-help" id="tEndText"></p>
+       <button class="btn primary" id="tAgain">Play again ▶</button>
+      </div>
+     </div>
+     <div class="panel" id="builder" hidden>
+      <div class="panel-head">
+       <span>QUEST_BUILDER.EXE · OWNER</span>
+      </div>
+      <div class="seg" id="bTabs" role="group" aria-label="Builder" style="margin-bottom:14px">
+       <button data-tab="trivia" class="on">Trivia</button><button data-tab="verses">Memory verses</button>
+      </div>
+      <div id="bBody"></div>
+     </div>
+    </section>
+   </main>
+   <footer class="foot">
+    <span>© Carly Called By Grace</span> <a href="https://carlycalledbygrace.com" target="_blank" rel="noopener">carlycalledbygrace.com ↗</a> <span>Scripture quotations are from the ESV® Bible.</span>
+   </footer>
+  </div>
+  <div class="modal" id="modal" hidden>
+   <div class="modal-card panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="panel-head">
+     <span id="modalKicker">ITEM</span><button class="x" id="modalClose" aria-label="Close">✕</button>
+    </div>
+    <div id="modalBody"></div>
+   </div>
+  </div>
+  <script>
+/* ===================== SETTINGS FOR YOUR OWN SITE =====================
+   On Canva, the prayer board saves to a Canva Sheet and ignores firebase.
+   On GitHub Pages, fill these in. */
+window.CCBG_CONFIG = {
+  // Paste the firebaseConfig from Firebase console > Project settings > Your apps.
+  // It must include databaseURL.
+  firebase: null,
+
+  // OWNER PIN on your site: the email of a Firebase Auth user whose password is your PIN
+  // (Authentication > Users > Add user; Firebase needs 6+ characters).
+  ownerEmail: "",
+
+  // Already have your own PIN check? Put it here instead and return true or false:
+  // verifyPin: async function (pin, fb) { ... },
+
+  // OWNER PIN on the Canva version (made with the Owner PIN button > Make code).
+  canvaPinHash: "",
+
+  // Where things live in your Realtime Database.
+  prayersPath: "prayers",
+  triviaPath: "kbTrivia",
+  versesPath: "kbVerses",
+
+  // The daily Notion sync writes this file next to the page.
+  studiesUrl: "studies.json",
+  siteUrl: "https://carlycalledbygrace.com"
+};
+</script>
+  <script>
+/* ---- lore.js ---- */
+// [name, chapters, traditional author, theme, section, eraId]
+window.BOOKS = [
+["Genesis",50,"Moses","Beginnings: creation, the fall, and God's covenant with Abraham's family.","Pentateuch","patriarchs"],
+["Exodus",40,"Moses","God rescues Israel from Egypt and comes to dwell among them.","Pentateuch","exodus"],
+["Leviticus",27,"Moses","How a holy God makes a way for sinful people to draw near.","Pentateuch","exodus"],
+["Numbers",36,"Moses","Forty years of wandering, grumbling, and God's patient faithfulness.","Pentateuch","exodus"],
+["Deuteronomy",34,"Moses","Moses' farewell sermons: remember, love, and obey the LORD.","Pentateuch","exodus"],
+["Joshua",24,"Joshua","Israel enters and inherits the Promised Land.","History","conquest"],
+["Judges",21,"Samuel (trad.)","A cycle of sin, oppression, crying out, and rescue.","History","conquest"],
+["Ruth",4,"Unknown","Loyal love and a kinsman-redeemer in the days of the judges.","History","conquest"],
+["1 Samuel",31,"Samuel, Nathan, Gad","Israel asks for a king: Samuel, Saul, and young David.","History","kingdom"],
+["2 Samuel",24,"Nathan, Gad","David's reign, God's covenant with him, and his failures.","History","kingdom"],
+["1 Kings",22,"Jeremiah (trad.)","Solomon's glory, the temple, and the kingdom torn in two.","History","divided"],
+["2 Kings",25,"Jeremiah (trad.)","The slide of Israel and Judah into exile.","History","divided"],
+["1 Chronicles",29,"Ezra (trad.)","Israel's story retold with David and worship at the center.","History","kingdom"],
+["2 Chronicles",36,"Ezra (trad.)","Judah's kings measured by faithfulness to the temple and the LORD.","History","divided"],
+["Ezra",10,"Ezra","Exiles return and rebuild the temple.","History","return"],
+["Nehemiah",13,"Nehemiah","Rebuilding Jerusalem's walls and renewing the covenant.","History","return"],
+["Esther",10,"Unknown","God's unseen hand preserves His people in Persia.","History","return"],
+["Job",42,"Unknown","Suffering, questions, and meeting God in the whirlwind.","Poetry & Wisdom","patriarchs"],
+["Psalms",150,"David and others","Israel's prayer and songbook: lament, praise, and trust.","Poetry & Wisdom","kingdom"],
+["Proverbs",31,"Solomon and others","Practical wisdom rooted in the fear of the LORD.","Poetry & Wisdom","kingdom"],
+["Ecclesiastes",12,"Solomon (trad.)","Life under the sun is vapor; fear God and keep His commands.","Poetry & Wisdom","kingdom"],
+["Song of Songs",8,"Solomon","A poem celebrating covenant love.","Poetry & Wisdom","kingdom"],
+["Isaiah",66,"Isaiah","Judgment and comfort; the Holy One and His suffering Servant.","Major Prophets","divided"],
+["Jeremiah",52,"Jeremiah","The weeping prophet warns Judah and promises a new covenant.","Major Prophets","divided"],
+["Lamentations",5,"Jeremiah (trad.)","Grief over fallen Jerusalem, and mercies new every morning.","Major Prophets","exile"],
+["Ezekiel",48,"Ezekiel","Visions of God's glory leaving, and returning to, His people.","Major Prophets","exile"],
+["Daniel",12,"Daniel","Faithfulness in Babylon and visions of God's everlasting kingdom.","Major Prophets","exile"],
+["Hosea",14,"Hosea","A prophet's marriage pictures God's love for unfaithful Israel.","Minor Prophets","divided"],
+["Joel",3,"Joel","The day of the LORD and the promised outpouring of the Spirit.","Minor Prophets","divided"],
+["Amos",9,"Amos","Let justice roll down like waters.","Minor Prophets","divided"],
+["Obadiah",1,"Obadiah","Judgment on Edom for its pride against Judah.","Minor Prophets","exile"],
+["Jonah",4,"Jonah","A runaway prophet and the wide mercy of God.","Minor Prophets","divided"],
+["Micah",7,"Micah","Do justice, love kindness, walk humbly; a ruler from Bethlehem.","Minor Prophets","divided"],
+["Nahum",3,"Nahum","The fall of Nineveh.","Minor Prophets","divided"],
+["Habakkuk",3,"Habakkuk","A prophet's questions answered: the righteous live by faith.","Minor Prophets","divided"],
+["Zephaniah",3,"Zephaniah","The day of the LORD, and God rejoicing over His people with singing.","Minor Prophets","divided"],
+["Haggai",2,"Haggai","Consider your ways: rebuild the LORD's house.","Minor Prophets","return"],
+["Zechariah",14,"Zechariah","Visions of restoration and the coming humble King.","Minor Prophets","return"],
+["Malachi",4,"Malachi","A final call to wholehearted worship before 400 years of silence.","Minor Prophets","return"],
+["Matthew",28,"Matthew","Jesus the promised King, son of David, fulfilling the Scriptures.","Gospels","jesus"],
+["Mark",16,"John Mark","Jesus the Servant who came to give His life as a ransom.","Gospels","jesus"],
+["Luke",24,"Luke","An orderly account of the Savior who seeks and saves the lost.","Gospels","jesus"],
+["John",21,"John","Signs written so that you may believe Jesus is the Christ.","Gospels","jesus"],
+["Acts",28,"Luke","The Spirit-empowered church spreads from Jerusalem to Rome.","Acts","church"],
+["Romans",16,"Paul","The gospel of God's righteousness by faith, for Jew and Gentile.","Pauline Epistles","church"],
+["1 Corinthians",16,"Paul","Correction for a gifted, divided church; the way of love.","Pauline Epistles","church"],
+["2 Corinthians",13,"Paul","Power made perfect in weakness.","Pauline Epistles","church"],
+["Galatians",6,"Paul","Freedom in Christ, not by works of the law.","Pauline Epistles","church"],
+["Ephesians",6,"Paul","New identity in Christ and one body in Him.","Pauline Epistles","church"],
+["Philippians",4,"Paul","Joy in Christ in every circumstance.","Pauline Epistles","church"],
+["Colossians",4,"Paul","The supremacy and sufficiency of Christ.","Pauline Epistles","church"],
+["1 Thessalonians",5,"Paul","Encouragement and hope in the Lord's return.","Pauline Epistles","church"],
+["2 Thessalonians",3,"Paul","Stand firm and keep working until He comes.","Pauline Epistles","church"],
+["1 Timothy",6,"Paul","Guarding sound doctrine and godly leadership.","Pauline Epistles","church"],
+["2 Timothy",4,"Paul","Paul's final charge: preach the Word, finish the race.","Pauline Epistles","church"],
+["Titus",3,"Paul","Sound teaching that produces good works.","Pauline Epistles","church"],
+["Philemon",1,"Paul","A plea for a runaway slave, now a brother.","Pauline Epistles","church"],
+["Hebrews",13,"Unknown","Jesus is better: the greater Priest, sacrifice, and covenant.","General Epistles","church"],
+["James",5,"James","Faith that works.","General Epistles","church"],
+["1 Peter",5,"Peter","Hope and holiness for exiles who suffer.","General Epistles","church"],
+["2 Peter",3,"Peter","Grow in grace and beware false teachers.","General Epistles","church"],
+["1 John",5,"John","Walk in the light, love one another, and know you have life.","General Epistles","church"],
+["2 John",1,"John","Walk in truth and love.","General Epistles","church"],
+["3 John",1,"John","Support those who serve the truth.","General Epistles","church"],
+["Jude",1,"Jude","Contend for the faith.","General Epistles","church"],
+["Revelation",22,"John","The Lamb wins: a new heaven and a new earth.","Revelation","church"]
+].map(function(b,i){return {name:b[0],ch:b[1],author:b[2],theme:b[3],sec:b[4],era:b[5],order:i+1,test:i<39?"OT":"NT"}});
+
+// History eras. Dates approximate; many follow the traditional early-Exodus chronology.
+window.ERAS = [
+{id:"primeval",lv:1,name:"The Dawn Realm",title:"Creation & the Early World",when:"Undated",refs:"Genesis 1–11",
+ events:["God creates the heavens and the earth","The fall in Eden and the first promise (Gen 3:15)","Cain and Abel; the line of Seth","The flood and the covenant with Noah","The tower of Babel scatters the nations"]},
+{id:"patriarchs",lv:2,name:"The Wandering Tents",title:"The Patriarchs",when:"c. 2100–1800 BC",refs:"Genesis 12–50, Job",
+ events:["God calls Abram out of Ur","Covenant promises: land, offspring, blessing","Isaac, the son of promise","Jacob becomes Israel at Peniel","Joseph rises in Egypt; the family moves to Goshen"]},
+{id:"exodus",lv:3,name:"The Desert Road",title:"Egypt, Exodus & Wilderness",when:"c. 1876–1406 BC",refs:"Exodus – Deuteronomy",
+ events:["Israel multiplies, then is enslaved","Moses meets I AM at the burning bush","Ten plagues and the first Passover","Crossing the Red Sea (c. 1446 BC, early date)","The law at Sinai and the tabernacle built","Forty years in the wilderness"]},
+{id:"conquest",lv:4,name:"The Promised Land",title:"Conquest & Judges",when:"c. 1406–1050 BC",refs:"Joshua, Judges, Ruth",
+ events:["Jordan crossing and the fall of Jericho","The land divided among the tribes","Cycles of the judges: Deborah, Gideon, Samson","Ruth and Boaz in Bethlehem"]},
+{id:"kingdom",lv:5,name:"The Golden Throne",title:"The United Kingdom",when:"c. 1050–931 BC",refs:"1–2 Samuel, 1 Kings 1–11, Psalms, Proverbs",
+ events:["Saul anointed Israel's first king","David reigns (c. 1010–970 BC); Jerusalem made capital","God's covenant with David (2 Sam 7)","Solomon builds the first temple (c. 966 BC)"]},
+{id:"divided",lv:6,name:"The Split Crown",title:"The Divided Kingdom",when:"931–586 BC",refs:"1 Kings 12 – 2 Kings, most prophets",
+ events:["The kingdom splits: Israel (north) and Judah (south)","Elijah and Elisha confront Baal worship","Prophets: Amos, Hosea, Jonah, Isaiah, Micah","Assyria conquers Israel and Samaria (722 BC)","Hezekiah and Josiah's reforms in Judah","Babylon destroys Jerusalem and the temple (586 BC)"]},
+{id:"exile",lv:7,name:"By the Rivers",title:"Exile in Babylon",when:"605–538 BC",refs:"Daniel, Ezekiel, Lamentations",
+ events:["Daniel and friends taken to Babylon (605 BC)","Ezekiel's visions among the exiles","Persia's Cyrus conquers Babylon (539 BC)"]},
+{id:"return",lv:8,name:"The Rebuilding",title:"Return & Restoration",when:"538–c. 430 BC",refs:"Ezra, Nehemiah, Esther, Haggai, Zechariah, Malachi",
+ events:["Cyrus' decree lets the exiles go home (538 BC)","The second temple completed (516 BC)","Esther in the Persian court","Ezra teaches the law; Nehemiah rebuilds the walls (c. 445 BC)","Malachi, the last Old Testament prophet"]},
+{id:"silent",lv:9,name:"The Quiet Years",title:"Between the Testaments",when:"c. 430–5 BC",refs:"No canonical books",
+ events:["Alexander the Great conquers Persia (332 BC)","The Hebrew Scriptures translated into Greek (Septuagint)","Maccabean revolt; the temple rededicated (164 BC)","Rome takes Jerusalem (63 BC); Herod the Great rules"]},
+{id:"jesus",lv:10,name:"The Word Made Flesh",title:"The Life of Jesus",when:"c. 5 BC – AD 30/33",refs:"Matthew, Mark, Luke, John",
+ events:["Jesus born in Bethlehem","Baptism by John and temptation in the wilderness","Ministry of teaching, signs, and healing in Galilee","Crucified in Jerusalem under Pontius Pilate","Risen on the third day; ascends to the Father"]},
+{id:"church",lv:11,name:"To the Ends of the Earth",title:"The Early Church",when:"AD 30–c. 95",refs:"Acts – Revelation",
+ events:["The Spirit poured out at Pentecost","Saul of Tarsus meets the risen Jesus","Paul's missionary journeys (c. AD 46–57)","Jerusalem and the temple destroyed by Rome (AD 70)","John receives the Revelation on Patmos (c. AD 95)"]}
+];
+
+window.VERSES = [
+["The name of the LORD is a strong tower; the righteous man runs into it and is safe.","Proverbs 18:10"],
+["Your word is a lamp to my feet and a light to my path.","Psalm 119:105"],
+["Trust in the LORD with all your heart, and do not lean on your own understanding.","Proverbs 3:5"],
+["Be still, and know that I am God.","Psalm 46:10"],
+["As for you, you meant evil against me, but God meant it for good.","Genesis 50:20"],
+["The LORD will fight for you, and you have only to be silent.","Exodus 14:14"],
+["Salvation belongs to the LORD!","Jonah 2:9"],
+["And the Word became flesh and dwelt among us.","John 1:14"],
+["Is anything too hard for the LORD?","Genesis 18:14"],
+["Do not be anxious about anything, but in everything by prayer and supplication with thanksgiving let your requests be made known to God.","Philippians 4:6"]
+];
+
+</script>
+  <script>
+/* ---- studies.js ---- */
+// Snapshot of CCBG | The Study. On your own site, studies.json from the daily sync replaces it.
+window.KB={"studies": [{"t": "Why the Assurance Was Needed", "type": "research", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "TOPICAL & THEMATIC", "nb": "Biblical Covenants", "sec": "Pentateuch", "scripture": "Genesis 15:6–8", "sum": "Distinction between believing God's promise and seeking assurance of its fulfillment.", "topics": ["Assurance"], "d": "2026-12-03", "done": true, "book": "Genesis", "ch": 15, "url": null}, {"t": "From Laughter to Laughter", "type": "observation", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "Pentateuch", "scripture": "Genesis 17–21", "sum": "An examination of the Hebrew word צָחַק (ṣāḥaq) and the progression from laughter at the promise to laughter at its fulfillment.", "topics": ["Laughter", "Faith"], "d": "2026-12-03", "done": true, "book": "Genesis", "ch": null, "url": null}, {"t": "Biblical RED Flags", "type": "observation", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Devotionals & Sermons", "nb": "Devotional Notes", "sec": "Whole Bible", "scripture": "", "sum": "Behaviors we should NOT ignore", "topics": ["Red Flags"], "d": "2026-12-02", "done": true, "book": null, "ch": null, "url": null}, {"t": "BIBLICAL BOUNDARIES", "type": "observation", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Devotionals & Sermons", "nb": "Bible Teachings", "sec": "Whole Bible", "scripture": "Proverbs 4:23", "sum": "God’s wisdom for dealing with difficult people", "topics": ["Biblical Boundaries"], "d": "2026-12-01", "done": true, "book": "Proverbs", "ch": null, "url": null}, {"t": "Who are the IFB", "type": "study", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "", "scripture": "", "sum": "Information about the IFB and what they believe", "topics": ["IFB"], "d": "2026-11-22", "done": true, "book": null, "ch": null, "url": null}, {"t": "God's jealousy is rooted in His holiness, not insecurity.", "type": "observation", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "Pentateuch", "scripture": "", "sum": "Answering study questions of my own", "topics": ["Elohim", "Jealousy", "Holiness"], "d": "2026-11-22", "done": true, "book": null, "ch": null, "url": null}, {"t": "“Great Disappointment.”", "type": "research", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "Revelation | Prophecy", "scripture": "", "sum": "The year of 1844", "topics": [], "d": "2026-11-22", "done": true, "book": null, "ch": null, "url": null}, {"t": "Seventh-day Adventists", "type": "research", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "", "scripture": "", "sum": "Predict when Jesus will return", "topics": [], "d": "2026-11-22", "done": true, "book": null, "ch": null, "url": null}, {"t": "Performance-Based Christianity", "type": "application", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "", "scripture": "", "sum": "What is performance-based Christianity?", "topics": ["Religious Groups & Ideaology", "Legalism"], "d": "2026-11-22", "done": true, "book": null, "ch": null, "url": null}, {"t": "Forgiveness does not mean God declares sin acceptable.", "type": "observation", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "Pentateuch", "scripture": "", "sum": "Answering study questions of my own", "topics": ["Forgiveness"], "d": "2026-11-22", "done": true, "book": "Exodus", "ch": 34, "url": null}, {"t": "God reveals His character when Israel has failed to reflect it.", "type": "observation", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "Pentateuch", "scripture": "", "sum": "God’s character revealed", "topics": ["God's Character"], "d": "2026-11-22", "done": true, "book": "Exodus", "ch": 34, "url": null}, {"t": "Sabbath-keeping", "type": "reference", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "Pentateuch, Gospels", "scripture": "", "sum": "Are Christians required to keep the Sabbath?", "topics": ["Religious Groups & Ideaology"], "d": "2026-10-01", "done": true, "book": null, "ch": null, "url": null}, {"t": "Why did Moses' face shine?", "type": "research", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "Pentateuch", "scripture": "", "sum": "Answering study questions of my own", "topics": [], "d": "2026-08-25", "done": true, "book": null, "ch": null, "url": null}, {"t": "The Five Major Offerings", "type": "research", "folder": "INDIVIDUAL STUDY & THEOLOGY", "binder": "Deep Dive Studies", "nb": "Bible Topics Jar", "sec": "Pentateuch", "scripture": "", "sum": "The 5 Major Offerings", "topics": ["Ceremonial Offerings"], "d": "2026-08-21", "done": true, "book": null, "ch": null, "url": null}], "chapters": {"Genesis": [{"ch": 1, "d": "2026-09-02", "url": null}, {"ch": 2, "d": "2026-09-03", "url": null}, {"ch": 3, "d": "2026-09-05", "url": null}, {"ch": 4, "d": "2026-09-07", "url": null}, {"ch": 5, "d": "2026-09-08", "url": null}, {"ch": 6, "d": "2026-09-09", "url": null}, {"ch": 7, "d": "2026-09-09", "url": null}, {"ch": 8, "d": "2026-09-10", "url": null}, {"ch": 9, "d": "2026-09-10", "url": null}, {"ch": 10, "d": "2026-09-10", "url": null}, {"ch": 11, "d": "2026-09-10", "url": null}, {"ch": 12, "d": "2026-09-11", "url": null}, {"ch": 13, "d": "2026-09-11", "url": null}, {"ch": 14, "d": "2026-09-11", "url": null}, {"ch": 15, "d": "2026-09-11", "url": null}, {"ch": 16, "d": "2026-09-12", "url": null}, {"ch": 17, "d": "2026-09-12", "url": null}, {"ch": 18, "d": "2026-09-13", "url": null}], "Leviticus": [{"ch": 1, "d": "2026-11-04", "url": null}]}, "shelves": [{"folder": "INDIVIDUAL STUDY & THEOLOGY", "binders": [{"name": "TOPICAL & THEMATIC", "desc": "Bible Topics, Themes & Scripture Connections", "notebooks": ["Biblical Covenants"]}, {"name": "Deep Dive Studies", "desc": "Independent research inspired by questions, curiosities, and unexpected discoveries encountered while reading Scripture.", "notebooks": ["Bible Topics Jar"]}, {"name": "Devotionals & Sermons", "desc": "Notes and reflections from devotionals, sermons, biblical teachings, and supporting Scripture.", "notebooks": ["Devotional Notes", "Bible Teachings"]}]}]};
+window.STUDIES=window.KB.studies;
+
+</script>
+  <script>
+/* ---- games.js ---- */
+// Memory verses (ESV). Each verse is split into blocks of a few words.
+window.MEMORY_VERSES = [
+["In the beginning, God created the heavens and the earth.","Genesis 1:1"],
+["The LORD will fight for you, and you have only to be silent.","Exodus 14:14"],
+["The name of the LORD is a strong tower; the righteous man runs into it and is safe.","Proverbs 18:10"],
+["Trust in the LORD with all your heart, and do not lean on your own understanding.","Proverbs 3:5"],
+["Your word is a lamp to my feet and a light to my path.","Psalm 119:105"],
+["Be still, and know that I am God.","Psalm 46:10"],
+["As for you, you meant evil against me, but God meant it for good.","Genesis 50:20"],
+["Keep your heart with all vigilance, for from it flow the springs of life.","Proverbs 4:23"],
+["And the Word became flesh and dwelt among us.","John 1:14"],
+["For God so loved the world, that he gave his only Son, that whoever believes in him should not perish but have eternal life.","John 3:16"],
+["Salvation belongs to the LORD!","Jonah 2:9"],
+["I can do all things through him who strengthens me.","Philippians 4:13"]
+];
+
+// Trivia bank from CCBG Bible Trivia: [question, [options], index of correct option, fun fact, Bible clue, stage].
+window.TRIVIA = [
+[
+"How many rivers did the river flowing out of Eden divide into?",
+[
+"Four",
+"Two",
+"Three",
+"Seven"
+],
+0,
+"Genesis names all four. The last two are the Tigris and Euphrates.",
+"Genesis 2:10–14",
+"Genesis"
+],
+[
+"What did the dove bring back to Noah in its beak?",
+[
+"A freshly plucked olive leaf",
+"A fig leaf",
+"A grapevine twig",
+"A piece of cedar bark"
+],
+0,
+"When Noah sent the dove out again seven days later, it did not return.",
+"Genesis 8:6–12",
+"Genesis"
+],
+[
+"What did the builders of Babel use in place of stone?",
+[
+"Brick",
+"Cedar",
+"Clay jars",
+"Iron"
+],
+0,
+"They used bitumen, a tar-like material, as mortar.",
+"Genesis 11:1–9",
+"Genesis"
+],
+[
+"What did Melchizedek bring out when he met Abram?",
+[
+"Bread and wine",
+"Milk and honey",
+"Fish and bread",
+"Figs and water"
+],
+0,
+"Melchizedek was both king of Salem and priest of God Most High.",
+"Genesis 14:17–20",
+"Genesis"
+],
+[
+"Who laughed to herself when she heard she would have a son?",
+[
+"Sarah",
+"Rebekah",
+"Rachel",
+"Leah"
+],
+0,
+"Abraham had also laughed when God told him Sarah would bear a son (Genesis 17:17).",
+"Genesis 18:9–15",
+"Genesis"
+],
+[
+"What did Rebekah offer to do after giving Abraham’s servant a drink?",
+[
+"Draw water for his camels",
+"Give him bread",
+"Show him the way to Hebron",
+"Help him carry his gifts"
+],
+0,
+"The servant had asked God for this sign before Rebekah arrived (Genesis 24:12–14).",
+"Genesis 24:15–21",
+"Genesis"
+],
+[
+"What did Jacob name the place where he dreamed about a ladder reaching heaven?",
+[
+"Bethel",
+"Beersheba",
+"Hebron",
+"Shechem"
+],
+0,
+"The place had been called Luz. Jacob set up the stone from under his head as a pillar.",
+"Genesis 28:10–19",
+"Genesis"
+],
+[
+"What did the seven thin cows in Pharaoh’s dream represent?",
+[
+"Seven years of famine",
+"Seven years of plenty",
+"Seven cities of Egypt",
+"Seven future kings"
+],
+0,
+"The thin ears of grain represented the same famine. Joseph said both dreams carried the same message.",
+"Genesis 41:25–36",
+"Genesis"
+],
+[
+"What did God tell Moses to remove at the burning bush?",
+[
+"His sandals",
+"His cloak",
+"His belt",
+"His head covering"
+],
+0,
+"Moses was tending the flock of his father-in-law, Jethro, when he saw the bush.",
+"Exodus 3:1–6",
+"Exodus–Deuteronomy"
+],
+[
+"What did Moses’ staff become when he threw it to the ground?",
+[
+"A serpent",
+"A branch",
+"A rod of iron",
+"A flaming torch"
+],
+0,
+"Moses ran from it. When he took it by the tail as God instructed, it became a staff again.",
+"Exodus 4:1–5",
+"Exodus–Deuteronomy"
+],
+[
+"What plant did the Israelites use to apply the Passover blood to their doorframes?",
+[
+"Hyssop",
+"Mint",
+"Rue",
+"Olive"
+],
+0,
+"They applied the blood to the two doorposts and the lintel, the horizontal piece above the doorway.",
+"Exodus 12:21–23",
+"Exodus–Deuteronomy"
+],
+[
+"How much manna did the Israelites gather on the sixth day compared with a regular day?",
+[
+"Twice as much",
+"Half as much",
+"The same amount",
+"Three times as much"
+],
+0,
+"The extra manna kept overnight for the Sabbath. Manna saved overnight on an ordinary day spoiled.",
+"Exodus 16:21–30",
+"Exodus–Deuteronomy"
+],
+[
+"Who was specifically named and equipped to lead the craftsmanship for the tabernacle?",
+[
+"Bezalel",
+"Aaron",
+"Joshua",
+"Eleazar"
+],
+0,
+"Bezalel’s work included metalworking, stone cutting, and wood carving. Oholiab was named to help him.",
+"Exodus 31:1–6",
+"Exodus–Deuteronomy"
+],
+[
+"Which year was to be set apart as the Year of Jubilee?",
+[
+"The fiftieth year",
+"The seventh year",
+"The fortieth year",
+"The seventieth year"
+],
+0,
+"The people were to sound a trumpet on the Day of Atonement and proclaim liberty throughout the land.",
+"Leviticus 25:8–12",
+"Exodus–Deuteronomy"
+],
+[
+"What animal spoke to Balaam?",
+[
+"A donkey",
+"A camel",
+"A sheep",
+"An ox"
+],
+0,
+"The donkey saw the angel of the Lord before Balaam did and turned aside.",
+"Numbers 22:21–31",
+"Exodus–Deuteronomy"
+],
+[
+"From which mountain did Moses see the promised land?",
+[
+"Mount Nebo",
+"Mount Sinai",
+"Mount Carmel",
+"Mount Ebal"
+],
+0,
+"Moses went up from the plains of Moab to the top of Pisgah, across from Jericho.",
+"Deuteronomy 34:1–5",
+"Exodus–Deuteronomy"
+],
+[
+"What did Rahab tie in her window?",
+[
+"A scarlet cord",
+"A blue ribbon",
+"A white cloth",
+"A bronze chain"
+],
+0,
+"Rahab’s home was built into Jericho’s wall. The spies escaped through her window.",
+"Joshua 2:15–21",
+"Old Testament History"
+],
+[
+"How many times did Israel circle Jericho on the seventh day?",
+[
+"Seven times",
+"Once",
+"Three times",
+"Twelve times"
+],
+0,
+"On each of the previous six days, they had circled the city once.",
+"Joshua 6:12–16",
+"Old Testament History"
+],
+[
+"Under what kind of tree did Deborah sit when the Israelites came to her for judgment?",
+[
+"A palm",
+"A cedar",
+"An olive",
+"A fig"
+],
+0,
+"The palm of Deborah stood between Ramah and Bethel.",
+"Judges 4:4–5",
+"Old Testament History"
+],
+[
+"How many men remained with Gideon after the test at the water?",
+[
+"300",
+"70",
+"1,000",
+"10,000"
+],
+0,
+"God said a smaller army would keep Israel from boasting that it had saved itself.",
+"Judges 7:2–8",
+"Old Testament History"
+],
+[
+"Whose field did Ruth glean in after coming to Bethlehem?",
+[
+"Boaz’s field",
+"Elimelech’s field",
+"Obed’s field",
+"Jesse’s field"
+],
+0,
+"Gleaning meant gathering what remained after the reapers passed. Boaz told Ruth to stay in his fields.",
+"Ruth 2:1–9",
+"Old Testament History"
+],
+[
+"How many smooth stones did David choose before facing Goliath?",
+[
+"Five",
+"Three",
+"Seven",
+"Twelve"
+],
+0,
+"David took off Saul’s armor because he had not tested it. He went out with his staff, sling, and stones.",
+"1 Samuel 17:38–40",
+"Old Testament History"
+],
+[
+"In which river did Elisha tell Naaman to wash?",
+[
+"The Jordan",
+"The Nile",
+"The Euphrates",
+"The Tigris"
+],
+0,
+"Naaman was told to wash seven times. He initially left angry, but his servants persuaded him to follow the instruction.",
+"2 Kings 5:9–14",
+"Old Testament History"
+],
+[
+"How long did it take to finish rebuilding Jerusalem’s wall?",
+[
+"52 days",
+"40 days",
+"70 days",
+"120 days"
+],
+0,
+"Nehemiah records the exact finish date, the twenty-fifth day of Elul.",
+"Nehemiah 6:15–16",
+"Old Testament History"
+],
+[
+"How long did Job’s friends sit with him before anyone spoke?",
+[
+"Seven days and seven nights",
+"Three days and three nights",
+"One day and one night",
+"Forty days and forty nights"
+],
+0,
+"Job speaks first in chapter 3. His friends initially sat in silence because they saw how much he was suffering.",
+"Job 2:11–13",
+"Poetry & Wisdom"
+],
+[
+"From what did the Lord answer Job?",
+[
+"A whirlwind",
+"A cloud over the sea",
+"A burning bush",
+"A pillar of fire"
+],
+0,
+"God’s opening questions ask Job where he was when the earth’s foundations were laid.",
+"Job 38:1–7",
+"Poetry & Wisdom"
+],
+[
+"What is the person who delights in the Lord’s instruction compared to?",
+[
+"A tree planted by streams of water",
+"A bird sheltering in a cliff",
+"A vine growing on a wall",
+"A lamp shining in a house"
+],
+0,
+"The tree bears fruit in its season. The next verse compares the wicked to chaff blown away by the wind.",
+"Psalm 1:1–3",
+"Poetry & Wisdom"
+],
+[
+"What declares the glory of God at the start of Psalm 19?",
+[
+"The heavens",
+"The mountains",
+"The armies of Israel",
+"The gates of Jerusalem"
+],
+0,
+"The psalm moves from what creation makes known to what the Lord’s instruction teaches in verses 7–11.",
+"Psalm 19:1–4",
+"Poetry & Wisdom"
+],
+[
+"What two images describe what God’s word is like for the psalmist?",
+[
+"A lamp and a light",
+"A shield and a sword",
+"A fortress and a tower",
+"A well and a river"
+],
+0,
+"This verse begins the Nun section. Psalm 119 follows the order of the Hebrew alphabet.",
+"Psalm 119:105",
+"Poetry & Wisdom"
+],
+[
+"What creature is the sluggard told to observe?",
+[
+"An ant",
+"A bee",
+"A dove",
+"A lion"
+],
+0,
+"The ant gathers food in season without a ruler telling it to do so.",
+"Proverbs 6:6–8",
+"Poetry & Wisdom"
+],
+[
+"What does the passage say is not quickly broken?",
+[
+"A threefold cord",
+"An iron chain",
+"A bronze gate",
+"A wooden yoke"
+],
+0,
+"A companion can help someone get up after a fall and stand with them against an attacker.",
+"Ecclesiastes 4:9–12",
+"Poetry & Wisdom"
+],
+[
+"What animals are said to spoil the vineyards?",
+[
+"Little foxes",
+"Wild goats",
+"Young lions",
+"Field mice"
+],
+0,
+"The vineyards are in blossom when the foxes are mentioned.",
+"Song of Solomon 2:15",
+"Poetry & Wisdom"
+],
+[
+"What did a seraph use to touch Isaiah’s lips?",
+[
+"A burning coal",
+"Oil from a horn",
+"Water from a basin",
+"A branch from an almond tree"
+],
+0,
+"The seraph used tongs to take the coal from the altar. In the vision, the act accompanies the removal of Isaiah’s guilt.",
+"Isaiah 6:1–7",
+"The Prophets"
+],
+[
+"Where did God send Jeremiah to watch a lesson take shape?",
+[
+"The potter’s house",
+"The city gate",
+"The threshing floor",
+"A vineyard"
+],
+0,
+"The potter reworked a spoiled vessel into another vessel. God used the clay to illustrate his relationship to Israel.",
+"Jeremiah 18:1–6",
+"The Prophets"
+],
+[
+"What filled the valley in Ezekiel’s vision?",
+[
+"Dry bones",
+"Broken jars",
+"Empty chariots",
+"Withered vines"
+],
+0,
+"The passage identifies the bones as the whole house of Israel. Verse 11 explains the despair behind the image.",
+"Ezekiel 37:1–14",
+"The Prophets"
+],
+[
+"What appeared during Belshazzar’s feast?",
+[
+"Fingers writing on the wall",
+"Fire falling on the altar",
+"A scroll unrolling by itself",
+"A star above the palace"
+],
+0,
+"The writing appeared on the plaster opposite the lampstand, where the king could see the hand.",
+"Daniel 5:1–6",
+"The Prophets"
+],
+[
+"What was the name of Hosea’s wife?",
+[
+"Gomer",
+"Tamar",
+"Michal",
+"Zipporah"
+],
+0,
+"The passage also names her father, Diblaim.",
+"Hosea 1:2–3",
+"The Prophets"
+],
+[
+"What did God appoint to attack the plant that had shaded Jonah?",
+[
+"A worm",
+"A locust",
+"A raven",
+"A beetle"
+],
+0,
+"Earlier, God appointed a great fish. In chapter 4, he appoints a plant, a worm, and an east wind.",
+"Jonah 4:6–8",
+"The Prophets"
+],
+[
+"Which town does Micah name as the place from which a ruler in Israel would come?",
+[
+"Bethlehem Ephrathah",
+"Nazareth",
+"Jericho",
+"Bethel"
+],
+0,
+"Matthew 2:4–6 draws on this passage when Herod asks where the Christ would be born.",
+"Micah 5:2–4",
+"The Prophets"
+],
+[
+"In Zechariah’s vision, what stood on either side of the lampstand’s bowl?",
+[
+"Two olive trees",
+"Two cedar trees",
+"Two stone pillars",
+"Two bronze gates"
+],
+0,
+"The vision introduces God’s message to Zerubbabel about carrying out the work by God’s Spirit.",
+"Zechariah 4:1–6",
+"The Prophets"
+],
+[
+"Which gifts did the wise men bring to Jesus?",
+[
+"Gold, frankincense, and myrrh",
+"Gold, silver, and incense",
+"Silver, myrrh, and fine linen",
+"Frankincense, cedar, and oil"
+],
+0,
+"Matthew names three kinds of gifts. The number of wise men is unspecified.",
+"Matthew 2:9–12",
+"Gospels & Acts"
+],
+[
+"How did the men get their paralyzed friend to Jesus when the doorway was blocked?",
+[
+"They lowered him through the roof",
+"They brought him through a window",
+"They carried him through a side door",
+"They waited for the room to empty"
+],
+0,
+"Mark specifies that four people were carrying the man.",
+"Mark 2:1–5",
+"Gospels & Acts"
+],
+[
+"What did the Samaritan pour on the injured man’s wounds?",
+[
+"Oil and wine",
+"Water and honey",
+"Milk and oil",
+"Wine and vinegar"
+],
+0,
+"The Samaritan took the man to an inn, paid the innkeeper two denarii, and offered to cover further expenses.",
+"Luke 10:30–35",
+"Gospels & Acts"
+],
+[
+"What kind of tree did Zacchaeus climb to see Jesus?",
+[
+"A sycamore",
+"An olive",
+"A cedar",
+"A palm"
+],
+0,
+"Zacchaeus was a chief tax collector in Jericho. Jesus stopped and called him by name.",
+"Luke 19:1–6",
+"Gospels & Acts"
+],
+[
+"How many stone water jars were at the wedding in Cana?",
+[
+"Six",
+"Two",
+"Seven",
+"Twelve"
+],
+0,
+"The jars were used for Jewish purification. John calls what happened at Cana the first of Jesus’ signs.",
+"John 2:1–11",
+"Gospels & Acts"
+],
+[
+"How many baskets of leftovers did the disciples gather after Jesus fed the crowd?",
+[
+"Twelve",
+"Seven",
+"Five",
+"Three"
+],
+0,
+"John specifies that the boy had five barley loaves and two fish.",
+"John 6:5–13",
+"Gospels & Acts"
+],
+[
+"Who did the Lord send to Saul after Saul was blinded on the road to Damascus?",
+[
+"Ananias",
+"Barnabas",
+"Stephen",
+"Philip"
+],
+0,
+"The Lord gave Ananias a specific location. Saul was at the house of Judas on the street called Straight.",
+"Acts 9:10–19",
+"Gospels & Acts"
+],
+[
+"What were Paul and Silas doing around midnight before the earthquake?",
+[
+"Praying and singing hymns",
+"Reading a letter aloud",
+"Talking with the jailer",
+"Sharing a meal"
+],
+0,
+"When the prison doors opened, the jailer assumed the prisoners had escaped. Paul called out that they were all still there.",
+"Acts 16:25–34",
+"Gospels & Acts"
+],
+[
+"Who did Paul commend to the believers in Rome and ask them to welcome?",
+[
+"Phoebe",
+"Lydia",
+"Priscilla",
+"Junia"
+],
+0,
+"Paul identifies Phoebe with the church at Cenchreae and says she had helped many people, including him.",
+"Romans 16:1–2",
+"Epistles & Revelation"
+],
+[
+"Which body part imagines saying, “Because I am not a hand, I do not belong to the body”?",
+[
+"The foot",
+"The ear",
+"The eye",
+"The head"
+],
+0,
+"Paul gives the ear a similar line about the eye. Both examples show how different members still belong to the same body.",
+"1 Corinthians 12:14–21",
+"Epistles & Revelation"
+],
+[
+"Which quality comes first in Paul’s list of the fruit of the Spirit?",
+[
+"Love",
+"Joy",
+"Peace",
+"Patience"
+],
+0,
+"Paul uses the singular word fruit for the list of nine qualities.",
+"Galatians 5:22–23",
+"Epistles & Revelation"
+],
+[
+"What does the sword of the Spirit represent?",
+[
+"The word of God",
+"Faith",
+"Salvation",
+"Righteousness"
+],
+0,
+"In the same passage, faith is the shield, salvation the helmet, and righteousness the breastplate.",
+"Ephesians 6:14–17",
+"Epistles & Revelation"
+],
+[
+"On whose behalf does Paul appeal to Philemon?",
+[
+"Onesimus",
+"Timothy",
+"Epaphras",
+"Tychicus"
+],
+0,
+"Paul asks Philemon to receive Onesimus as a beloved brother and describes him as his own child in the faith.",
+"Philemon 8–16",
+"Epistles & Revelation"
+],
+[
+"What small part of a ship does James use to illustrate the tongue’s influence?",
+[
+"A rudder",
+"An anchor",
+"A sail",
+"An oar"
+],
+0,
+"James pairs the rudder with a bit in a horse’s mouth. Both show something small directing something much larger.",
+"James 3:3–6",
+"Epistles & Revelation"
+],
+[
+"On which island was John when he received the instruction to write to the seven churches?",
+[
+"Patmos",
+"Malta",
+"Cyprus",
+"Crete"
+],
+0,
+"The seven churches included Ephesus, Smyrna, and Laodicea.",
+"Revelation 1:9–11",
+"Epistles & Revelation"
+],
+[
+"How often does the tree of life in John’s vision yield its fruit?",
+[
+"Every month",
+"Every seventh year",
+"Once each spring",
+"Once every forty days"
+],
+0,
+"The tree appears beside the river of the water of life. Its leaves are for the healing of the nations.",
+"Revelation 22:1–2",
+"Epistles & Revelation"
+]
+];
+
+</script>
+  <script>
+/* ---- sakura.js ---- */
+/* Pixel night sky, cherry trees and falling sakura petals, drawn at low resolution and scaled up crisp. */
+(function(){
+  var cv=document.getElementById('sky'), ctx=cv.getContext('2d');
+  var bg=document.createElement('canvas'), bctx=bg.getContext('2d');
+  var P, W, H, canopy=[], stars=[], petals=[], fallen=[], raf=null, t=0;
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var saved=null; try{saved=localStorage.getItem('ccbg-petals')}catch(e){}
+  var enabled= saved===null ? !reduce : saved==='on';
+
+  function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  var BLOSSOM=['#ffd3e6','#ffb3d3','#f78fbb','#e4689e','#ffc4dd'];
+  var BARK='#4c2337', BARK_HI='#71395a', BARK_LO='#2a0f1f';
+
+  function px(c,x,y,col){c.fillStyle=col;c.fillRect(x|0,y|0,1,1)}
+  function stamp(c,x,y,r,col){c.fillStyle=col;c.fillRect((x-r)|0,(y-r)|0,Math.max(1,r*2)|0,Math.max(1,r*2)|0)}
+
+  function branch(c,R,x,y,ang,len,th,depth,scale){
+    var steps=Math.max(2,len|0), ex=x, ey=y;
+    for(var i=0;i<steps;i++){
+      ang+= (R()-.5)*0.18;
+      ex+=Math.cos(ang); ey+=Math.sin(ang);
+      var tt=Math.max(.5,th*(1-i/steps*0.35));
+      stamp(c,ex,ey,tt,BARK);
+      px(c,ex-tt,ey,BARK_HI);
+      px(c,ex+tt-1,ey,BARK_LO);
     }
-
-    function toggleTheme() {
-      const next = document.body.classList.contains('midnight') ? 'day' : 'midnight';
-      localStorage.setItem('ccbg_theme', next);
-      applyTheme(next);
+    if(depth<=0||len<4){ bloom(c,R,ex,ey,(6+R()*6)*scale); return; }
+    var n=2+(R()<.35?1:0);
+    for(var k=0;k<n;k++){
+      var a=ang+(k-(n-1)/2)*(0.5+R()*0.35)+(R()-.5)*.25;
+      branch(c,R,ex,ey,a,len*(.62+R()*.18),th*.66,depth-1,scale);
     }
+    if(depth<3) bloom(c,R,ex,ey,(4+R()*4)*scale);
+  }
+  function bloom(c,R,cx,cy,r){
+    r=Math.max(3,r);
+    for(var y=-r;y<=r;y++)for(var x=-r;x<=r;x++){
+      var d=Math.sqrt(x*x+y*y)/r + (R()-.5)*.35;
+      if(d>1) continue;
+      var shade = y<-r*.3 ? (R()<.5?0:4) : (y>r*.4 ? (R()<.6?3:2) : (R()<.5?1:2));
+      if(R()<.06) continue;
+      px(c,cx+x,cy+y,BLOSSOM[shade]);
+      if(R()<.12) canopy.push([cx+x,cy+y]);
+    }
+    // dark inner shadow pixels for depth
+    for(var i=0;i<r*1.5;i++){px(c,cx+(R()-.5)*r,cy+R()*r*.7,'#c94f88')}
+  }
 
-    applyTheme(localStorage.getItem('ccbg_theme') || 'day');
-    (function spawnSakuraPetals() {
-      const layer = document.createElement('div');
-      layer.className = 'sakura-layer';
-      document.body.appendChild(layer);
-      for (let i = 0; i < 22; i++) {
-        const p = document.createElement('div');
-        p.className = 'px-petal';
-        p.style.left = Math.random() * 100 + 'vw';
-        p.style.animationDuration = (7 + Math.random() * 8) + 's';
-        p.style.animationDelay = (-Math.random() * 12) + 's';
-        const scale = 0.75 + Math.random() * 0.65;
-        p.style.transform = 'scale(' + scale + ')';
-        layer.appendChild(p);
-      }
-    })();
+  function tree(c,seed,baseX,height,scale,lean){
+    var R=rng(seed);
+    var th=Math.max(2,3.2*scale);
+    // roots
+    for(var i=-4;i<=4;i++) stamp(c,baseX+i*scale*1.2,H-1,Math.max(1,(4-Math.abs(i))*scale*.5),BARK_LO);
+    branch(c,R,baseX,H,-Math.PI/2+lean,height*.42,th,4,scale);
+  }
 
-  </script>
-</body>
+  function build(){
+    var vw=window.innerWidth, vh=window.innerHeight;
+    P = vw<600?4:5;
+    W=Math.ceil(vw/P); H=Math.ceil(vh/P);
+    cv.width=W; cv.height=H; bg.width=W; bg.height=H;
+    cv.style.width=vw+'px'; cv.style.height=vh+'px';
+    canopy=[]; var R=rng(77);
+    var c=bctx; c.clearRect(0,0,W,H);
+    // stars
+    stars=[];
+    for(var i=0;i<W*H/260;i++){var sx=R()*W|0, sy=R()*H*.7|0; stars.push([sx,sy,R()]); px(c,sx,sy,R()<.3?'#ffe6f1':'#9c6b88')}
+    // moon
+    var mx=Math.round(W*(vw<600?.2:.14)), my=Math.round(H*.17), mr=vw<600?9:12;
+    for(var y=-mr-3;y<=mr+3;y++)for(var x=-mr-3;x<=mr+3;x++){var d=Math.sqrt(x*x+y*y); if(d<=mr+3&&d>mr) {if(R()<.45)px(c,mx+x,my+y,'#5a2d4c')} else if(d<=mr) px(c,mx+x,my+y, d>mr-1.5?'#f6cfe0':'#fde8f1')}
+    [[-4,-3,2],[3,2,3],[-2,5,1.5],[5,-5,1.2]].forEach(function(k){for(var y=-k[2];y<=k[2];y++)for(var x=-k[2];x<=k[2];x++) if(x*x+y*y<=k[2]*k[2]) px(c,mx+k[0]+x,my+k[1]+y,'#f3d2e2')});
+    // hills
+    for(var x=0;x<W;x++){
+      var h1=H*.83+Math.sin(x*.035)*4+Math.sin(x*.011+1)*7;
+      c.fillStyle='#2f1529'; c.fillRect(x,h1|0,1,H);
+      var h2=H*.9+Math.sin(x*.05+2)*3+Math.sin(x*.017)*4;
+      c.fillStyle='#3e1b36'; c.fillRect(x,h2|0,1,H);
+    }
+    // trees: big one right, smaller one left
+    var s = vw<600?0.8:1;
+    var mainH=Math.min(H*.66,W*.55);
+    tree(c,11,Math.round(W*(vw<600?.78:.86)),mainH,s,-0.22);
+    if(vw>=760) tree(c,23,Math.round(W*.06),mainH*.75,s*.8,0.28);
+    // petal carpet
+    for(var x=0;x<W;x++){ if(R()<.5) px(c,x,H-1-(R()*3|0),BLOSSOM[R()*5|0]); }
+    if(petals.length===0) seed();
+    draw();
+  }
+
+  function spawn(fromTop){
+    var p={};
+    if(!fromTop && canopy.length){var c=canopy[Math.random()*canopy.length|0]; p.x=c[0]; p.y=c[1];}
+    else {p.x=Math.random()*W*1.1; p.y=-3;}
+    p.vy=.12+Math.random()*.22; p.vx=-(.04+Math.random()*.14);
+    p.ph=Math.random()*6.28; p.amp=.15+Math.random()*.3; p.f=Math.random()*3|0; p.ft=0;
+    p.col=Math.random()<.5?0:1;
+    return p;
+  }
+  function seed(){
+    petals=[]; var n=Math.round(Math.min(110,W*H/420));
+    for(var i=0;i<n;i++){var p=spawn(Math.random()<.35); p.y=Math.random()*H; petals.push(p)}
+  }
+  var SPR=[[[0,0],[1,0],[0,1],[1,1],[2,1],[1,2],[2,2]],[[0,1],[1,1],[2,1]],[[1,0],[0,1],[1,1],[0,2]]];
+  var PC=[['#ffd3e6','#f78fbb'],['#ffb3d3','#e4689e']];
+  function drawPetal(p,alpha){
+    var s=SPR[p.f], cols=PC[p.col];
+    ctx.globalAlpha=alpha==null?1:alpha;
+    for(var i=0;i<s.length;i++){ctx.fillStyle=i===s.length-1?cols[1]:cols[0]; ctx.fillRect((p.x+s[i][0])|0,(p.y+s[i][1])|0,1,1)}
+    ctx.globalAlpha=1;
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.drawImage(bg,0,0);
+    // twinkle
+    for(var i=0;i<stars.length;i+=7){var s=stars[i]; if(Math.sin(t*.03+s[2]*40)>.85){ctx.fillStyle='#ffffff';ctx.fillRect(s[0],s[1],1,1)}}
+    if(!enabled) return;
+    for(var j=0;j<fallen.length;j++){var f=fallen[j]; drawPetal(f,Math.max(0,f.life/180))}
+    for(var k=0;k<petals.length;k++) drawPetal(petals[k]);
+  }
+  function step(){
+    t++;
+    var gust=Math.sin(t*.004)*.12;
+    for(var i=0;i<petals.length;i++){
+      var p=petals[i];
+      p.ph+=.04; p.x+=p.vx+gust+Math.sin(p.ph)*p.amp*.5; p.y+=p.vy+Math.cos(p.ph*1.3)*.04;
+      if(++p.ft>14+(i%9)){p.ft=0;p.f=(p.f+1)%3}
+      if(p.y>H-3-(i%3)){ if(fallen.length<60){p.life=180; fallen.push({x:p.x,y:p.y,f:0,col:p.col,life:180})} petals[i]=spawn(Math.random()<.25) }
+      else if(p.x<-6) petals[i]=spawn(true);
+    }
+    for(var j=fallen.length-1;j>=0;j--){ if(--fallen[j].life<=0) fallen.splice(j,1) }
+    draw();
+    raf=requestAnimationFrame(step);
+  }
+  function start(){ if(!raf && enabled) raf=requestAnimationFrame(step) }
+  function stop(){ if(raf){cancelAnimationFrame(raf); raf=null} draw() }
+
+  var rt; window.addEventListener('resize',function(){clearTimeout(rt); rt=setTimeout(function(){petals=[];fallen=[];build()},150)});
+  build();
+  if(enabled && !reduce) start(); else draw();
+
+  window.Sakura={
+    isOn:function(){return enabled},
+    set:function(on){enabled=on; try{localStorage.setItem('ccbg-petals',on?'on':'off')}catch(e){}
+      if(on){ if(reduce){draw()} else start() } else stop(); }
+  };
+})();
+
+</script>
+  <script>
+/* ---- app.js ---- */
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+
+/* ---------- pixel icons ---------- */
+var PAL={k:'#2a0f1f',p:'#ff9fca',d:'#e2649c',w:'#fdf0f5',c:'#f6cfe0',b:'#71395a',y:'#ffe17a',t:'#3e7c76',g:'#9fe0d6',s:'#c98a6a',h:'#5a2d1a'};
+var ICONS={
+heart:["..kk..kk..",".kppkkddk.","kppwppppdk","kpwpppppdk","kpppppppdk",".kpppppdk.","..kpppdk..","...kpdk...","....kk...."],
+blossom:["...kkk...","..kpppk..",".kkpwpkk.","kppkykppk","kpwyyypdk","kppkykpdk",".kkpdpkk.","..kpddk..","...kkk..."],
+map:["kkkkkkkkkk","kccckwwwck","kcdckwwwck","kccckwcwwk","kwwwkwccwk","kwpwkcccwk","kwwckwwpwk","kcwwkwwwwk","kkkkkkkkkk"],
+book:[".kkkkkkkk.","kdpppppppk","kdpwwwwppk","kdpppppppk","kdpwwwpppk","kdpppppppk","kdpppppppk","kdwwwwwwwk",".kkkkkkkk."],
+hourglass:["kkkkkkkk","kbbbbbbk",".kwwwwk.","..kppk..","...kk...","..kwwk..",".kwppwk.","kbbbbbbk","kkkkkkkk"],
+candle:["...y....","..yyy...","..ywy...","...k....","..kwwk..","..kwck..","..kwck..","..kwck..",".kkkkkk.","kbbbbbbk"],
+scroll:[".kkkkkkk.","kccccccck",".kwwwwwk.",".kwkkkwk.",".kwwwwwk.",".kwkkwwk.",".kwwwwwk.","kccccccck",".kkkkkkk."],
+girl:["..kkkkkk..",".khhhhhhk.","khhssssshk","khsksskshk","khsssssshk","khhsppshhk",".kkppppkk.","kpppwwpppk","kppppppppk"],
+joy:[".kkkkkkkk.","kbbbbbbbbk","kbwbbbbpbk","kwwwbbpbpk","kbwbbbbpbk","kbbbbbbbbk",".kkk..kkk."],
+key:["..kkk.....",".kyyyk....","kyk.kyk...","kyk.kyk...",".kyyyyk...","..kkyykk..","....kyyyk.","....kykyk.","....kk.kk."],
+star:["....k....","...kyk...","kkkkyykkk","kyyyyyyyk",".kyyyyyk.","..kyyyk..",".kyykyyk.","kyk...kyk"]
+};
+function icon(name){
+  var m=ICONS[name]; if(!m) return '';
+  var w=0; m.forEach(function(r){w=Math.max(w,r.length)}); var h=m.length, S=Math.max(w,h), ox=(S-w)/2, oy=(S-h)/2, r='';
+  m.forEach(function(row,y){for(var x=0;x<row.length;x++){var c=row[x]; if(PAL[c]) r+='<rect x="'+(x+ox)+'" y="'+(y+oy)+'" width="1.02" height="1.02" fill="'+PAL[c]+'"/>'}});
+  return '<svg viewBox="0 0 '+S+' '+S+'" aria-hidden="true">'+r+'</svg>';
+}
+function paintIcons(root){$$('.px-ico[data-ico]',root).forEach(function(el){if(!el.firstChild) el.innerHTML=icon(el.dataset.ico)})}
+
+/* ---------- data prep ---------- */
+var KB=window.KB||{studies:window.STUDIES||[],chapters:{},shelves:[]};
+var STUDIES=KB.studies, CHAPTERS=KB.chapters||{}, SHELVES=KB.shelves||[], BOOKS=window.BOOKS, ERAS=window.ERAS;
+var bookByName={}; BOOKS.forEach(function(b){bookByName[b.name]=b});
+var TYPE_LABEL={research:'Research',observation:'Observation',reference:'Reference',application:'Application',devotional:'Devotional',votd:'Verse study',study:'Study'};
+function tl(t){return TYPE_LABEL[t]||'Study'}
+var progress={}, cleared=0, chRead=0;
+function computeStudies(){
+  progress={}; chRead=0;
+  function P(b){return progress[b]||(progress[b]={chapters:{},count:0})}
+  Object.keys(CHAPTERS).forEach(function(b){if(!bookByName[b])return;CHAPTERS[b].forEach(function(c){P(b).chapters[c.ch]=c;chRead++})});
+  STUDIES.forEach(function(s){if(s.book&&bookByName[s.book])P(s.book).count++});
+  cleared=STUDIES.filter(function(s){return s.done}).length;
+}
+computeStudies();
+function chaptersDone(name){var p=progress[name];return p?Object.keys(p.chapters).length:0}
+function fmtDate(d){if(!d)return '';var x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+
+function CFG_SITE(){return (window.CCBG_CONFIG&&window.CCBG_CONFIG.siteUrl)||'https://carlycalledbygrace.com'}
+/* ---------- modal ---------- */
+var modal=$('#modal'), lastFocus=null;
+function openModal(kicker,html){lastFocus=document.activeElement;$('#modalKicker').textContent=kicker;$('#modalBody').innerHTML=html;paintIcons($('#modalBody'));modal.hidden=false;$('#modalClose').focus()}
+function closeModal(){modal.hidden=true;if(lastFocus)lastFocus.focus()}
+$('#modalClose').onclick=closeModal;
+modal.addEventListener('click',function(e){if(e.target===modal)closeModal()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)closeModal()});
+
+/* ---------- router ---------- */
+var ROUTES=['home','library','chronicle','prayers','quests','arcade'];
+function route(){
+  var parts=(location.hash.replace(/^#\/?/,'')||'home').split('/'), r=parts[0], arg=decodeURIComponent(parts[1]||'');
+  if(ROUTES.indexOf(r)<0) r='home';
+  ROUTES.forEach(function(x){$('#r-'+x).hidden=x!==r});
+  $$('#tabs a').forEach(function(a){a.classList.toggle('on',a.dataset.route===r)});
+  if(!modal.hidden) modal.hidden=true;
+  if(r==='quests') setQuestBook(arg||null);
+  if(r==='library'&&arg&&bookByName[arg]) showBook(arg);
+  if(r==='chronicle'&&arg){var d=document.getElementById('era-'+arg); if(d){d.open=true; setTimeout(function(){d.scrollIntoView({block:'center'})},30)}}
+  else window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- petals toggle ---------- */
+var pt=$('#petalToggle');
+function syncPetal(){var on=window.Sakura&&window.Sakura.isOn();pt.setAttribute('aria-pressed',on?'true':'false');$('#petalLabel').textContent='PETALS: '+(on?'ON':'OFF')}
+pt.onclick=function(){if(window.Sakura){window.Sakura.set(!window.Sakura.isOn());syncPetal()}};
+
+/* ---------- home ---------- */
+function home(){
+  var xp=cleared*100+chRead*25, lvl=1+Math.floor(xp/1000), into=(xp%1000)/10;
+  $('#pLevel').textContent=lvl; $('#pXpText').textContent=xp.toLocaleString()+' XP';
+  $('#pXpBar').style.width=(into||4)+'%';
+  $('#sCleared').textContent=cleared;
+  $('#sBooks').textContent=Object.keys(progress).length;
+  $('#sDeep').textContent=chRead;
+  $('#sBoss').textContent=Object.keys(progress).filter(function(b){return bookByName[b]&&chaptersDone(b)>=bookByName[b].ch}).length;
+  var recent=STUDIES.filter(function(s){return s.done&&s.d}).sort(function(a,b){return a.d<b.d?1:-1}).slice(0,5);
+  $('#recentList').innerHTML=recent.map(questRow).join('');
+  var V=window.VERSES, i=Math.floor(Date.now()/864e5)%V.length;
+  function show(){$('#verseText').textContent='\u201C'+V[i][0]+'\u201D';$('#verseRef').textContent=V[i][1]+' (ESV)'}
+  show(); $('#verseNext').onclick=function(){i=(i+1)%V.length;show()};
+}
+
+/* ---------- quests ---------- */
+function questRow(s){
+  var idx=STUDIES.indexOf(s);
+  return '<li><button data-q="'+idx+'"><span class="tag t-'+s.type+'">'+tl(s.type)+'</span><span class="q-title">'+esc(s.t)+(s.done?'':'<span class="draft">(draft)</span>')+'</span><span class="q-date">'+fmtDate(s.d)+'</span></button></li>';
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-q]'); if(b){showQuest(STUDIES[+b.dataset.q]);return}
+  var bk=e.target.closest('[data-book]'); if(bk){showBook(bk.dataset.book);return}
+});
+function showQuest(s){
+  var path=[s.folder,s.binder,s.nb].filter(Boolean);
+  var ch=s.book&&s.ch&&progress[s.book]&&progress[s.book].chapters[s.ch];
+  openModal('QUEST_SCROLL',
+    '<div class="item-top"><span class="px-ico big" data-ico="scroll"></span><div><div class="item-sub">'+esc(path.length?path.join(' \u203A '):tl(s.type))+'</div><h2 class="item-name" id="modalTitle">'+esc(s.t)+'</h2></div></div>'+
+    (s.sum?'<p class="flavor">'+esc(s.sum)+'</p>':'')+
+    '<dl class="kv"><dt>Quest type</dt><dd><span class="tag t-'+esc(s.type)+'">'+tl(s.type)+'</span></dd>'+
+    (s.scripture?'<dt>Scripture</dt><dd>'+esc(s.scripture)+'</dd>':(s.book?'<dt>Scripture</dt><dd>'+esc(s.book+(s.ch?' '+s.ch:''))+'</dd>':''))+
+    (s.sec?'<dt>Section</dt><dd>'+esc(s.sec)+'</dd>':'')+
+    '<dt>Date</dt><dd>'+(fmtDate(s.d)||'Undated')+'</dd>'+
+    '<dt>Status</dt><dd>'+(s.done?'Cleared &#10003;':'Still in progress')+'</dd></dl>'+
+    (s.topics&&s.topics.length?'<div class="chips">'+s.topics.map(function(t){return '<span class="chip static">'+esc(t)+'</span>'}).join('')+'</div>':'')+
+    '<div class="modal-actions">'+(s.book&&bookByName[s.book]?'<button class="btn" data-book="'+esc(s.book)+'"><span class="px-ico" data-ico="book"></span>'+esc(s.book)+' item card</button>':'')+
+    (ch&&ch.url?'<a class="btn" href="'+esc(ch.url)+'" target="_blank" rel="noopener">'+esc(s.book+' '+s.ch)+' chapter page &#8599;</a>':'')+
+    '<a class="btn primary" href="'+esc(s.url||CFG_SITE())+'" target="_blank" rel="noopener">'+(s.url?'Read the full study':'Read on my site')+' &#8599;</a></div>');
+}
+var qState={type:'all',q:'',book:null,shelf:''};
+function renderBosses(){
+  var names=Object.keys(progress).filter(function(b){return chaptersDone(b)>0}).sort(function(a,b){return bookByName[a].order-bookByName[b].order});
+  $('#bosses').innerHTML=names.map(function(n){
+    var done=chaptersDone(n), tot=bookByName[n].ch, pct=Math.round(done/tot*100);
+    return '<button class="boss'+(qState.book===n?' on':'')+'" data-boss="'+esc(n)+'"><div class="boss-top"><b>'+esc(n)+'</b><span>'+done+' / '+tot+' ch</span></div><div class="hp"><i style="width:'+pct+'%"></i></div>'+(done>=tot?'<span class="cleared">BOSS DEFEATED</span>':'')+'</button>';
+  }).join('');
+}
+$('#bosses').addEventListener('click',function(e){var b=e.target.closest('[data-boss]');if(!b)return;var n=b.dataset.boss;location.hash='#/quests'+(qState.book===n?'':'/'+encodeURIComponent(n))});
+function setQuestBook(b){qState.book=b&&progress[b]?b:null;renderBosses();renderQuests()}
+function renderQuests(){
+  var q=qState.q.toLowerCase();
+  var list=STUDIES.filter(function(s){return (qState.type==='all'||s.type===qState.type)&&(!qState.book||s.book===qState.book)&&(!qState.shelf||s.binder===qState.shelf||s.nb===qState.shelf)&&(!q||(s.t+' '+(s.sum||'')+' '+(s.topics||[]).join(' ')+' '+(s.scripture||'')).toLowerCase().indexOf(q)>=0)});
+  $('#qMeta').innerHTML=list.length+' quest'+(list.length===1?'':'s')+(qState.book?' in '+esc(qState.book)+' &middot; <a href="#/quests">show all books</a>':'');
+  $('#questList').innerHTML=list.length?list.map(questRow).join(''):'<li class="empty">No quests match that search.</li>';
+}
+$('#qSearch').addEventListener('input',function(e){qState.q=e.target.value;renderQuests()});
+function buildQuestFilters(){
+  var types=[];STUDIES.forEach(function(s){if(types.indexOf(s.type)<0)types.push(s.type)});
+  var order=['research','observation','reference','application','devotional','votd','study'];types.sort(function(a,b){return order.indexOf(a)-order.indexOf(b)});
+  if(qState.type!=='all'&&types.indexOf(qState.type)<0)qState.type='all';
+  $('#qType').innerHTML='<button data-type="all"'+(qState.type==='all'?' class="on"':'')+'>All</button>'+types.map(function(t){return '<button data-type="'+esc(t)+'"'+(qState.type===t?' class="on"':'')+'>'+tl(t)+'</button>'}).join('');
+  $('#qShelf').innerHTML='<option value="">Every binder</option>'+SHELVES.map(function(f){return '<optgroup label="'+esc(f.folder)+'">'+f.binders.map(function(b){
+    return '<option value="'+esc(b.name)+'">'+esc(b.name)+'</option>'+(b.notebooks.length>1?b.notebooks.map(function(n){return '<option value="'+esc(n)+'">&nbsp;&nbsp;└ '+esc(n)+'</option>'}).join(''):'')}).join('')+'</optgroup>'}).join('');
+  $('#qShelf').value=qState.shelf;
+}
+buildQuestFilters();
+$('#qShelf').addEventListener('change',function(e){qState.shelf=e.target.value;renderQuests()});
+segInit('#qType','type',function(v){qState.type=v;renderQuests()});
+
+function segInit(sel,key,fn){$(sel).addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;$$(sel+' button').forEach(function(x){x.classList.toggle('on',x===b)});fn(b.dataset[key])})}
+
+/* ---------- library ---------- */
+var lib={test:'all',q:''};
+var SECTIONS=['Pentateuch','History','Poetry & Wisdom','Major Prophets','Minor Prophets','Gospels','Acts','Pauline Epistles','General Epistles','Revelation'];
+function renderLibrary(){
+  var q=lib.q.toLowerCase(), html='';
+  SECTIONS.forEach(function(sec){
+    var bs=BOOKS.filter(function(b){return b.sec===sec&&(lib.test==='all'||b.test===lib.test)&&(!q||(b.name+' '+b.author+' '+b.theme).toLowerCase().indexOf(q)>=0)});
+    if(!bs.length) return;
+    html+='<div class="panel"><div class="sec-title panel-head"><span style="font-family:var(--fd);font-size:10px;color:var(--ink)">'+sec.toUpperCase()+'</span><span>'+bs.length+' book'+(bs.length>1?'s':'')+'</span></div><div class="slots">'+
+      bs.map(function(b){var d=chaptersDone(b.name),st=!!progress[b.name];
+        return '<button class="slot'+(st?' studied':'')+'" data-book="'+esc(b.name)+'"><b>'+esc(b.name)+'</b><small>'+b.ch+' ch &middot; #'+b.order+'</small>'+(d?'<span class="mini" title="'+d+' of '+b.ch+' chapters studied"><i style="width:'+Math.round(d/b.ch*100)+'%"></i></span>':'')+'</button>'}).join('')+'</div></div>';
+  });
+  $('#libSections').innerHTML=html||'<div class="panel empty">No books match that search.</div>';
+}
+function showBook(name){
+  var b=bookByName[name]; if(!b) return;
+  var era=ERAS.filter(function(e){return e.id===b.era})[0], d=chaptersDone(name), p=progress[name];
+  openModal('ITEM #'+b.order+' OF 66',
+    '<div class="item-top"><span class="px-ico big" data-ico="book"></span><div><div class="item-sub">'+(b.test==='OT'?'Old':'New')+' Testament &middot; '+esc(b.sec)+'</div><h2 class="item-name" id="modalTitle">'+esc(b.name)+'</h2></div></div>'+
+    '<p class="flavor">'+esc(b.theme)+'</p>'+
+    '<dl class="kv"><dt>Chapters</dt><dd>'+b.ch+'</dd><dt>Author</dt><dd>'+esc(b.author)+'</dd>'+
+    '<dt>Era</dt><dd>'+(era?'<a href="#/chronicle/'+era.id+'">LV '+era.lv+': '+esc(era.title)+'</a>':'')+'</dd>'+
+    '<dt>My progress</dt><dd>'+(p?[d?d+' of '+b.ch+' chapters read':'',p.count?p.count+' stud'+(p.count===1?'y':'ies'):''].filter(Boolean).join(' &middot; '):'Not started yet')+'</dd></dl>'+
+    (d?'<div class="ch-grid" aria-label="Chapters read">'+Array.from({length:b.ch},function(_,k){var c=p.chapters[k+1];return c?(c.url?'<a class="ch on" href="'+esc(c.url)+'" target="_blank" rel="noopener" title="'+esc(name+' '+(k+1))+(c.d?' · read '+fmtDate(c.d):'')+'">'+(k+1)+'</a>':'<span class="ch on" title="Read'+(c.d?' '+fmtDate(c.d):'')+'">'+(k+1)+'</span>'):'<span class="ch">'+(k+1)+'</span>'}).join('')+'</div>':'')+
+    (p&&p.count?'<div class="modal-actions"><a class="btn primary" href="#/quests/'+encodeURIComponent(name)+'"><span class="px-ico" data-ico="scroll"></span>View my quests</a></div>':''));
+}
+$('#libSearch').addEventListener('input',function(e){lib.q=e.target.value;renderLibrary()});
+segInit('#r-library .seg','test',function(v){lib.test=v;renderLibrary()});
+
+/* ---------- chronicle ---------- */
+function renderChronicle(){
+  $('#levels').innerHTML=ERAS.map(function(e){
+    var bs=BOOKS.filter(function(b){return b.era===e.id});
+    return '<li class="level"><div class="lv-badge">LV<br>'+e.lv+'</div><details id="era-'+e.id+'"><summary><span class="lv-name">'+esc(e.name)+'</span><span class="lv-title">'+esc(e.title)+'</span><span class="lv-when">'+esc(e.when)+'</span></summary>'+
+      '<div class="lv-body"><ul>'+e.events.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul><div class="lv-refs">Scripture: '+esc(e.refs)+'</div>'+
+      (bs.length?'<div class="chips">'+bs.map(function(b){return '<button class="chip" data-book="'+esc(b.name)+'">'+esc(b.name)+'</button>'}).join('')+'</div>':'')+'</div></details></li>';
+  }).join('');
+}
+
+/* ---------- prayer board ---------- */
+var prayers=[], pCat='all', prayed={}; try{prayed=JSON.parse(store('ccbg-prayed')||'{}')||{}}catch(e){}
+var sdkReady=false;
+function ago(iso){var s=(Date.now()-new Date(iso))/1000;if(isNaN(s))return '';if(s<60)return 'just now';var m=s/60;if(m<60)return Math.floor(m)+'m ago';var h=m/60;if(h<24)return Math.floor(h)+'h ago';var d=h/24;if(d<30)return Math.floor(d)+'d ago';return new Date(iso).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
+function renderPrayers(){
+  var list=prayers.filter(function(p){return pCat==='all'||p.category===pCat}).sort(function(a,b){return (b.created_at||'')>(a.created_at||'')?1:-1});
+  var total=prayers.length, praying=prayers.reduce(function(n,p){return n+(+p.praying_count||0)},0);
+  $('#boardMeta').textContent=sdkReady?(total+' request'+(total===1?'':'s')+' \u00B7 '+praying+' prayer'+(praying===1?'':'s')+' lifted'+(total>=950?' \u00B7 the board is almost full':'')):$('#boardMeta').textContent;
+  $('#prayerWall').innerHTML=list.length?list.map(function(p){
+    var id=p.__backendId, done=!!prayed[id], n=+p.praying_count||0;
+    return '<article class="prayer'+(p.answered?' answered':'')+'"><div class="pr-top"><span class="pr-cat">'+esc(p.category||'Prayer')+'</span><span class="pr-when">'+ago(p.created_at)+'</span></div>'+
+      '<p class="pr-text">'+esc(p.request)+'</p><div class="pr-foot"><span class="pr-name">&mdash; '+esc(p.name||'Anonymous')+'</span>'+
+      (p.answered?'<span class="answered-mark">ANSWERED &#10003;</span>':'<button class="pray-btn'+(done?' done':'')+'" data-pray="'+esc(id)+'"'+(done?' disabled':'')+'>'+(done?'Prayed':'I prayed')+' &middot; '+n+'</button>')+'</div>'+
+      (Owner.on?'<div class="owner-bar"><button class="obtn" data-own="answer" data-id="'+esc(id)+'">'+(p.answered?'Undo answered':'Mark answered')+'</button><button class="obtn" data-own="edit" data-id="'+esc(id)+'">Edit</button><button class="obtn danger" data-own="delete" data-id="'+esc(id)+'">Delete</button></div>':'')+'</article>';
+  }).join(''):'<p class="empty">'+(sdkReady?(pCat==='all'?'No requests yet. Be the first to light a candle.':'No '+esc(pCat.toLowerCase())+' requests yet.'):'')+'</p>';
+}
+segInit('#prayerFilter','cat',function(v){pCat=v;renderPrayers()});
+$('#pfText').addEventListener('input',function(e){$('#pfCount').textContent=e.target.value.length+' / 500'});
+$('#prayerForm').addEventListener('submit',async function(e){
+  e.preventDefault(); var msg=$('#pfMsg'), btn=$('#pfSubmit'), text=$('#pfText').value.trim();
+  msg.className='msg';
+  if(!sdkReady){msg.textContent='The board is offline right now. Please try again in a moment.';msg.className='msg err';return}
+  if(text.length<3){msg.textContent='Please write a short request first.';msg.className='msg err';return}
+  if(prayers.length>=999){msg.textContent='The board is full right now. Please check back soon.';msg.className='msg err';return}
+  btn.disabled=true; msg.textContent='Posting...';
+  var r=await Board.create({name:$('#pfName').value.trim().slice(0,40)||'Anonymous',request:text.slice(0,500),category:$('#pfCat').value,praying_count:0,answered:false,created_at:new Date().toISOString()});
+  btn.disabled=false;
+  if(r.isOk){$('#pfText').value='';$('#pfCount').textContent='0 / 500';msg.textContent='Your request is on the board. You are not alone.'}
+  else{msg.textContent='Something went wrong posting your request. Please try again.';msg.className='msg err'}
+});
+$('#prayerWall').addEventListener('click',async function(e){
+  var b=e.target.closest('[data-pray]'); if(!b||b.disabled) return;
+  var p=prayers.filter(function(x){return x.__backendId===b.dataset.pray})[0]; if(!p) return;
+  b.disabled=true; b.textContent='Praying...';
+  var copy=Object.assign({},p,{praying_count:(+p.praying_count||0)+1});
+  var r=await Board.pray(p);
+  if(r.isOk){prayed[p.__backendId]=1;store('ccbg-prayed',JSON.stringify(prayed));p.praying_count=copy.praying_count;renderPrayers()}
+  else{b.disabled=false;b.textContent='Try again'}
+});
+/* Storage: the Canva Sheet when running on Canva, your Firebase Realtime Database when running on your own site. */
+var Board={
+  mode:null,
+  init:async function(onData){
+    if(window.dataSdk){
+      var r=await window.dataSdk.init({onDataChanged:function(d){onData(d||[])}});
+      if(r&&r.isOk){this.mode='canva';return true}
+    }
+    var cfg=window.CCBG_CONFIG||{};
+    if(cfg.firebase&&cfg.firebase.databaseURL){
+      try{
+        var app=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+        var db=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+        var fb=app.initializeApp(cfg.firebase,'ccbg-kb');
+        this.app=fb; this.db=db; this.dbi=db.getDatabase(fb); this.root=db.ref(this.dbi,cfg.prayersPath||'prayers');
+        db.onValue(this.root,function(snap){var v=snap.val()||{};onData(Object.keys(v).map(function(k){return Object.assign({},v[k],{__backendId:k})}))});
+        this.mode='firebase'; return true;
+      }catch(e){console.error('Firebase failed to start',e)}
+    }
+    return false;
+  },
+  create:async function(rec){
+    if(this.mode==='canva') return window.dataSdk.create(rec);
+    try{await this.db.push(this.root,rec);return {isOk:true}}catch(e){return {isOk:false,error:e}}
+  },
+  update:async function(p,fields){
+    if(this.mode==='canva') return window.dataSdk.update(Object.assign({},p,fields));
+    try{await this.db.update(this.db.child(this.root,p.__backendId),fields);return {isOk:true}}catch(e){return {isOk:false,error:e}}
+  },
+  remove:async function(p){
+    if(this.mode==='canva') return window.dataSdk.delete(p);
+    try{await this.db.remove(this.db.child(this.root,p.__backendId));return {isOk:true}}catch(e){return {isOk:false,error:e}}
+  },
+  // owner-only collections (Firebase only): trivia and verses
+  watch:function(path,fn){var db=this.db;db.onValue(db.ref(this.dbi,path),function(s){var v=s.val()||{};fn(Object.keys(v).map(function(k){return Object.assign({},v[k],{_id:k})}))},function(e){console.error(e);fn(null)})},
+  save:async function(path,id,rec){var db=this.db;try{if(id)await db.set(db.ref(this.dbi,path+'/'+id),rec);else await db.push(db.ref(this.dbi,path),rec);return {isOk:true}}catch(e){return {isOk:false,error:e}}},
+  drop:async function(path,id){var db=this.db;try{await db.remove(db.ref(this.dbi,path+'/'+id));return {isOk:true}}catch(e){return {isOk:false,error:e}}},
+  pray:async function(p){
+    if(this.mode==='canva') return window.dataSdk.update(Object.assign({},p,{praying_count:(+p.praying_count||0)+1}));
+    try{await this.db.runTransaction(this.db.child(this.root,p.__backendId+'/praying_count'),function(n){return (n||0)+1});return {isOk:true}}catch(e){return {isOk:false,error:e}}
+  }
+};
+async function initBoard(){
+  var ok=await Board.init(function(d){prayers=d;renderPrayers()});
+  if(ok){sdkReady=true;renderPrayers();Owner.afterBoard();Content.start()}
+  else{$('#boardMeta').textContent=(window.CCBG_CONFIG&&window.CCBG_CONFIG.firebase)?'The prayer board could not load. Please refresh.':'The prayer board is not connected yet.';renderPrayers()}
+}
+
+/* ---------- arcade: game picker ---------- */
+segInit('#gamePick','game',function(v){$('#g-verse').hidden=v!=='verse';$('#g-trivia').hidden=v!=='trivia'});
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ---------- verse blocks ---------- */
+var MV=window.MEMORY_VERSES.slice(), vOrder=shuffle(MV.map(function(_,i){return i})), vi=0, vChunks=[], vPlaced=[], vPool=[], vHearts=3, vScore=0, vBest=+store('ccbg-vbest')||0, vLock=false;
+function chunk(text){var w=text.split(' '),out=[],size=w.length>16?4:3;for(var i=0;i<w.length;i+=size)out.push(w.slice(i,i+size).join(' '));return out}
+function setVerses(list){if(!list||!list.length)return;MV=list;vOrder=shuffle(MV.map(function(_,i){return i}));vi=0;vScore=0;vLoad()}
+function vLoad(){
+  var v=MV[vOrder[vi%vOrder.length]]; vChunks=chunk(v[0]); vPlaced=[]; vHearts=3; vLock=false;
+  var ids=vChunks.map(function(_,i){return i}); do{vPool=shuffle(ids)}while(vPool.length>1&&vPool.join()===ids.join());
+  $('#vRef').textContent=v[1]; $('#vStage').textContent='STAGE '+(vi+1); $('#vMsg').textContent=''; $('#vMsg').className='msg';
+  $('#vAnswer').classList.remove('win'); $('#vNext').innerHTML='Skip verse &#9654;'; vDraw();
+}
+function vDraw(){
+  $('#vHearts').textContent='\u2665'.repeat(vHearts)+'\u2661'.repeat(3-vHearts);
+  $('#vScore').textContent=vScore; $('#vBest').textContent=vBest;
+  $('#vAnswer').innerHTML=vPlaced.length?vPlaced.map(function(id,i){return '<button class="vblock placed" data-ans="'+i+'">'+esc(vChunks[id])+'</button>'}).join(''):'<span class="empty">Your verse appears here...</span>';
+  $('#vPool').innerHTML=vPool.map(function(id,i){return '<button class="vblock" data-pool="'+i+'">'+esc(vChunks[id])+'</button>'}).join('');
+}
+$('#vPool').addEventListener('click',function(e){
+  var b=e.target.closest('[data-pool]'); if(!b||vLock) return;
+  var id=vPool[+b.dataset.pool], need=vPlaced.length;
+  if(vChunks[id]===vChunks[need]){vPool.splice(+b.dataset.pool,1);vPlaced.push(need);vDraw();vCheck()}
+  else{
+    vHearts--; b.classList.add('bad');
+    if(vHearts<=0){vLock=true;vPlaced=vChunks.map(function(_,i){return i});vPool=[];vDraw();$('#vMsg').textContent='Out of hearts. Here is the full verse. Read it aloud, then try the next one.';$('#vMsg').className='msg err';$('#vNext').innerHTML='Next verse &#9654;'}
+    else{$('#vMsg').textContent='Not quite. That block comes later.';$('#vMsg').className='msg err';setTimeout(function(){vDraw()},350)}
+  }
+});
+$('#vAnswer').addEventListener('click',function(e){
+  var b=e.target.closest('[data-ans]'); if(!b||vLock) return;
+  var i=+b.dataset.ans; var removed=vPlaced.splice(i); vPool=vPool.concat(removed); vDraw();
+});
+function vCheck(){
+  if(vPlaced.length===vChunks.length){
+    vLock=true; vScore++; if(vScore>vBest){vBest=vScore;store('ccbg-vbest',vBest)}
+    $('#vAnswer').classList.add('win'); $('#vMsg').textContent='Verse complete! +100 XP'; $('#vMsg').className='msg';
+    $('#vNext').innerHTML='Next verse &#9654;'; vDraw(); $('#vAnswer').classList.add('win');
+  }
+}
+$('#vHint').onclick=function(){if(vLock)return;var need=vChunks[vPlaced.length];var i=vPool.findIndex(function(id){return vChunks[id]===need});var b=$$('#vPool .vblock')[i];if(b){b.classList.add('hint');$('#vMsg').textContent='The glowing block comes next.';$('#vMsg').className='msg'}};
+$('#vReset').onclick=function(){vPool=vPool.concat(vPlaced.splice(0));vPool=shuffle(vPool);vLock=false;vHearts=Math.max(vHearts,1);$('#vMsg').textContent='';$('#vAnswer').classList.remove('win');vDraw()};
+$('#vNext').onclick=function(){vi++;vLoad()};
+
+/* ---------- trivia ---------- */
+var TR=window.TRIVIA, tRound=[], ti=0, tScore=0, tStreak=0, tStage='all', bests={};
+try{bests=JSON.parse(store('ccbg-tbests')||'{}')||{}}catch(e){}
+var STAGES=[];
+function setTrivia(list){
+  if(!list||!list.length) return; TR=list; STAGES=[];
+  TR.forEach(function(q){if(q[5]&&STAGES.indexOf(q[5])<0)STAGES.push(q[5])});
+  if(tStage!=='all'&&STAGES.indexOf(tStage)<0) tStage='all';
+  $('#tBank').textContent=TR.length;
+  $('#tStages').innerHTML='<button data-stage="all"'+(tStage==='all'?' class="on"':'')+'>All stages</button>'+STAGES.map(function(s,i){return '<button data-stage="'+esc(s)+'"'+(tStage===s?' class="on"':'')+'>'+(i+1)+'. '+esc(s)+'</button>'}).join('');
+  if(typeof syncBest==='function') syncBest();
+}
+setTrivia(TR);
+function stageQs(){return tStage==='all'?TR:TR.filter(function(q){return q[5]===tStage})}
+function roundLen(){return tStage==='all'?Math.min(10,TR.length):stageQs().length}
+function syncBest(){var b=bests[tStage]||0;$('#tBestLine').innerHTML='Best on this stage: <b id="tBest">'+b+'</b> / '+roundLen()}
+segInit('#tStages','stage',function(v){tStage=v;syncBest()});
+syncBest();
+function tStart(){tRound=shuffle(stageQs()).slice(0,roundLen());ti=0;tScore=0;tStreak=0;$('#tStart').hidden=true;$('#tEnd').hidden=true;$('#tPlay').hidden=false;tShow()}
+function tShow(){
+  var q=tRound[ti]; $('#tProg').textContent=(tStage==='all'?'':'STAGE '+(STAGES.indexOf(tStage)+1)+' \u00B7 ')+'Q '+(ti+1)+' / '+tRound.length;
+  $('#tScore').textContent=tScore; $('#tStreak').textContent=tStreak;
+  $('#tClue').innerHTML=q[4]?'<b>BIBLE CLUE</b> '+esc(q[4])+(tStage==='all'&&q[5]?' <span>\u00B7 '+esc(q[5])+'</span>':''):'';
+  $('#tQ').textContent=q[0]; $('#tFact').hidden=true; $('#tNext').hidden=true;
+  var order=shuffle(q[1].map(function(_,i){return i}));
+  $('#tOpts').innerHTML=order.map(function(oi,k){return '<button class="t-opt" data-oi="'+oi+'"><span class="k">'+'ABCD'[k]+'</span><span>'+esc(q[1][oi])+'</span></button>'}).join('');
+}
+$('#tOpts').addEventListener('click',function(e){
+  var b=e.target.closest('.t-opt'); if(!b||b.disabled) return;
+  var q=tRound[ti], pick=+b.dataset.oi, ok=pick===q[2];
+  $$('#tOpts .t-opt').forEach(function(x){x.disabled=true;if(+x.dataset.oi===q[2])x.classList.add('right')});
+  if(ok){tScore++;tStreak++}else{b.classList.add('wrong');tStreak=0}
+  $('#tScore').textContent=tScore; $('#tStreak').textContent=tStreak;
+  $('#tFactText').textContent=(ok?'Correct! ':'The answer is '+q[1][q[2]]+'. ')+q[3]; $('#tFact').hidden=false;
+  $('#tNext').hidden=false; $('#tNext').innerHTML=ti===tRound.length-1?'See results &#9654;':'Next &#9654;'; $('#tNext').focus();
+});
+$('#tNext').onclick=function(){ti++; if(ti<tRound.length){tShow();return}
+  var n=tRound.length; if(tScore>(bests[tStage]||0)){bests[tStage]=tScore;store('ccbg-tbests',JSON.stringify(bests))}
+  $('#tPlay').hidden=true;$('#tEnd').hidden=false;$('#tProg').textContent='ROUND COMPLETE';
+  $('#tEndTitle').textContent=tScore+' / '+n+(tScore===n?': flawless victory!':tScore>=Math.ceil(n*.7)?': well done, scholar!':': keep studying, adventurer!');
+  $('#tEndText').textContent='Best on '+(tStage==='all'?'All stages':tStage)+': '+(bests[tStage]||0)+' / '+n+'. Pick another stage or play again.';
+};
+$('#tGo').onclick=tStart;
+$('#tAgain').onclick=function(){$('#tEnd').hidden=true;$('#tStart').hidden=false;$('#tProg').textContent='CHOOSE A STAGE';syncBest()};
+
+/* ---------- owner mode (PIN) ---------- */
+var CFG=window.CCBG_CONFIG||{};
+async function sha256(s){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+var Owner={
+  on:false, auth:null,
+  set:function(on){this.on=on;document.body.classList.toggle('owner',on);$('#ownerLabel').textContent=on?'OWNER: ON':'OWNER PIN';$('#ownerBtn').setAttribute('aria-pressed',on?'true':'false');renderPrayers();Builder.render()},
+  method:function(){
+    if(typeof CFG.verifyPin==='function') return 'custom';
+    if(Board.mode==='firebase'&&CFG.ownerEmail) return 'firebase';
+    if(Board.mode!=='firebase'&&CFG.canvaPinHash) return 'hash';
+    return null;
+  },
+  afterBoard:async function(){
+    if(Board.mode==='firebase'&&CFG.ownerEmail){
+      try{var A=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');this.A=A;this.auth=A.getAuth(Board.app);
+        var me=this;A.onAuthStateChanged(this.auth,function(u){var ok=!!u&&u.email&&u.email.toLowerCase()===String(CFG.ownerEmail).toLowerCase();if(ok!==me.on)me.set(ok)});
+      }catch(e){console.error('Firebase Auth failed to start',e)}
+    } else if(sessionStorage&&(function(){try{return sessionStorage.getItem('ccbg-owner')==='1'}catch(e){return false}})()&&this.method()==='hash'){this.set(true)}
+  },
+  unlock:async function(pin){
+    var m=this.method();
+    if(m==='custom'){var ok=false;try{ok=await CFG.verifyPin(pin,{app:Board.app,db:Board.dbi})}catch(e){console.error(e)}return ok?{ok:true}:{ok:false,msg:'That PIN did not unlock it.'}}
+    if(m==='firebase'){
+      if(!this.auth) return {ok:false,msg:'Sign-in is still starting. Try again in a second.'};
+      try{await this.A.signInWithEmailAndPassword(this.auth,CFG.ownerEmail,pin);return {ok:true}}
+      catch(e){var c=e&&e.code||'';return {ok:false,msg:c.indexOf('too-many')>=0?'Too many tries. Wait a few minutes.':'That PIN did not unlock it.'}}
+    }
+    if(m==='hash'){var h=await sha256('ccbg:'+pin);if(h===CFG.canvaPinHash){try{sessionStorage.setItem('ccbg-owner','1')}catch(e){}return {ok:true}}return {ok:false,msg:'That PIN did not unlock it.'}}
+    return {ok:false,setup:true};
+  },
+  lock:async function(){if(this.auth&&this.A){try{await this.A.signOut(this.auth)}catch(e){}}try{sessionStorage.removeItem('ccbg-owner')}catch(e){}this.set(false)}
+};
+$('#ownerBtn').onclick=function(){
+  if(Owner.on){Owner.lock();return}
+  var m=Owner.method();
+  openModal('OWNER_LOGIN.EXE',
+    '<div class="item-top"><span class="px-ico big" data-ico="key"></span><div><div class="item-sub">Owner only</div><h2 class="item-name" id="modalTitle">Enter your PIN</h2></div></div>'+
+    (m?'<form id="pinForm" class="pin-form"><label class="sr" for="pinIn">PIN</label><input id="pinIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="&#9679; &#9679; &#9679; &#9679;" required><button class="btn primary" type="submit">Unlock</button></form><p class="msg" id="pinMsg" role="status"></p>'
+      :'<p class="flavor">Owner mode isn\'t set up on this copy yet.</p><p class="game-help">'+(Board.mode==='firebase'?'Add <b>ownerEmail</b> to the settings at the top of the file (the Firebase sign-in whose password is your PIN).':'To set a PIN for the Canva version, type the PIN you want below and send me the code it makes. Never send the PIN itself.')+'</p>'+
+       (Board.mode==='firebase'?'':'<form id="pinSetup" class="pin-form"><input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" placeholder="New PIN" minlength="4" required><button class="btn" type="submit">Make code</button></form><pre class="code-out" id="pinCode" hidden></pre>')));
+  var f=$('#pinForm');
+  if(f){setTimeout(function(){$('#pinIn').focus()},20);f.onsubmit=async function(e){e.preventDefault();var b=f.querySelector('button');b.disabled=true;$('#pinMsg').className='msg';$('#pinMsg').textContent='Checking...';
+    var r=await Owner.unlock($('#pinIn').value);b.disabled=false;
+    if(r.ok){if(Owner.method()!=='firebase')Owner.set(true);closeModal()}else{$('#pinMsg').className='msg err';$('#pinMsg').textContent=r.msg||'That PIN did not unlock it.';$('#pinIn').select()}}}
+  var s=$('#pinSetup');
+  if(s){s.onsubmit=async function(e){e.preventDefault();var h=await sha256('ccbg:'+$('#pinNew').value);var o=$('#pinCode');o.hidden=false;o.textContent='canvaPinHash: "'+h+'"'}}
+};
+
+/* owner tools on prayer cards */
+var delArm={};
+$('#prayerWall').addEventListener('click',async function(e){
+  var b=e.target.closest('[data-own]'); if(!b||!Owner.on) return;
+  var p=prayers.filter(function(x){return x.__backendId===b.dataset.id})[0]; if(!p) return;
+  var act=b.dataset.own;
+  if(act==='delete'&&!delArm[p.__backendId]){delArm[p.__backendId]=1;b.textContent='Tap again to delete';setTimeout(function(){delete delArm[p.__backendId];if(b.isConnected)b.textContent='Delete'},4000);return}
+  if(act==='edit'){
+    var card=b.closest('.prayer'), txt=card.querySelector('.pr-text');
+    txt.outerHTML='<textarea class="pr-edit" maxlength="500" rows="4">'+esc(p.request)+'</textarea>';
+    b.parentNode.innerHTML='<button class="obtn" data-own="save" data-id="'+esc(p.__backendId)+'">Save</button><button class="obtn" data-own="cancel" data-id="'+esc(p.__backendId)+'">Cancel</button>';
+    card.querySelector('.pr-edit').focus(); return;
+  }
+  if(act==='cancel'){renderPrayers();return}
+  b.disabled=true; var r;
+  if(act==='answer') r=await Board.update(p,{answered:!p.answered});
+  else if(act==='save'){var v=b.closest('.prayer').querySelector('.pr-edit').value.trim().slice(0,500);if(v.length<3){b.disabled=false;return}r=await Board.update(p,{request:v})}
+  else if(act==='delete'){delete delArm[p.__backendId];r=await Board.remove(p)}
+  if(!r||!r.isOk){b.disabled=false;b.textContent='Failed, try again';console.error(r&&r.error)}
+});
+
+/* ---------- live trivia & verses from Firebase ---------- */
+function pick(o,keys){for(var i=0;i<keys.length;i++){var v=o[keys[i]];if(v!=null&&v!=='')return v}return null}
+function normTrivia(o){
+  var q=pick(o,['question','q','prompt']); if(!q) return null;
+  var correct=pick(o,['correct','answerText','correctAnswer']), opts=pick(o,['options','choices','answers']), ans=pick(o,['answer','answerIndex','correctIndex']);
+  var wrong=pick(o,['wrong','incorrect','wrongAnswers']);
+  if(!opts&&o.a!=null) opts=[o.a,o.b,o.c,o.d].filter(function(x){return x!=null&&x!==''});
+  if(opts&&!Array.isArray(opts)) opts=Object.keys(opts).sort().map(function(k){return opts[k]});
+  if(correct==null&&opts){ if(typeof ans==='number'&&opts[ans]!=null) correct=opts[ans]; else if(typeof ans==='string'&&/^[A-Da-d]$/.test(ans)) correct=opts['abcd'.indexOf(ans.toLowerCase())]; else if(typeof ans==='string') correct=ans; else correct=opts[0]; }
+  if(correct==null) return null;
+  if(!wrong) wrong=(opts||[]).filter(function(x){return String(x)!==String(correct)});
+  if(!Array.isArray(wrong)) wrong=Object.keys(wrong).map(function(k){return wrong[k]});
+  return [String(q),[String(correct)].concat(wrong.slice(0,3).map(String)),0,String(pick(o,['fact','funFact','fun_fact','explanation'])||''),String(pick(o,['clue','ref','reference','verse','bibleClue'])||''),String(pick(o,['stage','category','book','level'])||'Bonus')];
+}
+function normVerse(o){var t=pick(o,['text','verse','content']), r=pick(o,['ref','reference','citation']); return t&&r?[String(t),String(r)]:null}
+var Content={
+  trivia:null, verses:null,
+  start:function(){
+    if(Board.mode!=='firebase') {Builder.render();return}
+    var me=this;
+    Board.watch(CFG.triviaPath||'kbTrivia',function(rows){me.trivia=rows||[];var list=me.trivia.map(function(r){var n=normTrivia(r);return n}).filter(Boolean);if(list.length)setTrivia(list);else setTrivia(window.TRIVIA);Builder.render()});
+    Board.watch(CFG.versesPath||'kbVerses',function(rows){me.verses=rows||[];var list=me.verses.map(normVerse).filter(Boolean);if(list.length)setVerses(list);Builder.render()});
+  }
+};
+
+/* ---------- owner quest builder ---------- */
+var Builder={
+  tab:'trivia', editing:null,
+  render:function(){
+    var el=$('#builder'); if(!el) return;
+    el.hidden=!Owner.on; if(!Owner.on) return;
+    var fb=Board.mode==='firebase', body='';
+    if(!fb){ $('#bBody').innerHTML='<p class="game-help">The quest builder saves to your Firebase, so it works on your own site. Here on Canva, new questions go through me: send them over and I\'ll add them.</p>'; return }
+    var isT=this.tab==='trivia', rows=(isT?Content.trivia:Content.verses)||[], path=isT?(CFG.triviaPath||'kbTrivia'):(CFG.versesPath||'kbVerses');
+    var ed=this.editing&&rows.filter(function(r){return r._id===Builder.editing})[0];
+    var n=ed?(isT?normTrivia(ed):normVerse(ed)):null;
+    if(isT){
+      var stages=[];TR.forEach(function(q){if(stages.indexOf(q[5])<0)stages.push(q[5])});
+      body+='<form id="bForm" class="bform"><div class="bgrid">'+
+        '<label>Stage<input id="bStage" list="bStages" required value="'+esc(n?n[5]:(stages[0]||''))+'"><datalist id="bStages">'+stages.map(function(s){return '<option value="'+esc(s)+'">'}).join('')+'</datalist></label>'+
+        '<label>Bible clue<input id="bClue" placeholder="Genesis 2:10-14" value="'+esc(n?n[4]:'')+'"></label></div>'+
+        '<label>Question<input id="bQ" required value="'+esc(n?n[0]:'')+'"></label>'+
+        '<div class="bgrid"><label>Correct answer<input id="bA" required value="'+esc(n?n[1][0]:'')+'"></label><label>Choice B<input id="bB" required value="'+esc(n?n[1][1]||'':'')+'"></label>'+
+        '<label>Choice C<input id="bC" required value="'+esc(n?n[1][2]||'':'')+'"></label><label>Choice D<input id="bD" required value="'+esc(n?n[1][3]||'':'')+'"></label></div>'+
+        '<label>Fun fact<textarea id="bFact" rows="2">'+esc(n?n[3]:'')+'</textarea></label>';
+    } else {
+      body+='<form id="bForm" class="bform"><label>Verse text<textarea id="bVT" rows="3" required>'+esc(n?n[0]:'')+'</textarea></label><label>Reference<input id="bVR" required placeholder="Psalm 46:10" value="'+esc(n?n[1]:'')+'"></label>';
+    }
+    body+='<div class="modal-actions"><button class="btn primary" type="submit">'+(ed?'Save changes':'Add '+(isT?'question':'verse'))+'</button>'+(ed?'<button class="btn" type="button" id="bCancel">Cancel</button>':'')+'</div><p class="msg" id="bMsg" role="status"></p></form>';
+    if(!rows.length){
+      var builtin=isT?window.TRIVIA.length:window.MEMORY_VERSES.length;
+      body+='<div class="flavor">Nothing saved in Firebase yet, so the game is using the '+builtin+' '+(isT?'questions':'verses')+' built into this file. <button class="btn small" id="bImport">Copy them into Firebase</button> so you can edit them here. Once Firebase has any, the game uses Firebase.</div>';
+    } else {
+      body+='<p class="board-meta">'+rows.length+' saved in Firebase</p><ul class="blist">'+rows.map(function(r){var x=isT?normTrivia(r):normVerse(r);if(!x)return '';
+        return '<li><span><b>'+esc(isT?x[5]:x[1])+'</b> '+esc(x[0])+'</span><span class="bl-act"><button class="obtn" data-b="edit" data-id="'+esc(r._id)+'">Edit</button><button class="obtn danger" data-b="del" data-id="'+esc(r._id)+'">Delete</button></span></li>'}).join('')+'</ul>';
+    }
+    $('#bBody').innerHTML=body;
+    var me=this;
+    $('#bForm').onsubmit=async function(e){e.preventDefault();var btn=this.querySelector('[type=submit]');btn.disabled=true;
+      var rec=isT?{stage:$('#bStage').value.trim(),clue:$('#bClue').value.trim(),question:$('#bQ').value.trim(),correct:$('#bA').value.trim(),wrong:[$('#bB').value.trim(),$('#bC').value.trim(),$('#bD').value.trim()],fact:$('#bFact').value.trim(),updated_at:new Date().toISOString()}
+                 :{text:$('#bVT').value.trim(),ref:$('#bVR').value.trim(),updated_at:new Date().toISOString()};
+      var r=await Board.save(path,me.editing,rec);btn.disabled=false;
+      if(r.isOk){me.editing=null;me.render();$('#bMsg').textContent='Saved. It\'s live in the game now.'}else{$('#bMsg').className='msg err';$('#bMsg').textContent='Could not save. Check you are signed in and your database rules allow it.';console.error(r.error)}};
+    var c=$('#bCancel'); if(c) c.onclick=function(){me.editing=null;me.render()};
+    var imp=$('#bImport'); if(imp) imp.onclick=async function(){imp.disabled=true;imp.textContent='Copying...';var src=isT?window.TRIVIA:window.MEMORY_VERSES, ok=0;
+      for(var i=0;i<src.length;i++){var q=src[i];var rec=isT?{stage:q[5],clue:q[4],question:q[0],correct:q[1][q[2]],wrong:q[1].filter(function(_,k){return k!==q[2]}),fact:q[3],updated_at:new Date().toISOString()}:{text:q[0],ref:q[1],updated_at:new Date().toISOString()};
+        var r=await Board.save(path,null,rec); if(r.isOk)ok++; else {imp.textContent='Stopped: check sign-in and rules';console.error(r.error);return}}
+      };
+  }
+};
+segInit('#bTabs','tab',function(v){Builder.tab=v;Builder.editing=null;Builder.render()});
+$('#builder').addEventListener('click',async function(e){
+  var b=e.target.closest('[data-b]'); if(!b) return;
+  var isT=Builder.tab==='trivia', path=isT?(CFG.triviaPath||'kbTrivia'):(CFG.versesPath||'kbVerses');
+  if(b.dataset.b==='edit'){Builder.editing=b.dataset.id;Builder.render();$('#builder').scrollIntoView({block:'start'});return}
+  if(b.dataset.b==='del'){ if(!delArm['b'+b.dataset.id]){delArm['b'+b.dataset.id]=1;b.textContent='Tap again';setTimeout(function(){delete delArm['b'+b.dataset.id];if(b.isConnected)b.textContent='Delete'},4000);return}
+    b.disabled=true;var r=await Board.drop(path,b.dataset.id);if(!r.isOk){b.disabled=false;b.textContent='Failed'}}
+});
+
+/* studies.json (written each night by the GitHub Action) replaces the built-in snapshot */
+async function loadLiveStudies(){
+  var src=(window.CCBG_CONFIG&&window.CCBG_CONFIG.studiesUrl)||'studies.json';
+  if(location.protocol!=='http:'&&location.protocol!=='https:') return;
+  try{
+    var r=await fetch(src,{cache:'no-store'}); if(!r.ok) return;
+    var d=await r.json(); var list=Array.isArray(d)?d:d.studies;
+    if(!Array.isArray(d)){CHAPTERS=d.chapters||{};SHELVES=d.shelves||[]}
+    if(!Array.isArray(list)||!list.length) return;
+    STUDIES=list; computeStudies(); buildQuestFilters(); home(); renderLibrary(); renderBosses(); renderQuests();
+  }catch(e){}
+}
+/* ---------- boot ---------- */
+paintIcons(document); syncPetal(); home(); renderLibrary(); renderChronicle(); renderBosses(); renderQuests(); vLoad(); renderPrayers(); route(); initBoard(); loadLiveStudies();
+})();
+
+</script>
+ </body>
 </html>
