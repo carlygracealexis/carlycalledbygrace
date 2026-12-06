@@ -59,9 +59,47 @@
       color: #F3E6EC;
       box-shadow: 2px 2px 0 #05070E;
     }
-    body.midnight .portal-card {
-      background: #1A1026 !important;
+    body.midnight .tag,
+    body.midnight .badge,
+    body.midnight .c-blue {
+      background: #482A46 !important;
       color: #F3E6EC !important;
+      border-color: #C1A0AC !important;
+    }
+      .sakura-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 9999;
+    }
+    .px-petal {
+      position: absolute;
+      top: -24px;
+      width: 10px;
+      height: 10px;
+      background: #ffb7d5;
+      box-shadow:
+        4px 0 0 #ff8fc0,
+        0 4px 0 #ffd9e8,
+        4px 4px 0 #ffb7d5,
+        -2px 2px 0 #ff8fc0;
+      image-rendering: pixelated;
+      opacity: 0.85;
+      animation: sakuraFall linear infinite;
+    }
+    body.midnight .px-petal {
+      background: #F0D9E4;
+      box-shadow:
+        4px 0 0 #C1A0AC,
+        0 4px 0 #ff9ec9,
+        4px 4px 0 #F0D9E4,
+        0 0 8px rgba(240, 217, 228, 0.65);
+    }
+    @keyframes sakuraFall {
+      0% { transform: translateY(-30px) translateX(0px) rotate(0deg); }
+      50% { transform: translateY(50vh) translateX(28px) rotate(180deg); }
+      100% { transform: translateY(105vh) translateX(-18px) rotate(360deg); }
     }
     body.midnight .rpg-btn {
       background: #241634;
@@ -359,6 +397,21 @@
     }
 
     applyTheme(localStorage.getItem('ccbg_theme') || 'day');
+    (function spawnSakuraPetals() {
+      const layer = document.createElement('div');
+      layer.className = 'sakura-layer';
+      document.body.appendChild(layer);
+      for (let i = 0; i < 22; i++) {
+        const p = document.createElement('div');
+        p.className = 'px-petal';
+        p.style.left = Math.random() * 100 + 'vw';
+        p.style.animationDuration = (7 + Math.random() * 8) + 's';
+        p.style.animationDelay = (-Math.random() * 12) + 's';
+        const scale = 0.75 + Math.random() * 0.65;
+        p.style.transform = 'scale(' + scale + ')';
+        layer.appendChild(p);
+      }
+    })();
 
   </script>
 </body>
