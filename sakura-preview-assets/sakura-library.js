@@ -164,8 +164,9 @@ function dashboardMarkup(){
  '<p class="dash-sync">Read-only snapshot from Notion'+(date?' · Last synced '+esc(date):'')+'.</p></div>';
 }
 
-function plannerShortcut(folder,binder,notebook){
- if(match(folder)!=="life planning"||match(binder)!=="notes database"||match(notebook)!=="ccbg workspace development")return "";
+function plannerShortcut(folder,binder="",notebook=""){
+ if(match(folder)!=="life planning")return "";
+ if(binder&&(match(binder)!=="notes database"||match(notebook)!=="ccbg workspace development"))return "";
  return '<div class="finder-grid">'+card("Open Planner","Open your existing Daily Quest Log.","./planner.html","--mint")+'</div>';
 }
 
@@ -183,7 +184,7 @@ function render(moveFocus=false){
  }else if(route==="library"){
   view.innerHTML='<p class="eyebrow">CCBG · Bible Hub</p><h1>Study Library</h1><p class="lede">Look up a passage or find something to help you study.</p><div class="finder-grid">'+card("Find a Study","Search by Bible passage, title, or topic.","#notes","--lav")+card("Browse Resources","Find helpful resources, people, places, and Bible reference material.","#resources","--blue")+'</div><div class="quick-nav"><a class="action" href="#notes/Genesis%206">Explore Genesis 6</a><a class="action" href="#templates">Writing templates</a></div><section class="folder-section"><h2>Browse by folder</h2><p class="lede">For when you’d rather browse binders and notebooks.</p><div class="folder-grid">'+state.groups.map(g=>titleLink(g.name,fmt(g.count)+" entries",folderRoute(g),g.color)).join("")+'</div></section>';
  }else if(route==="folder"&&f){
-  view.innerHTML='<p class="crumb"><a href="#library">Library</a> / '+esc(f.name)+'</p><h1>'+esc(f.name)+'</h1><p class="lede">Choose a binder to see its notebooks and entries.</p><div class="folder-grid">'+f.ordered.map(s=>titleLink(s.name,fmt(s.items.length)+" entries"+(s.ordered.length?" · "+fmt(s.ordered.length)+" notebooks":""),shelfRoute(f,s),f.color)).join("")+'</div>';
+  view.innerHTML='<p class="crumb"><a href="#library">Library</a> / '+esc(f.name)+'</p><h1>'+esc(f.name)+'</h1><p class="lede">Choose a binder to see its notebooks and entries.</p>'+plannerShortcut(f.name)+'<div class="folder-grid">'+f.ordered.map(s=>titleLink(s.name,fmt(s.items.length)+" entries"+(s.ordered.length?" · "+fmt(s.ordered.length)+" notebooks":""),shelfRoute(f,s),f.color)).join("")+'</div>';
  }else if(route==="shelf"&&binder&&(c===undefined||notebook)){
   const name=notebook?.[0]||binder.name,list=notebook?.[1]||binder.items;
   state.lastShelf=location.hash;state.lastFinder="notes";
