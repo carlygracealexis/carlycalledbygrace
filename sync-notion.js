@@ -16,7 +16,7 @@ if (!TOKEN || !DB_IDS.length) {
 }
 
 const HEADERS = {
-  Authorization: `Bearer ${TOKEN}`,
+  Authorization: "Bearer " + TOKEN,
   "Notion-Version": "2022-06-28",
   "Content-Type": "application/json",
 };
@@ -24,14 +24,14 @@ const HEADERS = {
 const relationTitleCache = new Map();
 
 async function notionFetch(path, options = {}) {
-      const apiBase = "https://" + "api" + "." + "notion" + "." + "com" + "/v1";
-const res = await fetch(apiBase + path, {
+  const apiBase = "https://" + "api" + "." + "notion" + "." + "com" + "/v1";
+  const res = await fetch(apiBase + path, {
     ...options,
     headers: { ...HEADERS, ...(options.headers || {}) },
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Notion API ${res.status} on ${path}: ${text}`);
+    throw new Error("Notion API " + res.status + " on " + path + ": " + text);
   }
   return res.json();
 }
@@ -44,7 +44,7 @@ async function resolveRelationTitles(ids) {
       continue;
     }
     try {
-      const page = await notionFetch(`/pages/${id}`);
+      const page = await notionFetch("/pages/" + id);
       const props = page.properties || {};
       const titleProp = Object.values(props).find((p) => p.type === "title");
       const title =
@@ -85,7 +85,7 @@ function getPropValue(props, candidates) {
 }
 
 async function queryAllPages(dbId) {
-  const dbMeta = await notionFetch(`/databases/${dbId}`);
+  const dbMeta = await notionFetch("/databases/" + dbId);
   const dbTitle = plainText(dbMeta.title) || "Study Database";
   const hasReviewed = Object.entries(dbMeta.properties || {}).some(
     ([k, v]) => k.toLowerCase().trim() === "reviewed" && v.type === "checkbox"
@@ -99,7 +99,7 @@ async function queryAllPages(dbId) {
       body.filter = { property: "Reviewed", checkbox: { equals: true } };
     }
     if (cursor) body.start_cursor = cursor;
-    const data = await notionFetch(`/databases/${dbId}/query`, {
+    const data = await notionFetch("/databases/" + dbId + "/query", {
       method: "POST",
       body: JSON.stringify(body),
     });
@@ -114,9 +114,9 @@ async function queryAllPages(dbId) {
   const studies = [];
 
   for (const dbId of DB_IDS) {
-    console.log(`Syncing database ${dbId}...`);
+    console.log("Syncing database " + dbId + "...");
     const { dbTitle, pages } = await queryAllPages(dbId);
-    console.log(`  -> ${dbTitle}: ${pages.length} page(s)`);
+    console.log("  -> " + dbTitle + ": " + pages.length + " page(s)");
 
     for (const page of pages) {
       const props = page.properties || {};
@@ -169,5 +169,5 @@ async function queryAllPages(dbId) {
   };
 
   fs.writeFileSync("studies.json", JSON.stringify(output, null, 2));
-  console.log(`Saved ${studies.length} total items to studies.json.`);
+  console.log("Saved " + studies.length + " total items to studies.json.");
 })();
