@@ -1,0 +1,17 @@
+@font-face {
+  font-family: "Covered By Your Grace";
+  src: url("./CoveredByYourGrace-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+.site-banner h1, .reader-title, .box h3 {
+  font-family: "Covered By Your Grace", "Trebuchet MS", "Segoe UI", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+.site-banner h1 { font-size: clamp(32px, 5vw, 44px); }
+.reader-title { font-size: clamp(29px, 4vw, 38px); }
+.box h3, .chapter-study .chapter-section-title { font-size: 24px; }
+.chapter-study .chapter-study-title { font-size: 28px; }
