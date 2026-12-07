@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ccbg study studio | carly called by grace</title>
+  <link rel="stylesheet" href="./study-navigation/sidebar.css?v=1">
   <style>
     @font-face {
       font-family: "Loved by the King";
@@ -316,12 +317,14 @@
       <aside class="sidebar">
         <input id="searchInput" class="search-input" type="search" placeholder="search scripture, title, book...">
         <div class="reminder-sticker">Reminder: Be still, and know that I am God.</div>
-        <div class="entry-list" id="entryList"></div>
+        <h2 class="study-tree-heading" id="sidebarHeading">Folders</h2>
+        <div class="entry-list" id="entryList" role="region" aria-labelledby="sidebarHeading"></div>
       </aside>
 
       <section class="reader" id="readerPane"></section>
     </div>
   </div>
+  <script src="./study-navigation/sidebar.js?v=1"></script>
   <script>
     const DB_URL = "https://" + "ccbg-planner-default-rtdb" + "." + "firebaseio" + "." + "com";
     const OWNER_PIN = "022394";
@@ -410,6 +413,11 @@
               id: s.id,
               source: "notion",
               kind: detectKind(s),
+              sourceType: s.type,
+              entryKind: s.entryKind,
+              binder: s.binder || "",
+              notebook: s.notebook || "",
+              chapter: s.chapter || "",
               widgetActivity: isWidgetActivity(s),
               status: s.reviewed === true ? "Reviewed" : s.reviewed === false ? "In Progress" : "Synced from Notion",
               title: s.title,
@@ -497,40 +505,53 @@
     function renderList() {
       const q = document.getElementById("searchInput").value.toLowerCase().trim();
       const box = document.getElementById("entryList");
-      box.innerHTML = "";
+      const useTree = !q && Boolean(window.StudyFolderTree);
+      document.getElementById("sidebarHeading").textContent = q ? "Search results" : useTree ? "Folders" : "Entries";
+      box.classList.toggle("is-folder-tree", useTree);
+      box.replaceChildren();
       const shown = entries.filter((e) => {
         if (e.widgetActivity) return false;
         if (filterKind !== "all" && e.kind !== filterKind) return false;
         if (!q) return true;
-        return [e.title, e.scripture, e.book, e.folder, e.verseText].join(" ").toLowerCase().includes(q);
+        return [e.title, e.scripture, e.book, e.folder, e.binder, e.notebook, e.verseText].join(" ").toLowerCase().includes(q);
       });
-
-      if (filterKind === "book") shown.sort((a, b) => bookOrder(a) - bookOrder(b));
-
       if (!shown.length) {
-        const empty = document.createElement("div");
-        empty.style.cssText = "padding:14px;font-size:13px;color:#7c606d;text-align:center;";
-        empty.textContent = "No entries found. Click + new study above to write your first note!";
-        box.appendChild(empty);
+        box.appendChild(el("p", "entry-sub", q ? "No entries match that search." : "No entries in this view yet."));
         return;
       }
-
-      shown.forEach((e) => {
-        const card = document.createElement("div");
-        card.className = "entry-card" + (e.id === activeId ? " active" : "");
-        card.onclick = () => { activeId = e.id; renderList(); renderReader(); };
-        const badge = document.createElement("span");
-        badge.className = "badge";
-        badge.textContent = e.folder;
-        const t = document.createElement("div");
-        t.className = "entry-title";
-        t.textContent = e.title;
-        const sub = document.createElement("div");
-        sub.className = "entry-sub";
-        sub.textContent = e.scripture || e.book || displayStudyDate(e.date);
-        card.append(badge, t, sub);
-        box.appendChild(card);
-      });
+      const makeCard = (e, overview = "") => {
+        const card = el("button", "entry-card study-tree-entry" + (e.id === activeId ? " active" : ""));
+        card.type = "button";
+        if (e.id === activeId) card.setAttribute("aria-current", "true");
+        card.onclick = () => {
+          const old = box.querySelector(".entry-card.active");
+          if (old) {
+            old.classList.remove("active");
+            old.removeAttribute("aria-current");
+          }
+          activeId = e.id;
+          card.classList.add("active");
+          card.setAttribute("aria-current", "true");
+          renderReader();
+          if (window.matchMedia("(max-width: 820px)").matches) {
+            document.getElementById("readerPane").scrollIntoView({block:"start"});
+          }
+        };
+        const badge = el("span", "badge", e.folder);
+        const title = el("span", "entry-title", overview || e.title);
+        if (overview) card.setAttribute("aria-label", e.title + " " + overview.toLowerCase());
+        const sub = el("span", "entry-sub", e.scripture || e.book || displayStudyDate(e.date));
+        title.style.display = "block";
+        sub.style.display = "block";
+        card.append(badge, title, sub);
+        return card;
+      };
+      if (useTree) {
+        window.StudyFolderTree.render(box, shown, entries, canon, activeId, makeCard);
+      } else {
+        if (filterKind === "book") shown.sort((a, b) => bookOrder(a) - bookOrder(b));
+        shown.forEach((e) => box.appendChild(makeCard(e)));
+      }
     }
     function el(tag, cls, text) {
       const node = document.createElement(tag);

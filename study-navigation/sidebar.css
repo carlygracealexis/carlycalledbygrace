@@ -1,0 +1,13 @@
+/* Compact explorer rows rather than a tall stream of cards. */
+.study-tree-heading{margin:2px 0 0;padding:2px 4px;color:#694456;font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.study-branch{min-width:0}
+.study-branch-label{min-height:36px;box-sizing:border-box;padding:7px 8px;border:1px solid var(--soft-border);border-radius:7px;background:#fff4f9;color:var(--border);cursor:pointer;overflow-wrap:anywhere;font-size:.85rem;font-weight:650;line-height:1.4}
+.study-branch-label:hover,.study-branch[open]>.study-branch-label{background:var(--pink-soft)}
+.study-branch-icon{margin-inline:4px 5px}
+.study-branch-children{display:grid;gap:5px;padding:5px 2px 2px 9px;margin-inline-start:7px;border-inline-start:1px solid var(--soft-border)}
+.study-tree-entry.entry-card{width:100%;text-align:start;font:inherit;color:inherit;min-height:34px;padding:6px 9px;overflow-wrap:anywhere}
+.study-tree-entry .entry-title{font-size:.84rem}
+.study-tree-entry .badge{display:none}
+.entry-list:not(.is-folder-tree) .study-tree-entry .badge{display:inline-block}
+.study-branch-label:focus-visible,.study-tree-entry:focus-visible{outline:2px solid #893959;outline-offset:-2px}
+@media (max-width:820px){.entry-list.is-folder-tree{max-height:21rem}.study-branch-label,.study-tree-entry.entry-card{min-height:44px}}
