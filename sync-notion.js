@@ -1,14 +1,15 @@
 const fs = require("fs");
 
 const TOKEN = process.env.NOTION_TOKEN;
-const DB_IDS = (process.env.NOTION_DB_IDS || "")
+const parseDatabaseIds = (value) => [...new Set((value || "")
   .split(",")
   .map((raw) => {
     const clean = raw.trim().split("?")[0];
     const match = clean.match(/([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
     return match ? match[1].replace(/-/g, "") : "";
   })
-  .filter(Boolean);
+  .filter(Boolean).map((id) => id.toLowerCase()))];
+const DB_IDS = parseDatabaseIds(process.env.NOTION_DB_IDS);
 
 if (!TOKEN || !DB_IDS.length) {
   console.error("Missing NOTION_TOKEN or NOTION_DB_IDS secret.");
@@ -87,23 +88,32 @@ function getPropValue(props, candidates) {
 async function queryAllPages(dbId) {
   const dbMeta = await notionFetch("/databases/" + dbId);
   const dbTitle = plainText(dbMeta.title) || "Study Database";
-  const hasReviewed = Object.entries(dbMeta.properties || {}).some(
-    ([k, v]) => k.toLowerCase().trim() === "reviewed" && v.type === "checkbox"
+  const reviewedMatches = Object.entries(dbMeta.properties || {}).filter(
+    ([name]) => name.trim().toLowerCase() === "reviewed"
   );
+
+  if (reviewedMatches.length !== 1 ||
+      reviewedMatches[0][1]?.type !== "checkbox" || !reviewedMatches[0][1]?.id) {
+    throw new Error("Each configured database must have one Reviewed checkbox. Nothing was published.");
+  }
+  const [reviewedName, reviewedProperty] = reviewedMatches[0];
 
   let results = [];
   let cursor = undefined;
   do {
     const body = { page_size: 100 };
-    if (hasReviewed) {
-      body.filter = { property: "Reviewed", checkbox: { equals: true } };
-    }
+    body.filter = { property: reviewedName, checkbox: { equals: true } };
     if (cursor) body.start_cursor = cursor;
     const data = await notionFetch("/databases/" + dbId + "/query", {
       method: "POST",
       body: JSON.stringify(body),
     });
-    results = results.concat(data.results || []);
+    if (!Array.isArray(data.results)) throw new Error("Unexpected Notion query response.");
+    results = results.concat(data.results.filter((page) =>
+      Object.values(page.properties || {}).some((prop) =>
+        prop.id === reviewedProperty.id && prop.type === "checkbox" && prop.checkbox === true
+      )
+    ));
     cursor = data.has_more ? data.next_cursor : undefined;
   } while (cursor);
 
@@ -112,6 +122,7 @@ async function queryAllPages(dbId) {
 
 (async () => {
   const studies = [];
+  const seenPageIds = new Set();
 
   for (const dbId of DB_IDS) {
     console.log("Syncing database " + dbId + "...");
@@ -122,7 +133,8 @@ async function queryAllPages(dbId) {
       const props = page.properties || {};
       const titleProp = Object.values(props).find((p) => p.type === "title");
       const title = plainText(titleProp?.title);
-      if (!title) continue;
+      if (!title || !page.id || seenPageIds.has(page.id)) continue;
+      seenPageIds.add(page.id);
 
       let folder = getPropValue(props, ["Folder", "Category", "Realm"]);
       let binder = getPropValue(props, ["Binder", "Section", "Group"]);
