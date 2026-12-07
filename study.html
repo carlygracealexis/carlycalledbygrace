@@ -365,7 +365,7 @@
               id: s.id,
               source: "notion",
               kind: detectKind(s),
-              status: "synced from notion",
+              status: s.reviewed === true ? "Reviewed" : s.reviewed === false ? "In Progress" : "Synced from Notion",
               title: s.title,
               folder: s.folder || "CCBG | BIBLE HUB",
               book: s.book || "",
