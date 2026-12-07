@@ -26,7 +26,7 @@ const text=(x,n=300)=>typeof x==="string"?x.trim().slice(0,n):"";
 const fmt=(n)=>n.toLocaleString("en-US");
 const match=(s)=>s.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().trim().replace(/\s+/g," ");
 const idOf=(s)=>typeof s==="string"&&/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(s)?s.toLowerCase():"";
-const state={load:"loading",items:[],byId:new Map(),groups:[],asOf:"",q:"",status:"all",studyScope:"studies",resourceScope:"all",resourceQuery:"",page:1,lastShelf:"",lastFinder:"notes"};
+const state={load:"loading",items:[],byId:new Map(),groups:[],asOf:"",q:"",status:"all",studyScope:"studies",resourceScope:"all",resourceQuery:"",reading:null,page:1,lastShelf:"",lastFinder:"notes"};
 function resourceGroup(s){
  const fields=[s.type,s.folder,s.binder].map(v=>match(v||""));
  for(const [key, , pattern] of RESOURCE_GROUPS)if(fields.some(v=>pattern.test(v)))return key;
@@ -63,7 +63,7 @@ function importFeed(payload){
   const id=idOf(row?.id),title=text(row?.title); if(!id||!title||index.has(id))continue;
   const folder=text(row.folder)||text(row.type)||"Bible Hub";
   const binder=text(row.binder)||folder, notebook=text(row.notebook);
-  const item={id,title,folder,binder,notebook,book:text(row.book),chapter:text(row.chapter,90),ref:text(row.scripture),summary:text(row.summary,6000),type:text(row.type),entryKind:text(row.entryKind),reviewed:row.reviewed,url:validNotionLink(row.url),tags:Array.isArray(row.tags)?row.tags.map(t=>text(t,100)).filter(Boolean):[]};
+  const item={id,title,folder,binder,notebook,book:text(row.book),chapter:text(row.chapter,90),ref:text(row.scripture),summary:text(row.summary,6000),type:text(row.type),entryKind:text(row.entryKind),reviewed:row.reviewed,date:text(row.date,80),url:validNotionLink(row.url),tags:Array.isArray(row.tags)?row.tags.map(t=>text(t,100)).filter(Boolean):[]};
   item.search=match([title,folder,binder,notebook,item.book,item.chapter,item.ref,item.summary,item.type,...item.tags].join(" "));
   item.resource=resourceGroup(item);item.entryType=findEntry(item);
   index.set(id,item);
@@ -75,7 +75,7 @@ function importFeed(payload){
  const sort=(a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base",numeric:true});
  const ordered=[...groups.values()].sort(sort);
  ordered.forEach((f,i)=>{f.i=i;f.color=PALETTE[i%PALETTE.length];f.ordered=[...f.binders.values()].sort(sort);f.ordered.forEach((b,j)=>{b.i=j;b.ordered=[...b.notebooks].sort((a,b)=>a[0].localeCompare(b[0]));});});
- return {items:[...index.values()],byId:index,groups:ordered,asOf:text(payload.updatedAt,80)};
+ return {items:[...index.values()],byId:index,groups:ordered,reading:readProgress(payload.chapters),asOf:text(payload.updatedAt,80)};
 }
 async function loadFeed(){
  state.load="loading";render(false);
@@ -85,8 +85,8 @@ async function loadFeed(){
   if(!r.ok)throw Error("Could not read export");
   Object.assign(state,importFeed(await r.json()));state.load="ready";
  }catch{state.load="error";}
- const route=location.hash.slice(1).split("/")[0]||"library";
- if(["library","folder","shelf","notes","resources","note"].includes(route))render(false);
+ const route=location.hash.slice(1).split("/")[0]||"dashboard";
+ if(["dashboard","library","folder","shelf","notes","resources","note"].includes(route))render(false);
 }
 function feedMessage(){
  if(state.load==="loading")return '<p class="feed-state" role="status">Opening your live Bible Hub library…</p>';
@@ -125,15 +125,56 @@ function drawResults(items,target,finder=false,announce=true){
  target.innerHTML='<p class="result-count" tabindex="-1" id="resultCount" '+(announce?'role="status"':'')+'>'+esc(label)+'</p>'+(rows.length?'<div class="card-grid">'+rows.slice(a,b).map(studyCard).join("")+'</div>':"")+controls;
  for(const [id,step] of [["pageBack",-1],["pageNext",1]])document.getElementById(id)?.addEventListener("click",()=>{state.page+=step;drawResults(items,target,finder);document.getElementById("resultCount").focus();});
 }
+
+const BIBLE_CHAPTERS=1189;
+function readProgress(data){
+ if(!data||typeof data!=="object"||Array.isArray(data))return null;
+ const books=new Map();
+ for(const [name,rows] of Object.entries(data)){
+  if(!Array.isArray(rows)||!name.trim())continue;
+  const unique=new Map();
+  for(const r of rows){
+   const ch=r?.ch;
+   if(!Number.isInteger(ch)||ch<1||ch>150)continue;
+   const previous=unique.get(ch);
+   if(!previous||(Date.parse(r.d)||0)>(Date.parse(previous.d)||0))unique.set(ch,r);
+  }
+  if(unique.size)books.set(name,unique);
+ }
+ return {books,total:[...books.values()].reduce((n,v)=>n+v.size,0)};
+}
+function dashboardMarkup(){
+ const studies=state.items.filter(s=>s.entryType==="study").sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
+ const reviewed=studies.filter(s=>s.reviewed===true).length;
+ const inProgress=studies.filter(s=>s.reviewed===false).length;
+ const saved=state.items.filter(s=>s.resource==="favorites").sort((a,b)=>a.title.localeCompare(b.title));
+ const reading=state.reading;
+ const genesis=reading?.books.get("Genesis")?.size??0;
+ const studyList=studies.slice(0,4).map(s=>'<li><a href="#note/'+s.id+'">'+esc(s.title)+'</a>'+reviewTag(s)+'</li>').join("");
+ const resourceList=saved.slice(0,4).map(s=>'<li><a href="#note/'+s.id+'">'+esc(s.title)+'</a></li>').join("");
+ const updated=Date.parse(state.asOf);
+ const date=Number.isFinite(updated)?new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeZone:"America/New_York"}).format(updated):"";
+ const metric=(label,number)=>'<div><strong>'+esc(number)+'</strong><span>'+esc(label)+'</span></div>';
+ return '<div class="dashboard"><header class="dash-hero"><p class="eyebrow">CCBG · My faith journey</p><h1>Study Dashboard</h1><p class="lede">Reading, study notes, and favorite resources at a glance.</p><div class="quick-nav"><a class="action primary" href="#library">Open Study Library</a><a class="action" href="#notes">Find a Study</a></div></header>'+
+ '<div class="dash-stats" aria-label="Bible Hub totals">'+metric("Chapters read",reading?fmt(reading.total):"Not synced")+metric("Reviewed studies",fmt(reviewed))+metric("Studies in progress",fmt(inProgress))+metric("Favorite resources",fmt(saved.length))+'</div>'+
+ '<div class="dash-grid"><section class="dash-panel"><h2>✦ Reading progress</h2>'+(reading?'<label for="bible-progress">Whole Bible · '+fmt(reading.total)+' of '+fmt(BIBLE_CHAPTERS)+' chapters</label><progress id="bible-progress" max="'+BIBLE_CHAPTERS+'" value="'+Math.min(reading.total,BIBLE_CHAPTERS)+'"></progress><label for="genesis-progress">Genesis · '+fmt(genesis)+' of 50 chapters</label><progress id="genesis-progress" max="50" value="'+Math.min(genesis,50)+'"></progress><a class="action" href="https://carlycalledbygrace.com/#/library">Open Bible reading tracker</a>':'<p>Reading progress isn’t available in this export.</p>')+'</section>'+
+ '<section class="dash-panel"><h2>♡ Study notes</h2>'+(studyList?'<ul class="dash-list">'+studyList+'</ul>':'<p>No study notes in this export yet.</p>')+'<a class="action" href="#notes">Browse all studies</a></section>'+
+ '<section class="dash-panel"><h2>☆ Favorite resources</h2>'+(resourceList?'<ul class="dash-list">'+resourceList+'</ul>':'<p>No favorite resources in this export yet.</p>')+'<a class="action" href="#resources">Browse resources</a></section>'+
+ '<section class="dash-panel"><h2>☼ Verse of the Day</h2><p>A verse to pause with before opening your notes.</p><a class="action" href="https://carlycalledbygrace.com/votd.html">Open today’s verse</a></section></div>'+
+ '<p class="dash-sync">Read-only snapshot from Notion'+(date?' · Last synced '+esc(date):'')+'.</p></div>';
+}
+
 function render(moveFocus=false){
- const [type,a,b,c]=location.hash.slice(1).split("/"),route=type||"library";
+ const [type,a,b,c]=location.hash.slice(1).split("/"),route=type||"dashboard";
  const active=["folder","shelf"].includes(route)?"library":route==="note"?(state.lastFinder==="resources"?"resources":"notes"):["template","draft"].includes(route)?"templates":route;
  nav.querySelectorAll("a").forEach(x=>{if(x.getAttribute("href")==="#"+active)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current");});
  nav.classList.remove("opened");menu.setAttribute("aria-expanded","false");
  const f=state.groups[safeIndex(a||"")],binder=f?.ordered[safeIndex(b||"")],notebook=c!==undefined?binder?.ordered[safeIndex(c)]:null;
- if(["library","folder","shelf","notes","resources","note"].includes(route)&&state.load!=="ready"){
+ if(["dashboard","library","folder","shelf","notes","resources","note"].includes(route)&&state.load!=="ready"){
   view.innerHTML='<h1>Study Library</h1>'+feedMessage()+'<p><a href="#templates">You can still try the writing templates.</a></p>';
   document.getElementById("retry")?.addEventListener("click",loadFeed);
+ }else if(route==="dashboard"){
+  view.innerHTML=dashboardMarkup();
  }else if(route==="library"){
   view.innerHTML='<p class="eyebrow">CCBG · Bible Hub</p><h1>Study Library</h1><p class="lede">Look up a passage or find something to help you study.</p><div class="finder-grid">'+card("Find a Study","Search by Bible passage, title, or topic.","#notes","--lav")+card("Browse Resources","Find helpful resources, people, places, and Bible reference material.","#resources","--blue")+'</div><div class="quick-nav"><a class="action" href="#notes/Genesis%206">Explore Genesis 6</a><a class="action" href="#templates">Writing templates</a></div><section class="folder-section"><h2>Browse by folder</h2><p class="lede">For when you’d rather browse binders and notebooks.</p><div class="folder-grid">'+state.groups.map(g=>titleLink(g.name,fmt(g.count)+" entries",folderRoute(g),g.color)).join("")+'</div></section>';
  }else if(route==="folder"&&f){
