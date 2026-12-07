@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ccbg study studio | carly called by grace</title>
-  <link rel="stylesheet" href="./study-navigation/sidebar.css?v=1">
+  <link rel="stylesheet" href="./study-navigation/sidebar.css?v=2">
   <style>
     @font-face {
       font-family: "Loved by the King";
@@ -304,7 +304,8 @@
 
     <nav class="nav-tabs" id="navTabs">
       <a class="nav-tab" href="./index.html">home</a>
-      <button class="nav-tab active" data-filter="all">all notes</button>
+      <button class="nav-tab active" id="databaseHome">databases</button>
+      <button class="nav-tab" data-filter="all">all notes</button>
       <button class="nav-tab" data-filter="study">studies</button>
       <button class="nav-tab" data-filter="book">books</button>
       <button class="nav-tab" data-filter="player">players</button>
@@ -317,14 +318,14 @@
       <aside class="sidebar">
         <input id="searchInput" class="search-input" type="search" placeholder="search scripture, title, book...">
         <div class="reminder-sticker">Reminder: Be still, and know that I am God.</div>
-        <h2 class="study-tree-heading" id="sidebarHeading">Folders</h2>
+        <h2 class="study-tree-heading" id="sidebarHeading" tabindex="-1">Folders</h2>
         <div class="entry-list" id="entryList" role="region" aria-labelledby="sidebarHeading"></div>
       </aside>
 
       <section class="reader" id="readerPane"></section>
     </div>
   </div>
-  <script src="./study-navigation/sidebar.js?v=1"></script>
+  <script src="./study-navigation/sidebar.js?v=2"></script>
   <script>
     const DB_URL = "https://" + "ccbg-planner-default-rtdb" + "." + "firebaseio" + "." + "com";
     const OWNER_PIN = "022394";
@@ -339,6 +340,10 @@
     let entries = [];
     let activeId = null;
     let filterKind = "all";
+    let databaseScope = "";
+    let databaseManifest = [];
+    let showLauncher = true;
+    let restoredSelection = false;
     let unlocked = sessionStorage.getItem("ccbg_study_pin") === OWNER_PIN;
 
     function updatePinLabel() {
@@ -408,12 +413,14 @@
         const nRes = await fetch("./studies.json?t=" + Date.now());
         if (nRes.ok) {
           const nData = await nRes.json();
+          databaseManifest = Array.isArray(nData.databases) ? nData.databases : [];
           (nData.studies || []).forEach((s) => {
             list.push({
               id: s.id,
               source: "notion",
               kind: detectKind(s),
               sourceType: s.type,
+              database: s.database || "",
               entryKind: s.entryKind,
               binder: s.binder || "",
               notebook: s.notebook || "",
@@ -439,14 +446,19 @@
       } catch (_) {}
 
       entries = list;
-      const req = new URLSearchParams(window.location.search).get("id");
-      if (req && entries.some((e) => e.id === req)) {
-        activeId = req;
-      } else {
-        activeId = entries.find((entry) => !entry.widgetActivity)?.id || "";
+      if (!restoredSelection) {
+        const req = new URLSearchParams(window.location.search).get("id");
+        if (req && entries.some((e) => e.id === req)) {
+          activeId = req;
+          showLauncher = false;
+          setNavSelection(document.querySelector('#navTabs [data-filter="all"]'));
+        }
+        restoredSelection = true;
       }
+      if (activeId && !entries.some((e) => e.id === activeId)) activeId = null;
       renderList();
-      renderReader();
+      if (showLauncher || !activeId) showDatabasePane();
+      else renderReader();
     }
 
     // Canonical Bible order for the Books tab only. Keep unmatched entries last.
@@ -502,15 +514,87 @@
       }catch(_){target.textContent="The notes couldn’t load here. You can still open the original in Notion.";}
     }
 
+    function setNavSelection(button) {
+      document.querySelectorAll("#navTabs [data-filter], #databaseHome").forEach((b) => {
+        b.classList.toggle("active", b===button);
+        b.setAttribute("aria-pressed", String(b===button));
+      });
+    }
+
+    function showDatabaseHome() {
+      databaseScope = "";
+      filterKind = "all";
+      showLauncher = true;
+      document.getElementById("searchInput").value = "";
+      setNavSelection(document.getElementById("databaseHome"));
+      renderList();
+      showDatabasePane();
+    }
+
+    function showDatabasePane() {
+      const pane = document.getElementById("readerPane");
+      const tree = window.StudyFolderTree;
+      pane.replaceChildren();
+      if (!tree) {
+        pane.append(el("p", "", "The database launcher couldn’t load. You can still browse or search the sidebar."));
+        return;
+      }
+      const body = el("section", "study-desktop");
+      body.append(el("p", "study-desktop-kicker", "CCBG · BIBLE HUB"));
+      if (databaseScope) {
+        const back = el("button", "nav-tab study-db-back", "‹ All databases");
+        back.type = "button";
+        back.onclick = showDatabaseHome;
+        body.append(back);
+      }
+      const heading = el("h2", "reader-title", databaseScope || "Study Desktop");
+      body.append(heading);
+      const databases = tree.databaseCards(entries, databaseManifest);
+      const current = databases.find((item) => item.name===databaseScope);
+      body.append(el("p", "study-desktop-lead", databaseScope
+        ? (current?.count ? "Open a folder or choose an entry in the sidebar." : "No entries from this database are in the current sync.")
+        : "Open a database the same way you’d open a folder on your desktop."));
+      if (!databaseScope) {
+        const grid = el("div", "study-db-grid");
+        for (const [i,db] of databases.entries()) {
+          const btn = el("button", "study-db-folder");
+          btn.type = "button";
+          btn.style.setProperty("--folder-tone", ["#ffc9df","#d4c6fd","#cfe8ff","#d3f2de","#ffe6ae"][i%5]);
+          const icon = el("span", "study-db-icon");
+          icon.setAttribute("aria-hidden", "true");
+          const name = el("span", "study-db-name", db.name);
+          const count = el("span", "study-db-count", db.count.toLocaleString() + (db.count===1 ? " entry" : " entries"));
+          btn.append(icon,name,count);
+          btn.onclick = () => {
+            databaseScope = db.name;
+            filterKind = "all";
+            document.getElementById("searchInput").value = "";
+            showLauncher = false;
+            activeId = null;
+            renderList();
+            showDatabasePane();
+            const sidebar = document.getElementById("sidebarHeading");
+            sidebar.focus({preventScroll:true});
+            if (matchMedia("(max-width: 820px)").matches) sidebar.scrollIntoView({block:"start"});
+          };
+          grid.append(btn);
+        }
+        body.append(grid);
+      }
+      pane.append(body);
+    }
+
     function renderList() {
       const q = document.getElementById("searchInput").value.toLowerCase().trim();
       const box = document.getElementById("entryList");
       const useTree = !q && Boolean(window.StudyFolderTree);
-      document.getElementById("sidebarHeading").textContent = q ? "Search results" : useTree ? "Folders" : "Entries";
+      document.getElementById("sidebarHeading").textContent = q ? "Search results" : databaseScope || (useTree ? "Folders" : "Entries");
+      document.getElementById("searchInput").placeholder = databaseScope ? "search this database..." : "search scripture, title, book...";
       box.classList.toggle("is-folder-tree", useTree);
       box.replaceChildren();
       const shown = entries.filter((e) => {
-        if (e.widgetActivity) return false;
+        if (databaseScope && !window.StudyFolderTree?.sourceMatches(e, databaseScope)) return false;
+        if (!databaseScope && e.widgetActivity) return false;
         if (filterKind !== "all" && e.kind !== filterKind) return false;
         if (!q) return true;
         return [e.title, e.scripture, e.book, e.folder, e.binder, e.notebook, e.verseText].join(" ").toLowerCase().includes(q);
@@ -530,6 +614,8 @@
             old.removeAttribute("aria-current");
           }
           activeId = e.id;
+          showLauncher = false;
+          if (!databaseScope && filterKind === "all") setNavSelection(document.querySelector('#navTabs [data-filter="all"]'));
           card.classList.add("active");
           card.setAttribute("aria-current", "true");
           renderReader();
@@ -547,7 +633,7 @@
         return card;
       };
       if (useTree) {
-        window.StudyFolderTree.render(box, shown, entries, canon, activeId, makeCard);
+        window.StudyFolderTree.render(box, shown, entries, canon, activeId, makeCard, databaseScope);
       } else {
         if (filterKind === "book") shown.sort((a, b) => bookOrder(a) - bookOrder(b));
         shown.forEach((e) => box.appendChild(makeCard(e)));
@@ -611,7 +697,13 @@
       const pane = document.getElementById("readerPane");
       pane.innerHTML = "";
       const item = entries.find((e) => e.id === activeId);
-      if (!item) { openNewForm(true); return; }
+      if (!item) { showDatabasePane(); return; }
+      if (databaseScope) {
+        const back = el("button", "nav-tab study-db-back", "‹ All databases");
+        back.type = "button";
+        back.onclick = showDatabaseHome;
+        pane.append(back);
+      }
 
       const banner = makeStudyCover(item.cover);
 
@@ -788,6 +880,7 @@
       if (!res.ok) { alert("Could not save study. Check Firebase rules."); return; }
       const data = await res.json();
       activeId = "fb_" + (fbKey || data.name);
+      showLauncher = false;
       await loadAll();
     }
 
@@ -802,13 +895,15 @@
       await loadAll();
     }
 
+    document.getElementById("databaseHome").addEventListener("click", showDatabaseHome);
     document.getElementById("searchInput").addEventListener("input", renderList);
     document.querySelectorAll("#navTabs .nav-tab[data-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#navTabs .nav-tab[data-filter]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
+        setNavSelection(btn);
+        databaseScope = "";
         filterKind = btn.dataset.filter;
         renderList();
+        if (!activeId) showDatabasePane();
       });
     });
 

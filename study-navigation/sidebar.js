@@ -21,7 +21,7 @@
   function indexNotebooks(entries) {
     const index=new Map();
     for (const e of entries) {
-      if (key(e.sourceType)!=="notebooks" || !label(e.notebook) || !label(e.binder) || !label(e.folder)) continue;
+      if (key(databaseName(e))!=="notebooks" || !label(e.notebook) || !label(e.binder) || !label(e.folder)) continue;
       const path=[e.folder,e.binder,e.notebook].map(label);
       const k=key(e.notebook);
       if (!index.has(k)) index.set(k,path);
@@ -29,25 +29,53 @@
     }
     return index;
   }
-  function pathOf(entry,canon,notebooks){
+
+  // Legacy snapshots don't have a database field: the exporter used the
+  // database title as the fallback folder, binder, and/or type.
+  const legacy = ["The Book Vault","Chapter Database","BIBLE PLAYER CARDS","Places of the Bible","THE NATIONS | Biblical Nations & Kingdoms","Folders Database","Binders Database","NOTEBOOKS","NOTES DATABASE","Devotions & Sermon Notes","Word Studies","Verse map","Praying the Word","Theme Passages","Related Topics Jar","Sticky Tab Bible Themes","My Favorite Resources","Prayer Request Board","My Journey Scrapbook","CCBG Artwork Library","My Weekly Check-In — Activity"];
+  const byTitle = new Map(legacy.map(title=>[key(title),title]));
+  function databaseName(entry) {
+    if (entry.source==="firebase") return "Website Studies";
+    if (label(entry.database)) return label(entry.database);
+    if (entry.entryKind==="chapter") return "Chapter Database";
+    // Explicit structural row types outrank their related folder titles.
+    const type=byTitle.get(key(entry.sourceType));
+    if (type==="Folders Database" || type==="Binders Database" || type==="NOTEBOOKS") return type;
+    return byTitle.get(key(entry.folder)) || byTitle.get(key(entry.binder)) || type || "";
+  }
+  function databaseCards(entries, manifest) {
+    const dbs = new Map();
+    for (const name of manifest?.length ? manifest : legacy) {
+      if(label(name))dbs.set(key(name),{name:label(name),count:0});
+    }
+    for (const row of entries) {
+      const name=databaseName(row);
+      if(!name)continue;
+      if(!dbs.has(key(name)))dbs.set(key(name),{name,count:0});
+      dbs.get(key(name)).count++;
+    }
+    return [...dbs.values()];
+  }
+  function sourceMatches(row,name){return key(databaseName(row))===key(name)}
+  function pathOf(entry,canon,notebooks,scope){
     const folder=label(entry.folder);
     const info=(entry.kind==="book" || entry.entryKind==="chapter") ? bibleInfo(entry,canon) : null;
-    if(info) return {path:["Books",info.rank<39?"Old Testament":"New Testament",info.section,info.title],info};
-    if (entry.source==="firebase") return {path:["Website Studies",folder].filter(Boolean),info};
+    if(info) return {path:[...(scope?[]:["Books"]),info.rank<39?"Old Testament":"New Testament",info.section,info.title],info};
+    if (entry.source==="firebase") return {path:[...(scope?[]:["Website Studies"]),folder].filter(Boolean),info};
     const binder=label(entry.binder), notebook=label(entry.notebook);
-    const linked=key(entry.sourceType)==="notes database" && key(binder)==="notes database" && notebooks.get(key(notebook));
+    const linked=key(databaseName(entry))==="notes database" && key(binder)==="notes database" && notebooks.get(key(notebook));
     if(linked) return {path:linked,info};
     const path=[folder||"Bible Hub",binder,notebook].filter((part,i,all)=>part && (i===0 || key(part)!==key(all[i-1])));
     if (notebook && key(binder)==="notes database") path.splice(path.findIndex(p=>key(p)===key(binder)),1);
-    return {path,info};
+    return {path:scope && key(path[0])===key(scope) ? path.slice(1) : path,info};
   }
-  function build(entries,canon,metadata=entries) {
+  function build(entries,canon,metadata=entries,scope="") {
     const root={children:new Map(),items:[]};
     const notebooks=indexNotebooks(metadata);
     for (const entry of entries) {
-      const {path,info}=pathOf(entry,canon,notebooks);
+      const {path,info}=pathOf(entry,canon,notebooks,scope);
       let node=root;
-      const keys=[];
+      const keys=scope?[key(scope)]:[];
       for (const title of path){
         keys.push(key(title));
         if(!node.children.has(key(title))) node.children.set(key(title),{label:title,id:JSON.stringify(keys),children:new Map(),items:[],rank:Infinity});
@@ -60,8 +88,8 @@
   }
   const expanded = new Set();
   const reveal = new WeakSet();
-  function render(box,entries,metadata,canon,activeId,createCard) {
-    const root=build(entries,canon,metadata);
+  function render(box,entries,metadata,canon,activeId,createCard,scope="") {
+    const root=build(entries,canon,metadata,scope);
     const doc=box.ownerDocument;
     function make(tag,cls,content){
       const n=doc.createElement(tag);
@@ -94,12 +122,12 @@
     if(!reveal.has(box)){
       const trail=entries.find(e=>e.id===activeId);
       if(trail && new URLSearchParams(window.location.search).get("id")===activeId){
-        const path=pathOf(trail,canon,indexNotebooks(metadata)).path.map(key);
+        const path=pathOf(trail,canon,indexNotebooks(metadata),scope).path.map(key);
         for(let i=1;i<=path.length;i++)expanded.add(JSON.stringify(path.slice(0,i)));
       }
       reveal.add(box);
     }
     renderLevel(root,box);
   }
-  globalThis.StudyFolderTree=Object.freeze({build,render});
+  globalThis.StudyFolderTree=Object.freeze({build,render,databaseName,databaseCards,sourceMatches});
 })();
