@@ -1,0 +1,164 @@
+
+"use strict";
+const templates={
+ reflection:{title:"Reflection Page",desc:"Takeaway, reflection, and prayer.",parts:[["☼","Takeaway","--sun"],["♡","Reflection","--pink"],["☾","Prayer","--lav"]]},
+ lined:{title:"Lined Notes",desc:"Lavender ruled paper with room to write.",parts:[["✿","Notes","--lav"]]},
+ binder:{title:"Binder Study",desc:"Observations, a margin note, and application.",parts:[["✦","Observations","--blue"],["♡","Margin Note","--pink"],["✧","Application","--mint"]]},
+ map:{title:"Verse Map",desc:"A place for the verse, its context, and connections.",parts:[["✧","Verse & Reference","--lav"],["☼","Context","--sun"],["♡","Connections","--mint"]]}
+};
+const view=document.getElementById("view"),nav=document.getElementById("topnav"),menu=document.getElementById("menu");
+const start=document.getElementById("start"),startMenu=document.getElementById("startMenu"),focusMode=document.getElementById("focusMode");
+const PALETTE=["--lav","--mint","--sun","--blue","--pink"];
+const DRAFT_KEY="ccbg-sakura-test-drafts-v1";
+const PAGE_SIZE=24;
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const segment=(s)=>encodeURIComponent(s);
+function decode(text){try{return decodeURIComponent(text||"");}catch{return "";}}
+function owns(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
+const text=(x,n=300)=>typeof x==="string"?x.trim().slice(0,n):"";
+const fmt=(n)=>n.toLocaleString("en-US");
+const match=(s)=>s.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().trim().replace(/\s+/g," ");
+const idOf=(s)=>typeof s==="string"&&/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(s)?s.toLowerCase():"";
+const state={load:"loading",items:[],byId:new Map(),groups:[],asOf:"",q:"",status:"all",page:1,lastShelf:""};
+const statusOf=(s)=>s.reviewed===true?"Reviewed":s.reviewed===false?"In Progress":"Synced from Notion";
+const titleLink=(n,desc,to,clr="--lav")=>'<a class="folder" style="--fill:var('+clr+')" href="'+esc(to)+'"><b>'+esc(n)+'</b><small>'+esc(desc)+'</small></a>';
+function card(label,desc,to,color="--pink",meta=""){
+ return '<a class="card" href="'+esc(to)+'" style="--fill:var('+color+')"><span class="icon" aria-hidden="true">✿</span><span><b>'+esc(label)+'</b>'+(meta?'<small>'+esc(meta)+'</small>':'')+(desc?'<p>'+esc(desc)+'</p>':'')+'</span></a>';
+}
+function validNotionLink(raw){
+ try{const u=new URL(raw);if(u.protocol!=="https:"||u.username||u.password||u.port||!(/^(?:app\.)?notion\.com$|^(?:www\.)?notion\.so$|^[a-z0-9-]+\.notion\.site$/i.test(u.hostname)))return "";return u.href;}catch{return "";}
+}
+function importFeed(payload){
+ if(!Array.isArray(payload?.studies))throw Error("Invalid export");
+ const index=new Map(), groups=new Map();
+ for(const row of payload.studies){
+  const id=idOf(row?.id),title=text(row?.title); if(!id||!title||index.has(id))continue;
+  const folder=text(row.folder)||text(row.type)||"Bible Hub";
+  const binder=text(row.binder)||folder, notebook=text(row.notebook);
+  const item={id,title,folder,binder,notebook,book:text(row.book),chapter:text(row.chapter,90),ref:text(row.scripture),summary:text(row.summary,6000),type:text(row.type),reviewed:row.reviewed,url:validNotionLink(row.url),tags:Array.isArray(row.tags)?row.tags.map(t=>text(t,100)).filter(Boolean):[]};
+  item.search=match([title,folder,binder,notebook,item.book,item.chapter,item.ref,item.summary,item.type,...item.tags].join(" "));
+  index.set(id,item);
+  if(!groups.has(folder))groups.set(folder,{name:folder,binders:new Map(),count:0});
+  const f=groups.get(folder);if(!f.binders.has(binder))f.binders.set(binder,{name:binder,items:[],notebooks:new Map()});
+  const b=f.binders.get(binder);b.items.push(item);f.count++;
+  if(notebook){if(!b.notebooks.has(notebook))b.notebooks.set(notebook,[]);b.notebooks.get(notebook).push(item);}
+ }
+ const sort=(a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base",numeric:true});
+ const ordered=[...groups.values()].sort(sort);
+ ordered.forEach((f,i)=>{f.i=i;f.color=PALETTE[i%PALETTE.length];f.ordered=[...f.binders.values()].sort(sort);f.ordered.forEach((b,j)=>{b.i=j;b.ordered=[...b.notebooks].sort((a,b)=>a[0].localeCompare(b[0]));});});
+ return {items:[...index.values()],byId:index,groups:ordered,asOf:text(payload.updatedAt,80)};
+}
+async function loadFeed(){
+ state.load="loading";render(false);
+ try{
+  const u=new URL("./studies.json",location.href);u.searchParams.set("t",Date.now());
+  const r=await fetch(u,{credentials:"omit",cache:"no-store"});
+  if(!r.ok)throw Error("Could not read export");
+  Object.assign(state,importFeed(await r.json()));state.load="ready";
+ }catch{state.load="error";}
+ const route=location.hash.slice(1).split("/")[0]||"library";
+ if(["library","folder","shelf","notes","note"].includes(route))render(false);
+}
+function feedMessage(){
+ if(state.load==="loading")return '<p class="feed-state" role="status">Opening your live Bible Hub library…</p>';
+ if(state.load==="error")return '<div class="feed-state"><p role="status">The live library couldn’t load. No sample studies are shown in its place.</p><button id="retry" class="action" type="button">Try again</button></div>';
+ return "";
+}
+function folderRoute(f){return "#folder/"+f.i;}
+function shelfRoute(f,b,n){return "#shelf/"+f.i+"/"+b.i+(n===undefined?"":"/"+n);}
+function safeIndex(value){return /^\d+$/.test(value)?Number(value):-1;}
+function getDrafts(){
+ try{const raw=JSON.parse(localStorage.getItem(DRAFT_KEY)||"[]");return Array.isArray(raw)?raw.filter(d=>d&&/^[a-f0-9-]{36}$/i.test(d.id)&&owns(templates,d.template)):[];}catch{return [];}
+}
+function saveDrafts(records){localStorage.setItem(DRAFT_KEY,JSON.stringify(records));}
+function reviewTag(s){const status=statusOf(s);return '<span class="status-tag '+(s.reviewed===true?"reviewed":"pending")+'">'+esc(status)+'</span>';}
+function studyCard(s){
+ const details=[s.ref||[s.book,s.chapter].filter(Boolean).join(" "),s.notebook||s.binder].filter(Boolean);
+ const desc=s.summary.length>150?s.summary.slice(0,147).trimEnd()+"…":s.summary;
+ return '<a class="card" href="#note/'+s.id+'"><span class="icon" aria-hidden="true">✿</span><span><b>'+esc(s.title)+'</b>'+reviewTag(s)+(details.length?'<small>'+esc(details.join(" · "))+'</small>':'')+(desc?'<p>'+esc(desc)+'</p>':'')+'</span></a>';
+}
+function drawResults(items,target,finder=false,announce=true){
+ const q=match(state.q).split(" ").filter(Boolean);
+ const rows=finder?items.filter(s=>q.every(term=>s.search.includes(term))&&(state.status==="all"||s.reviewed===(state.status==="reviewed"))):items;
+ const pages=Math.max(1,Math.ceil(rows.length/PAGE_SIZE));state.page=Math.max(1,Math.min(state.page,pages));
+ const a=(state.page-1)*PAGE_SIZE,b=Math.min(a+PAGE_SIZE,rows.length);
+ const label=rows.length?"Showing "+fmt(a+1)+"–"+fmt(b)+" of "+fmt(rows.length)+" entries":"No entries match your search or filter.";
+ const controls=(pages>1?'<div class="catalog-pager" aria-label="Result pages"><button class="action" type="button" id="pageBack" '+(state.page===1?'disabled':'')+'>Previous</button><span>Page '+fmt(state.page)+' of '+fmt(pages)+'</span><button class="action" type="button" id="pageNext" '+(state.page===pages?'disabled':'')+'>Next</button></div>':'');
+ target.innerHTML='<p class="result-count" tabindex="-1" id="resultCount" '+(announce?'role="status"':'')+'>'+esc(label)+'</p>'+(rows.length?'<div class="card-grid">'+rows.slice(a,b).map(studyCard).join("")+'</div>':"")+controls;
+ for(const [id,step] of [["pageBack",-1],["pageNext",1]])document.getElementById(id)?.addEventListener("click",()=>{state.page+=step;drawResults(items,target,finder);document.getElementById("resultCount").focus();});
+}
+function render(moveFocus=false){
+ const [type,a,b,c]=location.hash.slice(1).split("/"),route=type||"library";
+ const active=["folder","shelf"].includes(route)?"library":route==="note"?"notes":["template","draft"].includes(route)?"templates":route;
+ nav.querySelectorAll("a").forEach(x=>{if(x.getAttribute("href")==="#"+active)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current");});
+ nav.classList.remove("opened");menu.setAttribute("aria-expanded","false");
+ const f=state.groups[safeIndex(a||"")],binder=f?.ordered[safeIndex(b||"")],notebook=c!==undefined?binder?.ordered[safeIndex(c)]:null;
+ if(["library","folder","shelf","notes","note"].includes(route)&&state.load!=="ready"){
+  view.innerHTML='<h1>Study Library</h1>'+feedMessage()+'<p><a href="#templates">You can still try the writing templates.</a></p>';
+  document.getElementById("retry")?.addEventListener("click",loadFeed);
+ }else if(route==="library"){
+  view.innerHTML='<p class="eyebrow">Read-only connection · Bible Hub</p><h1>Study Library</h1><p class="lede">Open a folder, pick a binder, and find your notes. This is the same public study list as your live site.</p><div class="toolbar"><a class="action primary" href="#notes">Search all '+fmt(state.items.length)+' entries</a><a class="action" href="#templates">Write a test draft</a></div><div class="folder-grid">'+state.groups.map(g=>titleLink(g.name,fmt(g.count)+" entries · "+fmt(g.ordered.length)+(g.ordered.length===1?" binder":" binders"),folderRoute(g),g.color)).join("")+'</div>';
+ }else if(route==="folder"&&f){
+  view.innerHTML='<p class="crumb"><a href="#library">Library</a> / '+esc(f.name)+'</p><h1>'+esc(f.name)+'</h1><p class="lede">Choose a binder to see its notebooks and entries.</p><div class="folder-grid">'+f.ordered.map(s=>titleLink(s.name,fmt(s.items.length)+" entries"+(s.ordered.length?" · "+fmt(s.ordered.length)+" notebooks":""),shelfRoute(f,s),f.color)).join("")+'</div>';
+ }else if(route==="shelf"&&binder&&(c===undefined||notebook)){
+  const name=notebook?.[0]||binder.name,list=notebook?.[1]||binder.items;
+  state.lastShelf=location.hash;
+  view.innerHTML='<p class="crumb"><a href="#library">Library</a> / <a href="'+folderRoute(f)+'">'+esc(f.name)+'</a> / '+(notebook?'<a href="'+shelfRoute(f,binder)+'">'+esc(binder.name)+'</a> / ':'')+esc(name)+'</p><h1>'+esc(name)+'</h1>'+(!notebook&&binder.ordered.length?'<div class="folder-grid">'+binder.ordered.map((r,i)=>titleLink(r[0],fmt(r[1].length)+" entries",shelfRoute(f,binder,i),f.color)).join("")+'</div>':'')+'<div id="matches"></div>';
+  drawResults(list,document.getElementById("matches"),false,false);
+ }else if(route==="notes"){
+  state.lastShelf="";
+  view.innerHTML='<h1>Study Notes</h1><p class="lede">Search titles, passages, summaries, and tags from the live library.</p><div class="toolbar filterbar"><label>Search studies<input class="tool-input" type="search" id="search" placeholder="Try Genesis or Psalm 46" value="'+esc(state.q)+'" maxlength="140"></label><label>Review status<select class="tool-input" id="reviewFilter"><option value="all">Both statuses</option><option value="reviewed">Reviewed</option><option value="progress">In Progress</option></select></label></div><div id="matches"></div>';
+  const filter=document.getElementById("reviewFilter");
+  const results=document.getElementById("matches");filter.value=state.status;
+  const refresh=()=>{state.page=1;drawResults(state.items,results,true);};
+  document.getElementById("search").oninput=(e)=>{state.q=e.target.value;refresh();};
+  filter.onchange=()=>{state.status=filter.value;refresh();};
+  drawResults(state.items,results,true,false);
+ }else if(route==="note"&&state.byId.has(a)){
+  const n=state.byId.get(a);
+  const meta=[n.folder,n.binder,n.notebook].filter((x,i,all)=>x&&all.indexOf(x)===i).join(" · ");
+  const full=n.url?'<a class="action primary" target="_blank" rel="noopener noreferrer" href="'+esc(n.url)+'">Open full entry in Notion</a>':'';
+  const live="https://carlycalledbygrace.com/study.html?id="+segment(n.id);
+  view.innerHTML='<p class="crumb"><a href="#library">Library</a> / <a href="'+esc(state.lastShelf||"#notes")+'">'+(state.lastShelf?"Back to binder":"Study Notes")+'</a></p><article class="page-bound">'+reviewTag(n)+'<h1>'+esc(n.title)+'</h1><p class="eyebrow">'+esc(meta)+'</p>'+((n.ref||n.book)?'<p class="lede">'+esc(n.ref||[n.book,n.chapter].filter(Boolean).join(" "))+'</p>':'')+'<div class="toolbar">'+full+'<a class="action" href="'+esc(live)+'">View in live Study Studio</a></div><div class="pages"><section class="panel" style="--fill:var(--lav)"><h2><span aria-hidden="true">✿</span>Study overview</h2><p class="study-summary">'+esc(n.summary||(n.url?"This entry doesn’t have a published summary. Open the full entry in Notion for the study.":"This entry doesn’t have a published summary."))+'</p></section></div></article>';
+ }else if(route==="templates"){
+  view.innerHTML='<h1>Bible Templates</h1><p class="lede">Write in a template and save a test draft. It stays in this browser, not Notion or Firebase.</p><div class="card-grid">'+Object.entries(templates).map(([k,v])=>card(v.title,v.desc,"#template/"+k)).join("")+'</div>';
+ }else if(route==="template"&&owns(templates,a)){
+  renderDraft(a,null);
+ }else if(route==="draft"&&getDrafts().some(d=>d.id===a)){
+  const d=getDrafts().find(d=>d.id===a);renderDraft(d.template,d);
+ }else if(route==="saved"){
+  const entries=getDrafts();
+  view.innerHTML='<h1>My Test Drafts</h1><p class="lede">Drafts stay only in this browser. They don’t publish or sync to another device.</p><p><a class="action primary" href="#templates">New test draft</a></p>'+(entries.length?'<div class="card-grid">'+entries.map(d=>card(d.ref||templates[d.template].title,"Open or edit test draft","#draft/"+d.id,"--mint",templates[d.template].title)).join("")+'</div>':'<p>No drafts yet. <a href="#templates">Try a template</a>.</p>');
+ }else{
+  view.innerHTML='<h1>Page not found</h1><p><a href="#library">Back to the library</a></p>';
+ }
+ const label=view.querySelector("h1")?.textContent||"The Study";document.getElementById("windowName").textContent="The Study / "+label;document.getElementById("taskWindow").textContent=label;
+ if(moveFocus){view.focus({preventScroll:true});window.scrollTo(0,0);}
+}
+function renderDraft(key,draft){
+ const t=templates[key],d=draft||{};
+ view.innerHTML='<p class="crumb"><a href="#templates">Templates</a> / '+esc(t.title)+'</p><h1>'+esc(t.title)+'</h1><p class="lede">Test draft · browser only. Nothing is sent to Firebase or Notion.</p><form id="draft"><label for="draftRef"><b>Scripture or title</b></label><input id="draftRef" class="tool-input" maxlength="140" placeholder="e.g. Psalm 46" value="'+esc(d.ref||"")+'"><div class="pages '+(key==="binder"?"page-bound":"")+'">'+t.parts.map(([icon,label,color],i)=>'<section class="panel '+(key==="lined"?"lined":"")+'" style="--fill:var('+color+')"><h2><label for="part'+i+'"><span aria-hidden="true">'+icon+'</span>'+esc(label)+'</label></h2><textarea class="area" id="part'+i+'" maxlength="4000">'+esc(d.parts?.[i]||"")+'</textarea></section>').join("")+'</div><div class="toolbar"><button class="action primary" type="submit">Save test draft</button><a class="action" href="#saved">My Test Drafts</a></div><p id="status" class="status" role="status"></p></form>';
+ let savedId=d.id;
+ document.getElementById("draft").onsubmit=e=>{
+  e.preventDefault();
+  const ref=document.getElementById("draftRef").value.trim(),parts=t.parts.map((_,i)=>document.getElementById("part"+i).value.trim()),status=document.getElementById("status");
+  if(!ref&&!parts.some(Boolean)){status.textContent="Write something before saving.";return;}
+  try{
+   const id=savedId||crypto.randomUUID();
+   const records=getDrafts().filter(x=>x.id!==id);
+   if(records.length>=100){status.textContent="This browser already holds 100 test drafts.";return;}
+   saveDrafts([{id,template:key,ref,parts},...records]);savedId=id;
+   if(location.hash!=="#draft/"+id)history.replaceState(null,"","#draft/"+id);
+   status.textContent="Saved in this browser. Open My Test Drafts to check it.";
+  }catch{status.textContent="This browser couldn’t save the draft. Check whether local storage is enabled.";}
+ };
+}
+menu.onclick=()=>{const open=nav.classList.toggle("opened");menu.setAttribute("aria-expanded",String(open));};
+function toggleStart(open){startMenu.hidden=!open;start.setAttribute("aria-expanded",String(open));}
+start.onclick=()=>toggleStart(startMenu.hidden);
+startMenu.addEventListener("click",e=>{if(e.target.closest("a"))toggleStart(false);});
+document.addEventListener("click",e=>{if(!startMenu.hidden&&!e.target.closest(".taskbar"))toggleStart(false);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!startMenu.hidden){toggleStart(false);start.focus();}});
+focusMode.onclick=()=>{const on=document.body.classList.toggle("focused");focusMode.setAttribute("aria-pressed",String(on));focusMode.textContent=on?"Show desktop":"Focus mode";toggleStart(false);};
+const clock=document.getElementById("clock");function updateClock(){clock.textContent=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(new Date());}updateClock();setInterval(updateClock,15000);
+addEventListener("hashchange",()=>{state.page=1;toggleStart(false);render(true);});loadFeed();
