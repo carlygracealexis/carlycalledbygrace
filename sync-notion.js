@@ -272,7 +272,7 @@ async function queryAllPages({ id, reviewedProperty }) {
 
   studies.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
-  const bodyResult=await enrichPilot(studies,(path)=>notionFetch(path,{signal:AbortSignal.timeout(20000)}));
+  const bodyResult=await enrichPilot(studies,(path,options)=>notionFetch(path,{...options,signal:AbortSignal.timeout(20000)}));
   console.log("Verified " + bodyResult.pages + " pilot bodies; " + bodyResult.blocks + " readable blocks.");
 
   const output = {

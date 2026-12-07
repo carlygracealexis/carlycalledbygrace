@@ -60,3 +60,24 @@ test("renders the supported decorative grammar, but refuses HTML, URLs and arbit
   assert.equal(run("<script>unsafe</script>"),null);
   assert.equal(run("\\text{unclosed"),null);
 });
+
+test("includes only the local Week 1 schedule and uses names, dates, and statuses",async()=>{
+  const page="42bf832016a280eda613c812616834e2", db=key(200),source=key(201);
+  function row(title,start,status,week="Week 1"){return {object:"page",parent:{data_source_id:source},properties:{"Study or Course":{title:[rt(title)]},Select:{select:{name:week}},Date:{date:start?{start}:null},Status:{status:{name:status}},"Private extra":{rich_text:[rt("do not export")]}}};}
+  const mock=async(p,o)=>{
+    if(p.startsWith("/blocks/"))return {results:[block(200,"child_database",{title:"Planned Study Schedule"}),block(202,"child_database",{title:"Unrelated private view"})]};
+    if(p==="/databases/"+db)return {object:"database",id:db,parent:{page_id:page},title:[rt("Planned Study Schedule")],data_sources:[{id:source}]};
+    if(p==="/data_sources/"+source)return {object:"data_source",id:source,parent:{database_id:db},properties:Object.fromEntries([["Study or Course","title"],["Select","select"],["Date","date"],["Status","status"]].map(([name,type])=>[name,{type}]))};
+    if(p==="/data_sources/"+source+"/query"){assert.equal(o.method,"POST");assert.equal(JSON.parse(o.body).filter.or[0].select.equals,"Week 1");return {results:[row("W1D2 Example reading",null,"Not started"),row("W1D1 Another reading","2026-02-02T23:00:00-05:00","Done"),row("W2D1 Excluded row","2026-02-02","Done","Week 2")]};}
+    throw Error("Unexpected read: "+p);
+  };
+  const body=await readBody(mock,page);
+  assert.equal(body.blocks[0].text[0].text,"Planned Study Schedule");
+  assert.deepEqual(body.blocks[2].children.slice(1).map(r=>r.cells.map(c=>c[0].text)), [
+    ["Day 1 · Another reading","Feb 2, 2026","Done"],
+    ["Day 2 · Example reading","Not dated","Not started"]
+  ]);
+  assert.doesNotMatch(JSON.stringify(body),/do not export|Excluded row|T23:00/);
+  assert.equal(body.omitted.child_database,1);
+  await assert.rejects(readBody(async (p,o)=>p==="/databases/"+db ? {...await mock(p,o),parent:{page_id:key(500)}} : mock(p,o),page),/not a local child/);
+});

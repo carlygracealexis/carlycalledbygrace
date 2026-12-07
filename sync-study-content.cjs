@@ -1,8 +1,10 @@
 "use strict";
 // Read only descendants that are part of the approved page body. In
 // particular, never follow a database view, page link, or synced source.
+const WEEK_ONE="42bf832016a280eda613c812616834e2";
+const SCHEDULE_TITLE="Planned Study Schedule";
 const PILOT = new Set([
-  "42bf832016a280eda613c812616834e2", // Week 1: Reading Plan
+  WEEK_ONE, // Week 1: Reading Plan
   "f92f832016a283b990a4812e2ff8971b"  // Genesis 6
 ]);
 const idKey = id => typeof id === "string" ? id.replace(/-/g,"").toLowerCase() : "";
@@ -23,11 +25,74 @@ function rich(parts) {
       marks:flags.filter(k=>p.annotations?.[k]===true), ...(p.type==="equation"?{equation:true}:{}),
       ...(color(p.annotations?.color)?{color:p.annotations.color}:{})})).filter(p=>p.text);
 }
+
+function plain(text){ return [{text:String(text),marks:[]}]; }
+function shortDate(value){
+  const date=typeof value==="string"?value.match(/^\d{4}-\d{2}-\d{2}(?=$|[T ])/):null;
+  if(!date)return "";
+  const d=new Date(date[0]+"T00:00:00Z");
+  if(Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==date[0])return "";
+  return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+}
+async function weekSchedule(fetchNotion, databaseId, pageId) {
+  if(pageId!==WEEK_ONE||!/^[0-9a-f]{32}$/.test(databaseId))throw Error("Unexpected schedule scope.");
+  const database=await fetchNotion("/databases/"+databaseId);
+  if(database?.object!=="database"||idKey(database.id)!==databaseId||
+      idKey(database.parent?.page_id)!==pageId||database.archived||database.in_trash)
+      throw Error("The planned schedule is not a local child database.");
+  if(rich(database.title).map(r=>r.text).join("").trim()!==SCHEDULE_TITLE)
+    throw Error("Unexpected schedule database title.");
+  const sources=Array.isArray(database.data_sources)?database.data_sources:[];
+  const named=sources.filter(a=>a?.name===SCHEDULE_TITLE);
+  const descriptor=sources.length===1?sources[0]:named.length===1?named[0]:null;
+  const sourceId=idKey(descriptor?.id);
+  if(!/^[0-9a-f]{32}$/.test(sourceId))throw Error("Unexpected schedule data source.");
+  const source=await fetchNotion("/data_sources/"+sourceId);
+  if(source?.object!=="data_source"||idKey(source.id)!==sourceId||idKey(source.parent?.database_id)!==databaseId||
+    source.archived||source.in_trash||
+    source.properties?.["Study or Course"]?.type!=="title"||
+    source.properties?.Select?.type!=="select"||
+    source.properties?.Date?.type!=="date"||source.properties?.Status?.type!=="status"){
+    throw Error("The Week 1 schedule does not match its approved columns.");
+  }
+  const q={page_size:30,filter:{or:[
+    {property:"Select",select:{equals:"Week 1"}},
+    {property:"Study or Course",title:{starts_with:"W1D"}}
+  ]}};
+  const result=await fetchNotion("/data_sources/"+sourceId+"/query",{method:"POST",body:JSON.stringify(q)});
+  if(!Array.isArray(result?.results)||result.has_more||result.results.length>30)
+    throw Error("The Week 1 schedule was unexpectedly large or incomplete.");
+  const rows=[];
+  const validStatuses=new Set(["Not started","In progress","Done"]);
+  for(const row of result.results){
+    if(row?.archived||row?.in_trash)continue;
+    if(row?.object!=="page"||idKey(row.parent?.data_source_id)!==sourceId)throw Error("Unexpected schedule row.");
+    const p=row.properties||{};
+    const title=rich(p["Study or Course"]?.title).map(r=>r.text).join("").trim();
+    const day=title.match(/^W1D([1-7])\b[\s:–-]*/i);
+    if(!title||(!day&&p.Select?.select?.name!=="Week 1"))continue;
+    const start=p.Date?.date?.start,end=p.Date?.date?.end;
+    const startLabel=shortDate(start),endLabel=shortDate(end);
+    const date=startLabel&&endLabel&&startLabel!==endLabel?startLabel+" – "+endLabel:startLabel||"Not dated";
+    const status=validStatuses.has(p.Status?.status?.name)?p.Status.status.name:"—";
+    rows.push({title:day?"Day "+day[1]+" · "+title.slice(day[0].length):title,date,status,day:day?Number(day[1]):99,sortDate:startLabel?String(start).slice(0,10):"9999-99-99"});
+  }
+  rows.sort((a,b)=>a.day-b.day||a.sortDate.localeCompare(b.sortDate)||a.title.localeCompare(b.title));
+  const output=[
+    {type:"heading_2",text:plain(SCHEDULE_TITLE)},
+    {type:"paragraph",text:plain("Only readings added to the schedule appear here. The full seven-day plan is above.")}
+  ];
+  if(!rows.length)output.push({type:"paragraph",text:plain("No Week 1 readings have been scheduled yet.")});
+  else output.push({type:"table",header:true,children:[["Reading","Date","Status"],...rows.map(r=>[r.title,r.date,r.status])]
+    .map(row=>({type:"table_row",cells:row.map(plain)}))});
+  return output;
+}
+
 async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=16}={}) {
   const key=idKey(id);
   if(!/^[a-f0-9]{32}$/.test(key)) throw Error("Invalid content page identifier.");
   const omitted=new Map(), seen=new Set();
-  let blocks=0, requests=0;
+  let blocks=0, requests=0, scheduleSeen=false;
   function omit(type) { const label=STRUCTURAL.has(type)?type:"unsupported"; omitted.set(label,(omitted.get(label)||0)+1); }
   async function children(parent,depth) {
     if(depth>maxDepth || seen.has(parent)) throw Error("Content tree exceeds the permitted depth or repeats a block.");
@@ -44,6 +109,12 @@ async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=
         const id=idKey(b?.id),type=b?.type;
         if (b?.object!=="block" || !/^[a-f0-9]{32}$/.test(id)) throw Error("Unexpected content block.");
         const a=b[type]||{};
+        if(key===WEEK_ONE && depth===0 && type==="child_database" && a.title===SCHEDULE_TITLE){
+          if(scheduleSeen)throw Error("More than one schedule matched the pilot.");
+          scheduleSeen=true;
+          out.push(...await weekSchedule(fetchNotion,id,key));
+          continue;
+        }
         if(type==="equation") {
           const expression=typeof a.expression==="string"?a.expression.trim():"";
           if(expression)out.push({type,expression,...(color(a.color)?{color:a.color}:{})});
@@ -68,6 +139,7 @@ async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=
     return out;
   }
   const body=await children(key,0);
+  if(key===WEEK_ONE&&!scheduleSeen)throw Error("The Week 1 schedule was not found in the approved page.");
   return {version:1,blocks:body,omitted:Object.fromEntries(omitted)};
 }
 function renderedCount(blocks){
@@ -79,11 +151,11 @@ async function enrichPilot(rows, fetchNotion) {
   const picked=rows.filter(r=>PILOT.has(idKey(r.id)));
   if(picked.length!==PILOT.size || new Set(picked.map(r=>idKey(r.id))).size!==PILOT.size) throw Error("The approved pilot pages were not both found in the Hub.");
   let count=0,nextRequest=0;
-  const paced=async (path)=>{
+  const paced=async (path,options)=>{
     const delay=nextRequest-Date.now();
     if(delay>0) await new Promise(resolve=>setTimeout(resolve,delay));
     nextRequest=Date.now()+375;
-    return fetchNotion(path);
+    return fetchNotion(path,options);
   };
   for (const row of picked) {
     const page=await readBody(paced,row.id);
