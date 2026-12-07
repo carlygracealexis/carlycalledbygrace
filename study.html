@@ -395,6 +395,23 @@
       renderReader();
     }
 
+    // Canonical Bible order for the Books tab only. Keep unmatched entries last.
+    const canon = "Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther|Job|Psalms|Proverbs|Ecclesiastes|Song of Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation".toLowerCase().split("|");
+    const canonIndex = new Map(canon.map((name,index) => [name,index]));
+    function bookOrder(entry) {
+      for (const candidate of [entry.title, entry.book]) {
+        let name = String(candidate || "").toLowerCase().trim()
+          .replace(/^\d{1,2}\s*[-–—.:]\s*/, "").replace(/^(?:the )?book of /, "")
+          .replace(/^([123])(?=[a-z])/, "$1 ").replace(/\s+/g, " ");
+        if (name === "psalm") name = "psalms";
+        if (name === "song of songs" || name === "canticles") name = "song of solomon";
+        if (name === "acts of the apostles") name = "acts";
+        if (name === "revelations") name = "revelation";
+        if (canonIndex.has(name)) return canonIndex.get(name);
+      }
+      return canon.length;
+    }
+
     function renderList() {
       const q = document.getElementById("searchInput").value.toLowerCase().trim();
       const box = document.getElementById("entryList");
@@ -404,6 +421,8 @@
         if (!q) return true;
         return [e.title, e.scripture, e.book, e.folder, e.verseText].join(" ").toLowerCase().includes(q);
       });
+
+      if (filterKind === "book") shown.sort((a, b) => bookOrder(a) - bookOrder(b));
 
       if (!shown.length) {
         const empty = document.createElement("div");
