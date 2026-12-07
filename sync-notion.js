@@ -10,7 +10,8 @@ const parseDatabaseIds = (value) => [...new Set((value || "")
   })
   .filter(Boolean).map((id) => id.toLowerCase()))];
 const DB_IDS = parseDatabaseIds(process.env.NOTION_DB_IDS);
-const HUB_DATABASE_IDS = new Set(DB_IDS);
+const hubSources = new Set();
+const normalizeId = (id) => typeof id === "string" ? id.replace(/-/g, "").toLowerCase() : "";
 
 if (!TOKEN || !DB_IDS.length) {
   console.error("Missing NOTION_TOKEN or NOTION_DB_IDS secret.");
@@ -19,7 +20,7 @@ if (!TOKEN || !DB_IDS.length) {
 
 const HEADERS = {
   Authorization: "Bearer " + TOKEN,
-  "Notion-Version": "2022-06-28",
+  "Notion-Version": "2025-09-03",
   "Content-Type": "application/json",
 };
 
@@ -27,14 +28,16 @@ const relationTitleCache = new Map();
 
 async function notionFetch(path, options = {}) {
   const apiBase = "https://" + "api" + "." + "notion" + "." + "com" + "/v1";
-  const res = await fetch(apiBase + path, {
-    ...options,
-    headers: { ...HEADERS, ...(options.headers || {}) },
-  });
-  if (!res.ok) {
-    throw new Error("Notion API returned HTTP " + res.status);
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(apiBase + path, { ...options, headers: HEADERS });
+    if (res.ok) return res.json();
+    if (res.status !== 429 || attempt >= 3) {
+      throw new Error("Notion API returned HTTP " + res.status);
+    }
+    const retryAfter = Number(res.headers.get("retry-after"));
+    const seconds = retryAfter > 0 ? Math.min(retryAfter, 60) : 2 ** attempt;
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
   }
-  return res.json();
 }
 
 async function resolveRelationTitles(ids) {
@@ -46,8 +49,8 @@ async function resolveRelationTitles(ids) {
     }
     try {
       const page = await notionFetch("/pages/" + id);
-      const parentDb = page.parent?.database_id;
-      if (typeof parentDb !== "string" || !HUB_DATABASE_IDS.has(parentDb.replace(/-/g, "").toLowerCase())) continue;
+      if (page.archived || page.in_trash ||
+          !hubSources.has(normalizeId(page.parent?.data_source_id))) continue;
       const props = page.properties || {};
       const titleProp = Object.values(props).find((p) => p.type === "title");
       const title =
@@ -87,31 +90,61 @@ function getPropValue(props, candidates) {
   return "";
 }
 
-async function queryAllPages(dbId) {
+async function discoverDatabase(dbId) {
   const dbMeta = await notionFetch("/databases/" + dbId);
   const dbTitle = plainText(dbMeta.title) || "Study Database";
-  const reviewedMatches = Object.entries(dbMeta.properties || {}).filter(
-    ([name]) => name.trim().toLowerCase() === "reviewed"
-  );
-
-  if (reviewedMatches.length !== 1 ||
-      reviewedMatches[0][1]?.type !== "checkbox" || !reviewedMatches[0][1]?.id) {
-    throw new Error("Each configured database must have one Reviewed checkbox. Nothing was published.");
+  if (!Array.isArray(dbMeta.data_sources) || dbMeta.data_sources.length === 0) {
+    throw new Error("No Notion data sources were reported.");
   }
-  const reviewedProperty = reviewedMatches[0][1];
+  const sources = [];
+  for (const descriptor of dbMeta.data_sources) {
+    const id = normalizeId(descriptor.id);
+    if (!/^[a-f0-9]{32}$/.test(id)) throw new Error("Invalid Notion data source.");
+    const source = await notionFetch("/data_sources/" + id);
+    if (normalizeId(source.parent?.database_id) !== dbId) {
+      throw new Error("A data source belongs to a different database.");
+    }
+    const reviewedMatches = Object.entries(source.properties || {}).filter(
+      ([name]) => name.trim().toLowerCase() === "reviewed"
+    );
+    if (reviewedMatches.length === 0 && dbMeta.data_sources.length > 1) {
+      const probe = await notionFetch("/data_sources/" + id + "/query", {
+        method: "POST",
+        body: JSON.stringify({ page_size: 1 }),
+      });
+      if (!Array.isArray(probe.results) || probe.results.length || probe.has_more) {
+        throw new Error("A nonempty data source is missing Reviewed. Nothing was published.");
+      }
+      // Notion can leave an empty placeholder source alongside the actual study table.
+      continue;
+    }
+    if (reviewedMatches.length !== 1 ||
+        reviewedMatches[0][1]?.type !== "checkbox" || !reviewedMatches[0][1]?.id) {
+      throw new Error("Each active data source must have one Reviewed checkbox. Nothing was published.");
+    }
+    sources.push({ id, reviewedProperty: reviewedMatches[0][1] });
+  }
+  if (sources.length === 0) throw new Error("No data source has a valid Reviewed checkbox.");
+  return { dbTitle, sources };
+}
 
-  let results = [];
-  let cursor = undefined;
+async function queryAllPages({ id, reviewedProperty }) {
+  const results = [];
+  let cursor;
+  const seenCursors = new Set();
   do {
     const body = { page_size: 100 };
     if (cursor) body.start_cursor = cursor;
-    const data = await notionFetch("/databases/" + dbId + "/query", {
+    const data = await notionFetch("/data_sources/" + id + "/query", {
       method: "POST",
       body: JSON.stringify(body),
     });
     if (!Array.isArray(data.results)) throw new Error("Unexpected Notion query response.");
     for (const page of data.results) {
       if (page.archived || page.in_trash) continue;
+      if (page.object !== "page" || normalizeId(page.parent?.data_source_id) !== id) {
+        throw new Error("Unexpected Notion query row.");
+      }
       const status = Object.values(page.properties || {}).find((prop) =>
         prop.id === reviewedProperty.id && prop.type === "checkbox" && typeof prop.checkbox === "boolean"
       );
@@ -119,24 +152,39 @@ async function queryAllPages(dbId) {
       results.push({ page, reviewed: status.checkbox });
     }
     cursor = data.has_more ? data.next_cursor : undefined;
+    if (data.has_more && (!cursor || seenCursors.has(cursor))) {
+      throw new Error("Invalid Notion pagination cursor.");
+    }
+    seenCursors.add(cursor);
   } while (cursor);
-
-  return { dbTitle, pages: results };
+  return results;
 }
 
 (async () => {
   const studies = [];
   const seenPageIds = new Set();
 
+  const databases = [];
   for (const [index, dbId] of DB_IDS.entries()) {
     const label = "Database " + (index + 1) + "/" + DB_IDS.length;
-    let source;
     try {
-      source = await queryAllPages(dbId);
+      const database = await discoverDatabase(dbId);
+      for (const source of database.sources) hubSources.add(source.id);
+      databases.push({ ...database, label });
     } catch (error) {
-      throw new Error(label + ": " + error.message);
+      throw new Error(label + " metadata: " + error.message);
     }
-    const { dbTitle, pages } = source;
+  }
+
+  for (const { label, dbTitle, sources } of databases) {
+    const pages = [];
+    try {
+      for (const source of sources) {
+        for (const record of await queryAllPages(source)) pages.push(record);
+      }
+    } catch (error) {
+      throw new Error(label + " query: " + error.message);
+    }
     console.log(label + ": " + pages.length + " page(s), " + pages.filter((entry) => entry.reviewed).length + " reviewed");
 
 
