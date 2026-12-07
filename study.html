@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ccbg study studio | carly called by grace</title>
+  <link rel="stylesheet" href="./study-notes/notion-body.css?v=1">
   <link rel="stylesheet" href="./study-navigation/sidebar.css?v=2">
   <style>
     @font-face {
@@ -326,6 +327,7 @@
     </div>
   </div>
   <script src="./study-navigation/sidebar.js?v=2"></script>
+  <script src="./study-notes/notion-body.js?v=1"></script>
   <script>
     const DB_URL = "https://" + "ccbg-planner-default-rtdb" + "." + "firebaseio" + "." + "com";
     const OWNER_PIN = "022394";
@@ -421,6 +423,7 @@
               kind: detectKind(s),
               sourceType: s.type,
               database: s.database || "",
+              pageContent: s.pageContent || null,
               entryKind: s.entryKind,
               binder: s.binder || "",
               notebook: s.notebook || "",
@@ -748,7 +751,12 @@
         { cls: "box peach", title: "How I Can Apply It", val: item.application },
         { cls: "box pink full", title: "My Prayer", val: item.prayer }
       ];
-      if (chapterText) {
+      const syncedBody=el("div","chapter-body writing-text");
+      if (window.NotionStudyBody?.paint(syncedBody,item.pageContent)) {
+        const notes=el("article","box pink full chapter-study");
+        notes.append(el("h3","chapter-study-title","Notion page notes"),syncedBody);
+        bento.appendChild(notes);
+      } else if (chapterText) {
         const notes=el("article","box pink full chapter-study");
         notes.appendChild(el("h3","chapter-study-title","Chapter study notes"));
         const body=el("div","chapter-body","Opening the chapter notes…");

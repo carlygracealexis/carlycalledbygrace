@@ -82,7 +82,7 @@ function importFeed(payload){
   const folder=text(row.folder)||text(row.type)||"Bible Hub";
   const storedBinder=text(row.binder)||folder, notebook=text(row.notebook);
   const binder=match(folder)==="chapter database"&&BIBLE_BOOK_ORDER[chapterOrder(row)[0]]==="Revelation"?"Revelation":storedBinder;
-  const item={id,title,folder,binder,notebook,book:text(row.book),chapter:text(row.chapter,90),ref:text(row.scripture),summary:text(row.summary,6000),type:text(row.type),entryKind:text(row.entryKind),reviewed:row.reviewed,date:text(row.date,80),url:validNotionLink(row.url),tags:Array.isArray(row.tags)?row.tags.map(t=>text(t,100)).filter(Boolean):[]};
+  const item={id,title,folder,binder,notebook,book:text(row.book),chapter:text(row.chapter,90),ref:text(row.scripture),summary:text(row.summary,6000),pageContent:row.pageContent||null,type:text(row.type),entryKind:text(row.entryKind),reviewed:row.reviewed,date:text(row.date,80),url:validNotionLink(row.url),tags:Array.isArray(row.tags)?row.tags.map(t=>text(t,100)).filter(Boolean):[]};
   item.search=match([title,folder,binder,notebook,item.book,item.chapter,item.ref,item.summary,item.type,...item.tags].join(" "));
   item.resource=resourceGroup(item);item.entryType=findEntry(item);
   index.set(id,item);
@@ -245,6 +245,14 @@ function render(moveFocus=false){
   const full=n.url?'<a class="action primary" target="_blank" rel="noopener noreferrer" href="'+esc(n.url)+'">Open full entry in Notion</a>':'';
   const live="https://carlycalledbygrace.com/study.html?id="+segment(n.id);
   view.innerHTML='<p class="crumb"><a href="#library">Library</a> / <a href="'+esc(state.lastShelf||(state.lastFinder==="resources"?"#resources":"#notes"))+'">'+(state.lastShelf?"Back to binder":state.lastFinder==="resources"?"Back to Resources":"Back to Studies")+'</a></p><article class="page-bound">'+reviewTag(n)+'<h1>'+esc(n.title)+'</h1><p class="eyebrow">'+esc(meta)+'</p>'+((n.ref||n.book)?'<p class="lede">'+esc(n.ref||[n.book,n.chapter].filter(Boolean).join(" "))+'</p>':'')+'<div class="toolbar">'+full+'<a class="action" href="'+esc(live)+'">View in live Study Studio</a></div><div class="pages"><section class="panel" style="--fill:var(--lav)"><h2><span aria-hidden="true">✿</span>Study overview</h2><p class="study-summary">'+esc(n.summary||(n.url?"This entry doesn’t have a published summary. Open the full entry in Notion for the study.":"This entry doesn’t have a published summary."))+'</p></section></div></article>';
+  const panel=view.querySelector(".study-summary");
+  if(n.pageContent && panel){
+    const body=document.createElement("div");
+    if(window.NotionStudyBody?.paint(body,n.pageContent)){
+      panel.replaceWith(body);
+      body.previousElementSibling.textContent="Notion page notes";
+    }
+  }
  }else if(route==="templates"){
   view.innerHTML='<h1>Bible Templates</h1><p class="lede">Write in a template and save a test draft. It stays in this browser, not Notion or Firebase.</p><div class="card-grid">'+Object.entries(templates).map(([k,v])=>card(v.title,v.desc,"#template/"+k)).join("")+'</div>';
  }else if(route==="template"&&owns(templates,a)){
