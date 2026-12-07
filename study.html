@@ -274,6 +274,14 @@
       line-height: 1.45;
       overflow-wrap: anywhere;
     }
+    .chapter-study .chapter-study-title { font-size:21px; border-bottom:1px solid #cb93ad; padding-bottom:.6rem; }
+    .chapter-study .chapter-section-title { margin:1.1rem 0 .4rem; font-size:18px; }
+    .chapter-study p.writing-text { margin:.35rem 0; }
+    .chapter-table-wrap { overflow:auto; margin:.65rem 0; }
+    .chapter-study-table { width:100%; min-width:28rem; border-collapse:collapse; }
+    .chapter-study-table td, .chapter-study-table th { padding:.4rem; border:1px solid #d9a5bf; text-align:left; }
+    .chapter-study-table th { background:#f8d4e9; }
+    .chapter-study-table td.writing-text { font-family:"Loved by the King","Segoe Print",sans-serif; font-size:19px; }
     .field .writing-text::placeholder { font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 820px) {
@@ -449,6 +457,42 @@
       return canon.length;
     }
 
+    const chapterTextRoutes = new Map([["f92f8320-16a2-83b9-90a4-812e2ff8971b", "./study-notes/genesis-6.json"]]);
+    const readableDate = new Intl.DateTimeFormat("en-US",{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"});
+    function displayStudyDate(date) {
+      const iso=String(date||"").trim().match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/)?.[1];
+      if(!iso)return "";
+      const dt=new Date(iso+"T00:00:00Z");
+      return !Number.isNaN(dt.getTime())&&dt.toISOString().slice(0,10)===iso?readableDate.format(dt):"";
+    }
+    async function loadChapterText(target,path) {
+      try {
+        const response=await fetch(path,{cache:"no-cache"});
+        if(!response.ok)throw Error("The chapter could not be opened");
+        const data=await response.json();
+        if(!Array.isArray(data.blocks)||!data.blocks.length)throw Error("The chapter has no text");
+        const nodes=[];
+        for(const b of data.blocks) {
+          if(!b||typeof b!=="object")continue;
+          if(b.kind==="table"&&Array.isArray(b.rows)) {
+            const wrapper=el("div","chapter-table-wrap"), table=el("table","chapter-study-table");
+            b.rows.forEach((row,i)=>{
+              if(!Array.isArray(row))return;
+              const tr=el("tr");
+              row.forEach((cell)=>tr.appendChild(el(i===0?"th":"td","writing-text",String(cell))));
+              table.appendChild(tr);
+            });
+            wrapper.appendChild(table);nodes.push(wrapper);
+          }else if(typeof b.text==="string"){
+            const node=b.kind==="heading"?el("h3","chapter-section-title",b.text):el("p","writing-text",b.kind==="bullet"?"• "+b.text:b.text);
+            nodes.push(node);
+          }
+        }
+        if(!nodes.length)throw Error("The chapter has no text");
+        target.replaceChildren(...nodes);
+      }catch(_){target.textContent="The notes couldn’t load here. You can still open the original in Notion.";}
+    }
+
     function renderList() {
       const q = document.getElementById("searchInput").value.toLowerCase().trim();
       const box = document.getElementById("entryList");
@@ -482,7 +526,7 @@
         t.textContent = e.title;
         const sub = document.createElement("div");
         sub.className = "entry-sub";
-        sub.textContent = e.scripture || e.book || e.date || "";
+        sub.textContent = e.scripture || e.book || displayStudyDate(e.date);
         card.append(badge, t, sub);
         box.appendChild(card);
       });
@@ -551,10 +595,11 @@
 
       const head = el("div", "reader-head");
       const left = el("div");
-      left.appendChild(el("span", "status-pill", item.status || "reviewed"));
+      const chapterText=chapterTextRoutes.get(item.id);
+      left.appendChild(el("span", "status-pill", chapterText ? "Study complete" : item.status || "reviewed"));
       left.appendChild(el("h2", "reader-title", item.title));
 
-      const metaParts = [item.scripture, item.book, item.date].filter(Boolean);
+      const metaParts = [item.scripture, item.book, displayStudyDate(item.date), chapterText ? "Chapter read" : ""].filter(Boolean);
       if (metaParts.length) {
         const meta = el("div", "", metaParts.join("  |  "));
         meta.style.cssText = "font-size:13px;color:var(--muted);";
@@ -589,7 +634,14 @@
         { cls: "box peach", title: "How I Can Apply It", val: item.application },
         { cls: "box pink full", title: "My Prayer", val: item.prayer }
       ];
-      sections.forEach((s) => {
+      if (chapterText) {
+        const notes=el("article","box pink full chapter-study");
+        notes.appendChild(el("h3","chapter-study-title","Chapter study notes"));
+        const body=el("div","chapter-body","Opening the chapter notes…");
+        notes.appendChild(body);
+        bento.appendChild(notes);
+        loadChapterText(body,chapterText);
+      } else sections.forEach((s) => {
         if (!s.val) return;
         const box = el("div", s.cls);
         const isNotice = item.source === "notion" && s.val === "Synced from your Notion library. Tap open full study in notion to view all blocks.";
