@@ -3,7 +3,11 @@ const fs = require("fs");
 const TOKEN = process.env.NOTION_TOKEN;
 const DB_IDS = (process.env.NOTION_DB_IDS || "")
   .split(",")
-  .map((id) => id.trim().replace(/-/g, ""))
+  .map((raw) => {
+    const clean = raw.trim().split("?")[0];
+    const match = clean.match(/([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+    return match ? match[1].replace(/-/g, "") : "";
+  })
   .filter(Boolean);
 
 if (!TOKEN || !DB_IDS.length) {
