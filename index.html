@@ -1699,7 +1699,7 @@ function showQuest(s){
     (s.topics&&s.topics.length?'<div class="chips">'+s.topics.map(function(t){return '<span class="chip static">'+esc(t)+'</span>'}).join('')+'</div>':'')+
     '<div class="modal-actions">'+(s.book&&bookByName[s.book]?'<button class="btn" data-book="'+esc(s.book)+'"><span class="px-ico" data-ico="book"></span>'+esc(s.book)+' item card</button>':'')+
     (ch&&ch.url?'<a class="btn" href="'+esc(ch.url)+'" target="_blank" rel="noopener">'+esc(s.book+' '+s.ch)+' chapter page &#8599;</a>':'')+
-    '<a class="btn primary" href="'+esc(s.url||CFG_SITE())+'" target="_blank" rel="noopener">'+(s.url?'Read the full study':'Read on my site')+' &#8599;</a></div>');
+    (s.url?'<a class="btn primary" href="'+esc(s.url)+'" target="_blank" rel="noopener">Read full study in Notion</a>':'')+'</div>');
 }
 var qState={type:'all',q:'',book:null,shelf:''};
 function renderBosses(){
