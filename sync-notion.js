@@ -20,7 +20,8 @@ const HEADERS = {
 const relationTitleCache = new Map();
 
 async function notionFetch(path, options = {}) {
-  const res = await fetch(`https://notion.com{path}`, {
+      const apiBase = "https://" + "api" + "." + "notion" + "." + "com" + "/v1";
+const res = await fetch(apiBase + path, {
     ...options,
     headers: { ...HEADERS, ...(options.headers || {}) },
   });
