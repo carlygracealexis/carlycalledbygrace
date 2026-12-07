@@ -1,1 +1,19 @@
-{"tracks":[]}
+{
+  "tracks": [
+    {
+      "title": "I Broke the Cycle",
+      "artist": "CarlyGraceAlexis",
+      "src": "music/I Broke the Cycle.mp3"
+    },
+    {
+      "title": "In the Void",
+      "artist": "CarlyGraceAlexis",
+      "src": "music/In The Void.mp3"
+    },
+    {
+      "title": "No Other Name",
+      "artist": "CarlyGraceAlexis",
+      "src": "music/No Other Name.mp3"
+    }
+  ]
+}
