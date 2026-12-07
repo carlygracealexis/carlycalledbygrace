@@ -31,8 +31,7 @@ async function notionFetch(path, options = {}) {
     headers: { ...HEADERS, ...(options.headers || {}) },
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error("Notion API " + res.status + " on " + path + ": " + text);
+    throw new Error("Notion API returned HTTP " + res.status);
   }
   return res.json();
 }
@@ -124,10 +123,17 @@ async function queryAllPages(dbId) {
   const studies = [];
   const seenPageIds = new Set();
 
-  for (const dbId of DB_IDS) {
-    console.log("Syncing database " + dbId + "...");
-    const { dbTitle, pages } = await queryAllPages(dbId);
-    console.log("  -> " + dbTitle + ": " + pages.length + " page(s)");
+  for (const [index, dbId] of DB_IDS.entries()) {
+    const label = "Database " + (index + 1) + "/" + DB_IDS.length;
+    let source;
+    try {
+      source = await queryAllPages(dbId);
+    } catch (error) {
+      throw new Error(label + ": " + error.message);
+    }
+    const { dbTitle, pages } = source;
+    console.log(label + ": " + pages.length + " reviewed page(s)");
+
 
     for (const page of pages) {
       const props = page.properties || {};
