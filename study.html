@@ -344,6 +344,12 @@
       return false;
     }
 
+    function isWidgetActivity(item) {
+      const activityTable = "my weekly check-in — activity";
+      const key = (value) => String(value || "").trim().toLowerCase();
+      return [item.type, item.folder, item.binder].some((value) => key(value) === activityTable);
+    }
+
     function detectKind(item) {
       const text = ((item.folder || "") + " " + (item.type || "")).toLowerCase();
       if (text.includes("book vault")) return "book";
@@ -393,6 +399,7 @@
               id: s.id,
               source: "notion",
               kind: detectKind(s),
+              widgetActivity: isWidgetActivity(s),
               status: s.reviewed === true ? "Reviewed" : s.reviewed === false ? "In Progress" : "Synced from Notion",
               title: s.title,
               folder: s.folder || "CCBG | BIBLE HUB",
@@ -416,8 +423,8 @@
       const req = new URLSearchParams(window.location.search).get("id");
       if (req && entries.some((e) => e.id === req)) {
         activeId = req;
-      } else if (entries.length) {
-        activeId = entries[0].id;
+      } else {
+        activeId = entries.find((entry) => !entry.widgetActivity)?.id || "";
       }
       renderList();
       renderReader();
@@ -445,6 +452,7 @@
       const box = document.getElementById("entryList");
       box.innerHTML = "";
       const shown = entries.filter((e) => {
+        if (e.widgetActivity) return false;
         if (filterKind !== "all" && e.kind !== filterKind) return false;
         if (!q) return true;
         return [e.title, e.scripture, e.book, e.folder, e.verseText].join(" ").toLowerCase().includes(q);
