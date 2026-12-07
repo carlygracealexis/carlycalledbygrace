@@ -10,6 +10,7 @@ const parseDatabaseIds = (value) => [...new Set((value || "")
   })
   .filter(Boolean).map((id) => id.toLowerCase()))];
 const DB_IDS = parseDatabaseIds(process.env.NOTION_DB_IDS);
+const HUB_DATABASE_IDS = new Set(DB_IDS);
 
 if (!TOKEN || !DB_IDS.length) {
   console.error("Missing NOTION_TOKEN or NOTION_DB_IDS secret.");
@@ -45,6 +46,8 @@ async function resolveRelationTitles(ids) {
     }
     try {
       const page = await notionFetch("/pages/" + id);
+      const parentDb = page.parent?.database_id;
+      if (typeof parentDb !== "string" || !HUB_DATABASE_IDS.has(parentDb.replace(/-/g, "").toLowerCase())) continue;
       const props = page.properties || {};
       const titleProp = Object.values(props).find((p) => p.type === "title");
       const title =
@@ -95,24 +98,26 @@ async function queryAllPages(dbId) {
       reviewedMatches[0][1]?.type !== "checkbox" || !reviewedMatches[0][1]?.id) {
     throw new Error("Each configured database must have one Reviewed checkbox. Nothing was published.");
   }
-  const [reviewedName, reviewedProperty] = reviewedMatches[0];
+  const reviewedProperty = reviewedMatches[0][1];
 
   let results = [];
   let cursor = undefined;
   do {
     const body = { page_size: 100 };
-    body.filter = { property: reviewedName, checkbox: { equals: true } };
     if (cursor) body.start_cursor = cursor;
     const data = await notionFetch("/databases/" + dbId + "/query", {
       method: "POST",
       body: JSON.stringify(body),
     });
     if (!Array.isArray(data.results)) throw new Error("Unexpected Notion query response.");
-    results = results.concat(data.results.filter((page) =>
-      Object.values(page.properties || {}).some((prop) =>
-        prop.id === reviewedProperty.id && prop.type === "checkbox" && prop.checkbox === true
-      )
-    ));
+    for (const page of data.results) {
+      if (page.archived || page.in_trash) continue;
+      const status = Object.values(page.properties || {}).find((prop) =>
+        prop.id === reviewedProperty.id && prop.type === "checkbox" && typeof prop.checkbox === "boolean"
+      );
+      if (!status) throw new Error("A returned row has no valid Reviewed value.");
+      results.push({ page, reviewed: status.checkbox });
+    }
     cursor = data.has_more ? data.next_cursor : undefined;
   } while (cursor);
 
@@ -132,10 +137,10 @@ async function queryAllPages(dbId) {
       throw new Error(label + ": " + error.message);
     }
     const { dbTitle, pages } = source;
-    console.log(label + ": " + pages.length + " reviewed page(s)");
+    console.log(label + ": " + pages.length + " page(s), " + pages.filter((entry) => entry.reviewed).length + " reviewed");
 
 
-    for (const page of pages) {
+    for (const { page, reviewed } of pages) {
       const props = page.properties || {};
       const titleProp = Object.values(props).find((p) => p.type === "title");
       const title = plainText(titleProp?.title);
@@ -161,6 +166,8 @@ async function queryAllPages(dbId) {
       studies.push({
         id: page.id,
         title,
+        reviewed,
+        reviewStatus: reviewed ? "Reviewed" : "In Progress",
         type: getPropValue(props, ["Type", "Study Type"]) || cleanDbName,
         folder: folder || cleanDbName,
         binder: binder || cleanDbName,
