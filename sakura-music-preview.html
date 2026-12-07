@@ -9,7 +9,7 @@ let tracks=[],current=-1,version=0;
 function parsePlaylist(data){
  if(!Array.isArray(data?.tracks))throw Error("Invalid playlist");
  return data.tracks.slice(0,250).flatMap(t=>{
-  if(typeof t?.title!=="string"||!t.title.trim()||typeof t.src!=="string"||!/^music\/[a-z0-9][a-z0-9._-]*\.(?:mp3|m4a|ogg|wav|opus|webm)$/i.test(t.src))return [];
+  if(typeof t?.title!=="string"||!t.title.trim()||typeof t.src!=="string"||!/^music\/[a-z0-9][a-z0-9 ._-]*\.(?:mp3|m4a|ogg|wav|opus|webm)$/i.test(t.src))return [];
   return [{title:t.title.trim().slice(0,160),artist:typeof t.artist==="string"?t.artist.trim().slice(0,100):"",src:t.src}];
  });
 }
