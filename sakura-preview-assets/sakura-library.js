@@ -56,13 +56,32 @@ function card(label,desc,to,color="--pink",meta=""){
 function validNotionLink(raw){
  try{const u=new URL(raw);if(u.protocol!=="https:"||u.username||u.password||u.port||!(/^(?:app\.)?notion\.com$|^(?:www\.)?notion\.so$|^[a-z0-9-]+\.notion\.site$/i.test(u.hostname)))return "";return u.href;}catch{return "";}
 }
+const BIBLE_BOOK_ORDER="Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther|Job|Psalms|Proverbs|Ecclesiastes|Song of Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation".split("|");
+const BOOK_RANK=new Map(BIBLE_BOOK_ORDER.map((book,rank)=>[book.toLowerCase(),rank]));
+function chapterOrder(item){
+ const parsed=match(item.title||"").match(/^(.+?)\s+(\d+)\s*$/);
+ const bookKey=(s)=>{let n=match(s||"").replace(/^\d{1,2}\s*[-–—.:]\s*/,"").replace(/^([123])(?=[a-z])/,"$1 ");
+  if(n==="psalm")n="psalms";
+  if(n==="song of songs"||n==="canticles")n="song of solomon";
+  return n;
+ };
+ const rank=BOOK_RANK.get(bookKey(item.book))??BOOK_RANK.get(bookKey(parsed?.[1]))??BIBLE_BOOK_ORDER.length;
+ const n=Number(/^\d+$/.test(item.chapter||"")?item.chapter:parsed?.[2]);
+ return [rank,Number.isInteger(n)&&n>0&&n<=150?n:999];
+}
+function compareChapters(a,b){
+ const [ar,an]=chapterOrder(a),[br,bn]=chapterOrder(b);
+ return ar-br||an-bn||a.title.localeCompare(b.title,"en",{numeric:true});
+}
+
 function importFeed(payload){
  if(!Array.isArray(payload?.studies))throw Error("Invalid export");
  const index=new Map(), groups=new Map();
  for(const row of payload.studies){
   const id=idOf(row?.id),title=text(row?.title); if(!id||!title||index.has(id))continue;
   const folder=text(row.folder)||text(row.type)||"Bible Hub";
-  const binder=text(row.binder)||folder, notebook=text(row.notebook);
+  const storedBinder=text(row.binder)||folder, notebook=text(row.notebook);
+  const binder=match(folder)==="chapter database"&&BIBLE_BOOK_ORDER[chapterOrder(row)[0]]==="Revelation"?"Revelation":storedBinder;
   const item={id,title,folder,binder,notebook,book:text(row.book),chapter:text(row.chapter,90),ref:text(row.scripture),summary:text(row.summary,6000),type:text(row.type),entryKind:text(row.entryKind),reviewed:row.reviewed,date:text(row.date,80),url:validNotionLink(row.url),tags:Array.isArray(row.tags)?row.tags.map(t=>text(t,100)).filter(Boolean):[]};
   item.search=match([title,folder,binder,notebook,item.book,item.chapter,item.ref,item.summary,item.type,...item.tags].join(" "));
   item.resource=resourceGroup(item);item.entryType=findEntry(item);
@@ -74,7 +93,15 @@ function importFeed(payload){
  }
  const sort=(a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base",numeric:true});
  const ordered=[...groups.values()].sort(sort);
- ordered.forEach((f,i)=>{f.i=i;f.color=PALETTE[i%PALETTE.length];f.ordered=[...f.binders.values()].sort(sort);f.ordered.forEach((b,j)=>{b.i=j;b.ordered=[...b.notebooks].sort((a,b)=>a[0].localeCompare(b[0]));});});
+ ordered.forEach((f,i)=>{
+  f.i=i;f.color=PALETTE[i%PALETTE.length];f.ordered=[...f.binders.values()].sort(sort);
+  const isChapterShelf=match(f.name)==="chapter database";
+  f.ordered.forEach((b,j)=>{
+   b.i=j;b.ordered=[...b.notebooks].sort((a,b)=>a[0].localeCompare(b[0]));
+   if(isChapterShelf){b.items.sort(compareChapters);for(const [,rows] of b.ordered)rows.sort(compareChapters);}
+  });
+  if(isChapterShelf)f.ordered.sort((a,b)=>chapterOrder(a.items[0])[0]-chapterOrder(b.items[0])[0]||sort(a,b));
+ });
  return {items:[...index.values()],byId:index,groups:ordered,reading:readProgress(payload.chapters),asOf:text(payload.updatedAt,80)};
 }
 async function loadFeed(){
@@ -175,7 +202,7 @@ function render(moveFocus=false){
  const active=["folder","shelf"].includes(route)?"library":route==="note"?(state.lastFinder==="resources"?"resources":"notes"):["template","draft"].includes(route)?"templates":route;
  nav.querySelectorAll("a").forEach(x=>{if(x.getAttribute("href")==="#"+active)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current");});
  nav.classList.remove("opened");menu.setAttribute("aria-expanded","false");
- const f=state.groups[safeIndex(a||"")],binder=f?.ordered[safeIndex(b||"")],notebook=c!==undefined?binder?.ordered[safeIndex(c)]:null;
+ const f=state.groups[safeIndex(a||"")],binder=f?.ordered.find(value=>value.i===safeIndex(b||"")),notebook=c!==undefined?binder?.ordered[safeIndex(c)]:null;
  if(["dashboard","library","folder","shelf","notes","resources","note"].includes(route)&&state.load!=="ready"){
   view.innerHTML='<h1>Study Library</h1>'+feedMessage()+'<p><a href="#templates">You can still try the writing templates.</a></p>';
   document.getElementById("retry")?.addEventListener("click",loadFeed);
