@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>CCBG Profile Player</title><style>
+*{box-sizing:border-box}body{margin:0;padding:clamp(.8rem,5vw,2rem);background:#fff0f7;color:#331d40;font:1rem system-ui,sans-serif}main{max-width:35rem;margin:auto}a{color:#692150}.window{margin:1rem 0;border:2px solid #795188;border-radius:16px;overflow:hidden;background:linear-gradient(140deg,#f8c8e1,#fff0f7 60%,#e1dcff);box-shadow:inset 0 0 0 3px #fff9,0 6px 0 #a86f8c38}.bar{margin:0;padding:.6rem .8rem;font:bold 1rem monospace;letter-spacing:.09em;background:linear-gradient(105deg,#b8c3ff,#ffd4e3,#aed1ff);border-bottom:1px solid #795188}.inside{padding:clamp(.7rem,3vw,1rem)}.lcd{background:#21172d;color:#ffe6fb;border:2px solid #a166a5;border-radius:9px;padding:.8rem;min-height:5rem;font:1rem monospace;overflow-wrap:anywhere}.lcd small{display:block;color:#edbbf5}.lcd strong{display:block;font-size:1.2rem}audio{width:100%;margin:.7rem 0}.buttons{display:flex;flex-wrap:wrap;gap:.5rem}button{min-height:44px;color:#321a43;font:inherit;cursor:pointer;border:1px solid #815a90;background:linear-gradient(#fff,#e7d7f5);padding:.35rem .7rem}.buttons button{flex:1;border-radius:999px;white-space:nowrap;font-weight:650}button:disabled{opacity:.65;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #6442a2;outline-offset:2px}ol{margin:0;padding-left:1.65rem;list-style:decimal-leading-zero}li{margin:.25rem 0}li button{border-radius:7px;text-align:left;width:100%;overflow-wrap:anywhere}li button[aria-current="true"]{background:#f6bfdd;font-weight:bold}#message{margin:0.6rem 0 0}#message:empty{margin:0}
+</style></head><body><main><a href="./sakura-study-preview.html#dashboard">← Study Dashboard</a><section class="window" aria-labelledby="title"><h1 class="bar" id="title">♡ CCBG PROFILE PLAYER ✦</h1><div class="inside"><div class="lcd"><small>NOW SELECTED</small><strong id="track">Loading playlist…</strong><span id="artist"></span><small id="clock" aria-hidden="true">0:00 / –:––</small></div><audio id="audio" controls preload="none" aria-label="Playback, seek, and volume"></audio><div class="buttons"><button id="prev" disabled>⏮ Previous</button><button id="play" disabled>▶ Play</button><button id="next" disabled>Next ⏭</button></div><p id="message" role="status"></p></div></section><section class="window" aria-labelledby="listTitle"><h2 class="bar" id="listTitle">♡ THE PLAYLIST</h2><div class="inside"><p id="empty">Loading tracks…</p><ol id="songs"></ol></div></section></main>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const audio=el("audio"),play=el("play"),prev=el("prev"),next=el("next"),songs=el("songs");
+let tracks=[],current=-1,version=0;
+function parsePlaylist(data){
+ if(!Array.isArray(data?.tracks))throw Error("Invalid playlist");
+ return data.tracks.slice(0,250).flatMap(t=>{
+  if(typeof t?.title!=="string"||!t.title.trim()||typeof t.src!=="string"||!/^music\/[a-z0-9][a-z0-9 ._-]*\.(?:mp3|m4a|ogg|wav|opus|webm)$/i.test(t.src))return [];
+  return [{title:t.title.trim().slice(0,160),artist:typeof t.artist==="string"?t.artist.trim().slice(0,100):"",src:t.src}];
+ });
+}
+function fmt(n){return Number.isFinite(n)&&n>=0?Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0"):"–:––";}
+function refresh(){play.textContent=audio.paused||audio.ended?"▶ Play":"Ⅱ Pause";el("clock").textContent=fmt(audio.currentTime)+" / "+fmt(audio.duration);}
+function start(){
+ const requested=version;
+ audio.play().catch(e=>{if(requested===version&&e?.name!=="AbortError")el("message").textContent="This track couldn’t play. Try again or choose another song.";});
+}
+function choose(i,shouldPlay){
+ if(i<0||i>=tracks.length)return;
+ const t=tracks[i];++version;el("message").textContent="";
+ if(current!==i)audio.setAttribute("src",t.src);
+ current=i;el("track").textContent=t.title;el("artist").textContent=t.artist;
+ for(const b of songs.querySelectorAll("button"))b.setAttribute("aria-current",String(Number(b.dataset.index)===i));
+ play.disabled=false;prev.disabled=i===0;next.disabled=i===tracks.length-1;refresh();if(shouldPlay)start();
+}
+function render(){
+ el("empty").hidden=tracks.length>0;
+ if(!tracks.length){el("track").textContent="No track selected";el("empty").textContent="Songs are coming soon.";return;}
+ tracks.forEach((t,i)=>{const li=document.createElement("li"),b=document.createElement("button");b.type="button";b.dataset.index=String(i);b.textContent=t.title+(t.artist?" · "+t.artist:"");b.addEventListener("click",()=>choose(i,true));li.append(b);songs.append(li);});choose(0,false);
+}
+play.addEventListener("click",()=>{if(current<0)return;if(audio.paused||audio.ended)start();else audio.pause();});
+prev.addEventListener("click",()=>choose(current-1,true));next.addEventListener("click",()=>choose(current+1,true));
+for(const event of ["play","pause","timeupdate","durationchange","emptied"])audio.addEventListener(event,refresh);
+audio.addEventListener("ended",()=>{if(current+1<tracks.length)choose(current+1,true);else refresh();});
+audio.addEventListener("error",()=>{if(current>=0&&audio.error)el("message").textContent="This audio file is unavailable. Choose another song.";refresh();});
+async function load(){
+ try{const result=await fetch("./sakura-music-playlist.json",{cache:"no-cache"});if(!result.ok)throw Error();tracks=parsePlaylist(await result.json());render();}
+ catch{el("track").textContent="Playlist unavailable";el("empty").textContent="The playlist didn’t load. Try reloading the page.";}
+}
+load();
+</script></body></html>
