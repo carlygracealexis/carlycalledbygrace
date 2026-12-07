@@ -196,6 +196,8 @@
     }
     .cover-banner img { position:relative; width:100%; height:100%; object-fit:cover; display:block; }
     .cover-banner img[hidden] { display:none; }
+    .cover-banner.has-collection-cover { height:auto; aspect-ratio:var(--collection-ratio); }
+    .cover-banner.has-collection-cover img { position:absolute; inset:0; object-fit:contain; }
     .reader-head {
       display: flex;
       justify-content: space-between;
@@ -405,7 +407,7 @@
               folder: s.folder || "CCBG | BIBLE HUB",
               book: s.book || "",
               scripture: s.scripture || "",
-              cover: "./cover-cherry-blossom-bible-study.png",
+              cover: collectionCover(s),
               verseText: s.summary || "Synced from your Notion library. Tap open full study in notion to view all blocks.",
               keyPoints: "",
               teaching: "",
@@ -499,10 +501,24 @@
       ["./cover-bloom-where-planted.png", "cover-mint"],
       ["./cover-pastel-cherry-blossom-psalm46-10.png", "cover-peach"]
     ]);
+    const collectionArt = new Map([
+      ["./study-covers/the-study.png", { alt: "The Study", ratio: "1983 / 793" }],
+      ["./study-covers/chapter-database.png", { alt: "Chapter Database", ratio: "3 / 1" }],
+      ["./study-covers/bible-player-cards.png", { alt: "Bible Player Cards", ratio: "720 / 353" }]
+    ]);
+    function collectionCover(item) {
+      const labels = [item.type, item.folder].map((v) => String(v || "").trim().toLowerCase());
+      if (item.entryKind === "chapter" || labels.includes("chapter database")) return "./study-covers/chapter-database.png";
+      if (labels.includes("bible player cards")) return "./study-covers/bible-player-cards.png";
+      return "./study-covers/the-study.png";
+    }
+
     function makeStudyCover(cover) {
-      const original = typeof cover === "string" ? cover.trim() : "";
+      const savedCover = typeof cover === "string" ? cover.trim() : "";
+      const original = (!savedCover || /^(?:\.\/)?cover-cherry-blossom-bible-study\.png$/i.test(savedCover)) ? "./study-covers/the-study.png" : savedCover;
       const normalized = original && !original.startsWith("./") ? "./" + original : original;
       const theme = defaultCoverThemes.get(normalized);
+      const collection = collectionArt.get(normalized);
       const banner = el("div", "cover-banner " + (theme || "cover-sakura"));
       const art = el("div", "cover-art", "✦ ✿ ✧");
       art.setAttribute("aria-hidden", "true");
@@ -512,8 +528,11 @@
           const imageUrl = new URL(original, location.href);
           if (imageUrl.protocol === "https:" && !imageUrl.username && !imageUrl.password) {
             const img = document.createElement("img");
-            img.alt = "Study cover"; img.hidden = true;
-            img.addEventListener("load", () => { img.hidden = false; });
+            img.alt = collection ? collection.alt + " cover" : "Study cover"; img.hidden = true;
+            img.addEventListener("load", () => {
+              if (collection) { banner.style.setProperty("--collection-ratio", collection.ratio); banner.classList.add("has-collection-cover"); }
+              img.hidden = false;
+            });
             img.addEventListener("error", () => { img.remove(); });
             banner.appendChild(img);
             img.src = imageUrl.href;
