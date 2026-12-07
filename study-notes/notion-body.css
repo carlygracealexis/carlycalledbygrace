@@ -10,3 +10,11 @@
 .notion-table-scroll th,.notion-table-scroll td{border:1px solid #d4bddb;padding:.45em;text-align:start;vertical-align:top}
 .notion-table-scroll th{background:#f6e9f6}.notion-page-body pre{overflow:auto;white-space:pre}.notion-body-footnote{margin-top:1rem;font:400 .82rem/1.45 system-ui,sans-serif;color:#695264}
 @media(max-width:740px){.notion-columns{grid-auto-flow:row;grid-auto-columns:auto;gap:.35rem}}
+
+.notion-equation-block{margin:1.1rem 0 .5rem;line-height:1.45}
+.notion-equation{display:inline;white-space:pre-wrap}
+.notion-equation-box{display:inline;padding:.12em .35em;border-radius:.26em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.notion-eq-mono{font-family:ui-monospace,"Cascadia Mono","Courier New",monospace}
+.notion-eq-sans{font-family:system-ui,sans-serif}.notion-eq-serif{font-family:Georgia,serif}
+.notion-equation-unavailable{color:#695264;font-size:.84em;font-style:italic}
+.notion-callout-icon{margin-inline-end:.45em}

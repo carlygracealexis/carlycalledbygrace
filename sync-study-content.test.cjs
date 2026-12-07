@@ -38,3 +38,25 @@ test("propagates a failed child request instead of returning a partial body",asy
   await assert.rejects(readBody(bad,key(1)),/HTTP 503/);
   await assert.rejects(readBody(bad,key(1),{maxRequests:1}),/budget/);
 });
+
+test("retains callout color, emoji, and both kinds of decorative equations",async()=>{
+  const call=block(12,"callout",{color:"pink_background",icon:{type:"emoji",emoji:"🌸"},rich_text:[{type:"equation",equation:{expression:"\\large Label"},annotations:{color:"blue"}}]});
+  const math=block(13,"equation",{expression:"\\texttt{Notes}"});
+  const data=await readBody(async()=>({results:[call,math]}),key(1));
+  assert.equal(data.blocks[0].color,"pink_background");
+  assert.equal(data.blocks[0].icon,"🌸");
+  assert.equal(data.blocks[0].text[0].equation,true);
+  assert.equal(data.blocks[0].text[0].color,"blue");
+  assert.equal(data.blocks[1].expression,"\\texttt{Notes}");
+});
+test("renders the supported decorative grammar, but refuses HTML, URLs and arbitrary CSS",()=>{
+  require("./study-notes/notion-body.js");
+  const run=globalThis.NotionStudyBody.decorative;
+  const p=run("\\colorbox{#f7c2}{\\color{#c98276}{\\large{~\\texttt{SECTION~LABEL}~}}}");
+  assert.equal(p[0].box,"#f7c2");
+  assert.ok(p[0].children.some(x=>x.style.font==="mono" && x.text.includes("SECTION")));
+  assert.equal(run("\\href{https://example.invalid}{outside link}"),null);
+  assert.equal(run("\\color{red;position:absolute}unsafe"),null);
+  assert.equal(run("<script>unsafe</script>"),null);
+  assert.equal(run("\\text{unclosed"),null);
+});

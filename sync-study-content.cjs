@@ -9,6 +9,10 @@ const idKey = id => typeof id === "string" ? id.replace(/-/g,"").toLowerCase() :
 const textTypes = new Set(["paragraph","heading_1","heading_2","heading_3","bulleted_list_item","numbered_list_item","to_do","toggle","quote","callout","code"]);
 const containers = new Set(["column_list","column","table"]);
 const STRUCTURAL = new Set(["child_database","child_page","link_to_page","synced_block","breadcrumb","table_of_contents","link_preview","embed","bookmark","image","video","audio","file","pdf","unsupported"]);
+const colors=new Set(["gray","brown","orange","yellow","green","blue","purple","pink","red"]);
+function color(value) {
+  return typeof value==="string" && colors.has(value.replace(/_background$/,"")) ? value : undefined;
+}
 const flags = ["bold","italic","strikethrough","underline","code"];
 function rich(parts) {
   if (!Array.isArray(parts)) return [];
@@ -16,7 +20,8 @@ function rich(parts) {
   // expiring signed download or a reference outside the approved Hub.
   return parts.filter(p=>p?.type==="text" || p?.type==="equation")
     .map(p=>({text:String(p.type==="equation" ? p.equation?.expression||"" : p.plain_text??p.text?.content??""),
-      marks:flags.filter(k=>p.annotations?.[k]===true)})).filter(p=>p.text);
+      marks:flags.filter(k=>p.annotations?.[k]===true), ...(p.type==="equation"?{equation:true}:{}),
+      ...(color(p.annotations?.color)?{color:p.annotations.color}:{})})).filter(p=>p.text);
 }
 async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=16}={}) {
   const key=idKey(id);
@@ -39,10 +44,17 @@ async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=
         const id=idKey(b?.id),type=b?.type;
         if (b?.object!=="block" || !/^[a-f0-9]{32}$/.test(id)) throw Error("Unexpected content block.");
         const a=b[type]||{};
+        if(type==="equation") {
+          const expression=typeof a.expression==="string"?a.expression.trim():"";
+          if(expression)out.push({type,expression,...(color(a.color)?{color:a.color}:{})});
+          continue;
+        }
         if (type==="divider") {out.push({type});continue}
         if (type==="table_row") {out.push({type,cells:(Array.isArray(a.cells)?a.cells:[]).map(rich)});continue}
         if (!textTypes.has(type) && !containers.has(type)) {omit(type);continue}
         const node={type};
+        if(color(a.color))node.color=a.color;
+        if(type==="callout" && a.icon?.type==="emoji" && typeof a.icon.emoji==="string" && /^[^\x00-\x1f<>]{1,24}$/u.test(a.icon.emoji))node.icon=a.icon.emoji;
         if(textTypes.has(type)) node.text=rich(a.rich_text);
         if(type==="to_do") node.checked=a.checked===true;
         if(type==="table"){node.header=a.has_column_header===true;node.rowHeader=a.has_row_header===true;}
@@ -59,7 +71,7 @@ async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=
   return {version:1,blocks:body,omitted:Object.fromEntries(omitted)};
 }
 function renderedCount(blocks){
-  return blocks.reduce((total,b)=>total+(b.text?.some(r=>r.text.trim())||b.cells?.some(c=>c.some(r=>r.text.trim()))?1:0)+renderedCount(b.children||[]),0)
+  return blocks.reduce((total,b)=>total+(b.expression||b.text?.some(r=>r.text.trim())||b.cells?.some(c=>c.some(r=>r.text.trim()))?1:0)+renderedCount(b.children||[]),0)
 }
 // Only page IDs already validated by the main metadata export can be read.
 // Fail the export before writing rather than publishing partly fetched pages.
