@@ -247,6 +247,7 @@ async function queryAllPages({ id, reviewedProperty }) {
       studies.push({
         id: page.id,
         title,
+        database: cleanDbName,
         reviewed,
         reviewStatus: reviewed ? "Reviewed" : "In Progress",
         type: getPropValue(props, ["Type", "Study Type"]) || cleanDbName,
@@ -273,6 +274,7 @@ async function queryAllPages({ id, reviewedProperty }) {
   const output = {
     updatedAt: new Date().toISOString(),
     count: studies.length,
+    databases: [...new Set(databases.map(({dbTitle}) => dbTitle.replace(/^✦\s*/, "").trim()).filter(Boolean))],
     chapters: Object.fromEntries(Object.entries(chapterProgress).map(([book, rows]) =>
       [book, [...rows.values()].sort((a,b) => a.ch-b.ch)])),
     studies,
