@@ -64,6 +64,13 @@ async function resolveRelationTitles(ids) {
   return names;
 }
 
+function chapterBookKey(label) {
+  const normalized = label.toLowerCase();
+  if (normalized === "psalm") return "psalms";
+  if (normalized === "song of songs") return "song of solomon";
+  return normalized;
+}
+
 function plainText(arr) {
   return (arr || []).map((t) => t.plain_text).join("").trim();
 }
@@ -162,6 +169,7 @@ async function queryAllPages({ id, reviewedProperty }) {
 
 (async () => {
   const studies = [];
+  const chapterProgress = Object.create(null);
   const seenPageIds = new Set();
 
   const databases = [];
@@ -199,7 +207,15 @@ async function queryAllPages({ id, reviewedProperty }) {
       let binder = getPropValue(props, ["Binder", "Section", "Group"]);
       let notebook = getPropValue(props, ["Notebook", "Collection"]);
       let book = getPropValue(props, ["Book", "Bible Book", "The Book Vault"]);
+      const cleanDbName = dbTitle.replace(/^✦\s*/, "").trim();
+      const isChapter = /^Chapter Database$/i.test(cleanDbName);
+      const isStudy = /^(NOTES DATABASE|Devotions & Sermon Notes|Word Studies|Verse map|Praying the Word)$/i.test(cleanDbName);
+      const scripture = getPropValue(props, ["Scripture", "Verse", "Passage", "Reference"]);
       let chapter = getPropValue(props, ["Chapter", "Chapter #", "Chapters"]);
+      const linkedChapters = isStudy
+        ? getPropValue(props, ["✦ Chapter Database", "Chapter Database"])
+        : "";
+      let chapterBooks = [];
 
       if (Array.isArray(folder)) folder = (await resolveRelationTitles(folder))[0] || "";
       if (Array.isArray(binder)) binder = (await resolveRelationTitles(binder))[0] || "";
@@ -207,7 +223,24 @@ async function queryAllPages({ id, reviewedProperty }) {
       if (Array.isArray(book)) book = (await resolveRelationTitles(book))[0] || "";
       if (Array.isArray(chapter)) chapter = (await resolveRelationTitles(chapter)).join(", ");
 
-      const cleanDbName = dbTitle.replace(/^✦\s*/, "").trim();
+      if (isChapter) {
+        const bookLabel = getPropValue(props, ["Book of the Bible"]);
+        const trackedBook = typeof bookLabel === "string" && bookLabel.replace(/^\d{1,2}\s*[-–.]\s*/, "").trim();
+        const match = /^(.*?)\s+(\d{1,3})$/.exec(title);
+        const sameBook = match && trackedBook && chapterBookKey(match[1]) === chapterBookKey(trackedBook);
+        if (sameBook && Number(match[2]) > 0 && Number(match[2]) <= 150) {
+          book = trackedBook;
+          chapter = match[2];
+          if (getPropValue(props, ["Chapter Read"]) === true) {
+            const readDate = getPropValue(props, ["Date"]);
+            const row = { ch: Number(chapter), url: page.url, ...(readDate ? { d: readDate } : {}) };
+            (chapterProgress[book] ||= new Map()).set(row.ch, row);
+          }
+        }
+      } else if (Array.isArray(linkedChapters)) {
+        const titles = await resolveRelationTitles(linkedChapters);
+        chapterBooks = [...new Set(titles.map((value) => /^(.*?)\s+\d{1,3}$/.exec(value)?.[1]).filter(Boolean))];
+      }
       const rawTags = getPropValue(props, ["Tags", "Topics", "Theme", "Themes"]);
       const tags = Array.isArray(rawTags) ? rawTags : rawTags ? [rawTags] : [];
 
@@ -222,7 +255,9 @@ async function queryAllPages({ id, reviewedProperty }) {
         notebook: notebook || "",
         book: String(book || ""),
         chapter: String(chapter || ""),
-        scripture: getPropValue(props, ["Scripture", "Verse", "Passage", "Reference"]) || "",
+        scripture: scripture || "",
+        entryKind: isChapter ? "chapter" : isStudy ? "study" : "catalog",
+        ...(chapterBooks.length ? { studyBooks: chapterBooks } : {}),
         summary: getPropValue(props, ["Summary", "Overview", "Takeaway", "Description"]) || "",
         tags,
         date:
@@ -238,6 +273,8 @@ async function queryAllPages({ id, reviewedProperty }) {
   const output = {
     updatedAt: new Date().toISOString(),
     count: studies.length,
+    chapters: Object.fromEntries(Object.entries(chapterProgress).map(([book, rows]) =>
+      [book, [...rows.values()].sort((a,b) => a.ch-b.ch)])),
     studies,
   };
 
