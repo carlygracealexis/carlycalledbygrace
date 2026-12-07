@@ -164,6 +164,11 @@ function dashboardMarkup(){
  '<p class="dash-sync">Read-only snapshot from Notion'+(date?' · Last synced '+esc(date):'')+'.</p></div>';
 }
 
+function plannerShortcut(folder,binder,notebook){
+ if(match(folder)!=="life planning"||match(binder)!=="notes database"||match(notebook)!=="ccbg workspace development")return "";
+ return '<div class="finder-grid">'+card("Open Planner","Open your existing Daily Quest Log.","./planner.html","--mint")+'</div>';
+}
+
 function render(moveFocus=false){
  const [type,a,b,c]=location.hash.slice(1).split("/"),route=type||"dashboard";
  const active=["folder","shelf"].includes(route)?"library":route==="note"?(state.lastFinder==="resources"?"resources":"notes"):["template","draft"].includes(route)?"templates":route;
@@ -182,7 +187,7 @@ function render(moveFocus=false){
  }else if(route==="shelf"&&binder&&(c===undefined||notebook)){
   const name=notebook?.[0]||binder.name,list=notebook?.[1]||binder.items;
   state.lastShelf=location.hash;state.lastFinder="notes";
-  view.innerHTML='<p class="crumb"><a href="#library">Library</a> / <a href="'+folderRoute(f)+'">'+esc(f.name)+'</a> / '+(notebook?'<a href="'+shelfRoute(f,binder)+'">'+esc(binder.name)+'</a> / ':'')+esc(name)+'</p><h1>'+esc(name)+'</h1>'+(!notebook&&binder.ordered.length?'<div class="folder-grid">'+binder.ordered.map((r,i)=>titleLink(r[0],fmt(r[1].length)+" entries",shelfRoute(f,binder,i),f.color)).join("")+'</div>':'')+'<div id="matches"></div>';
+  view.innerHTML='<p class="crumb"><a href="#library">Library</a> / <a href="'+folderRoute(f)+'">'+esc(f.name)+'</a> / '+(notebook?'<a href="'+shelfRoute(f,binder)+'">'+esc(binder.name)+'</a> / ':'')+esc(name)+'</p><h1>'+esc(name)+'</h1>'+(!notebook&&binder.ordered.length?'<div class="folder-grid">'+binder.ordered.map((r,i)=>titleLink(r[0],fmt(r[1].length)+" entries",shelfRoute(f,binder,i),f.color)).join("")+'</div>':'')+plannerShortcut(f.name,binder.name,notebook?.[0]||'')+'<div id="matches"></div>';
   drawResults(list,document.getElementById("matches"),false,false);
  }else if(route==="notes"){
   state.lastShelf="";state.lastFinder="notes";
