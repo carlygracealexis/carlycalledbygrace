@@ -9,11 +9,16 @@
     yellow:["#805700","#fbf1cd"], green:["#346a4e","#e1f2e8"],blue:["#315c86","#e4effa"],
     purple:["#65417f","#f2e8fa"],pink:["#963d6a","#fae7f1"],red:["#9b4243","#f8e5e4"]
   };
-  function theme(node,value,toCallout=false){
+  const nightPalette = {
+    gray:["#e1d5ec","#292536"], brown:["#ffc8b5","#382735"], orange:["#ffbc94","#42293b"],
+    yellow:["#ffe497","#392d39"], green:["#a9f5c9","#233844"], blue:["#b0e5ff","#26334d"],
+    purple:["#e2bdff","#372653"], pink:["#ffbce2","#42263f"], red:["#ffb2bb","#422533"]
+  };
+  function theme(node,value,toCallout=false,dark=false){
     if(typeof value!=="string")return;
     const name=value.replace(/_background$/,"");
     if(!Object.hasOwn(palette,name))return;
-    const [fg,bg]=palette[name];
+    const [fg,bg]=(dark?nightPalette:palette)[name];
     if(toCallout || value.endsWith("_background")){
       node.style.backgroundColor=bg;
       if(toCallout)node.style.borderLeftColor=fg;
@@ -77,7 +82,7 @@
     }
     try {const result=parse({});return result.length?result:null;}catch(_){return null;}
   }
-  function paint(host,payload) {
+  function paint(host,payload,{dark=false}={}) {
     if(!host || payload?.version!==1 || !Array.isArray(payload.blocks))return false;
     const doc=host.ownerDocument;
     const make=(tag,cls)=>{const el=doc.createElement(tag);if(cls)el.className=cls;return el};
@@ -106,7 +111,7 @@
       for (const r of Array.isArray(parts)?parts:[]) {
         if(typeof r?.text!=="string")continue;
         let node=r.equation?paintEquation(r.text):doc.createTextNode(r.text);
-        if(r.color){const tinted=make("span");theme(tinted,r.color);tinted.append(node);node=tinted;}
+        if(r.color){const tinted=make("span");theme(tinted,r.color,false,dark);tinted.append(node);node=tinted;}
         for (const [key,tag] of Object.entries(marks)) {
           if(Array.isArray(r.marks)&&r.marks.includes(key)){const wrapper=make(tag);wrapper.append(node);node=wrapper;}
         }
@@ -142,7 +147,7 @@
         if(!tag)continue;
         if (b.type==="paragraph"&&!b.text?.length&&!b.children?.length) continue;
         const el=make(tag,styles[b.type]);
-        theme(el,b.color,b.type==="callout");
+        theme(el,b.color,b.type==="callout",dark);
         if(b.type==="equation")el.append(paintEquation(b.expression));
         if(b.type==="callout"&&typeof b.icon==="string"){const icon=make("span","notion-callout-icon");icon.textContent=b.icon;icon.setAttribute("aria-hidden","true");el.append(icon);}
         if(b.type==="to_do"){

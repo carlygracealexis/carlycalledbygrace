@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>ccbg study studio | carly called by grace</title>
-  <link rel="stylesheet" href="./study-notes/notion-body.css?v=2">
+  <link rel="stylesheet" href="./study-notes/notion-body.css?v=3">
   <link rel="stylesheet" href="./study-navigation/sidebar.css?v=2">
   <style>
     @font-face {
@@ -293,7 +293,16 @@
       .bento, .grid-2 { grid-template-columns: 1fr; }
     }
   </style>
-  <link rel="stylesheet" href="./fonts/study-heading-font.css">
+  <link rel="stylesheet" href="./study-navigation/cyber-studio.css?v=1">
+  <style>
+    .reader .notion-callout{background:#2b1b42;border-color:#986eae}
+    .reader .notion-table-scroll th{background:#3d2a53}
+    .reader .notion-body-footnote,.reader .notion-equation-unavailable{color:var(--muted)}
+    .reader .chapter-body.writing-text .notion-page-body p{font-size:1em;line-height:1.55}
+    .reader .notion-page-body h3,.reader .notion-page-body h4,.reader .notion-page-body h5{font:400 11px/1.65 var(--pixel);color:#ff9fdf}
+    .reader .notion-page-body h4{color:#9ae9ff}
+    .reader .notion-page-body h5{color:#9af9c9}
+  </style>
 </head>
 <body>
   <div class="window">
@@ -327,8 +336,10 @@
     </div>
   </div>
   <script src="./study-navigation/sidebar.js?v=3"></script>
-  <script src="./study-notes/notion-body.js?v=2"></script>
+  <script src="./study-notes/notion-body.js?v=3"></script>
   <script>
+    const PUBLIC_STUDIES_INDEX = "https://carlygracealexis.notion.site/the-library?v=430f832016a280b194dd000c7aca528e&source=copy_link";
+    const NOTION_SUMMARY_NOTICE = "This entry’s full notes aren’t synced here yet. Browse completed studies in Notion for more.";
     const DB_URL = "https://" + "ccbg-planner-default-rtdb" + "." + "firebaseio" + "." + "com";
     const OWNER_PIN = "022394";
     const COVERS = [
@@ -435,7 +446,7 @@
               book: s.book || "",
               scripture: s.scripture || "",
               cover: collectionCover(s),
-              verseText: s.summary || "Synced from your Notion library. Tap open full study in notion to view all blocks.",
+              verseText: s.summary || NOTION_SUMMARY_NOTICE,
               keyPoints: "",
               teaching: "",
               reflection: "",
@@ -514,7 +525,7 @@
         }
         if(!nodes.length)throw Error("The chapter has no text");
         target.replaceChildren(...nodes);
-      }catch(_){target.textContent="The notes couldn’t load here. You can still open the original in Notion.";}
+      }catch(_){target.textContent="The notes couldn’t load here. You can browse completed studies in Notion.";}
     }
 
     function setNavSelection(button) {
@@ -736,9 +747,9 @@
 
       const right = el("div");
       right.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
-      if (item.url) {
-        const a = el("a", "nav-tab active", "open full study in notion");
-        a.href = item.url;
+      if (item.source === "notion") {
+        const a = el("a", "nav-tab active", "Browse completed studies in Notion");
+        a.href = PUBLIC_STUDIES_INDEX;
         a.target = "_blank";
         a.rel = "noopener";
         right.appendChild(a);
@@ -763,7 +774,7 @@
         { cls: "box pink full", title: "My Prayer", val: item.prayer }
       ];
       const syncedBody=el("div","chapter-body writing-text");
-      if (window.NotionStudyBody?.paint(syncedBody,item.pageContent)) {
+      if (window.NotionStudyBody?.paint(syncedBody,item.pageContent,{dark:true})) {
         const notes=el("article","box pink full chapter-study");
         notes.append(el("h3","chapter-study-title","Notion page notes"),syncedBody);
         bento.appendChild(notes);
@@ -777,7 +788,7 @@
       } else sections.forEach((s) => {
         if (!s.val) return;
         const box = el("div", s.cls);
-        const isNotice = item.source === "notion" && s.val === "Synced from your Notion library. Tap open full study in notion to view all blocks.";
+        const isNotice = item.source === "notion" && s.val === NOTION_SUMMARY_NOTICE;
         box.append(el("h3", "", s.title), el("p", isNotice ? "" : "writing-text", s.val));
         bento.appendChild(box);
       });

@@ -100,3 +100,28 @@ test("Week 1 emits seven unique callouts while retaining the real Day 4 passage"
   assert.match(JSON.stringify(body),/Colossians 1:15-17/);
   assert.equal(days.length,8);
 });
+
+test("re-running the page-body pilot replaces notes after a Notion edit without touching other entries",async()=>{
+  const ids=["42bf832016a280eda613c812616834e2","f92f832016a283b990a4812e2ff8971b"];
+  const rows=ids.map((id,i)=>({id,title:["Week 1","Genesis 6"][i]}));
+  const other={id:key(450),title:"Keep this metadata only"};
+  let version="Original";
+  const db=key(700),src=key(701);
+  const fetcher=async p=>{
+    if(p.startsWith("/blocks/")){
+      const para=block(500,"paragraph",{rich_text:[rt(version)]});
+      return {results:p.includes(ids[0])?[para,block(700,"child_database",{title:"Planned Study Schedule"})]:[para]};
+    }
+    if(p==="/databases/"+db)return {object:"database",id:db,parent:{page_id:ids[0]},title:[rt("Planned Study Schedule")],data_sources:[{id:src}]};
+    if(p==="/data_sources/"+src)return {object:"data_source",id:src,parent:{database_id:db},properties:Object.fromEntries([["Study or Course","title"],["Select","select"],["Date","date"],["Status","status"]].map(([name,type])=>[name,{type}]))};
+    if(p==="/data_sources/"+src+"/query")return {results:[]};
+    throw Error("Unexpected read");
+  };
+  await enrichPilot([...rows,other],fetcher);
+  assert.ok(rows.every(x=>JSON.stringify(x.pageContent).includes("Original")));
+  version="Updated observation";
+  await enrichPilot([...rows,other],fetcher);
+  assert.ok(rows.every(x=>JSON.stringify(x.pageContent).includes("Updated observation")));
+  assert.doesNotMatch(JSON.stringify(rows),/Original/);
+  assert.deepEqual(other,{id:key(450),title:"Keep this metadata only"});
+});
