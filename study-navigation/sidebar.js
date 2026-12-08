@@ -101,7 +101,7 @@
       for(const child of [...node.children.values()].sort((a,b)=>a.rank===b.rank?alphabetically(a,b):a.rank-b.rank)){
         const details=make("details","study-branch");
         const summary=make("summary","study-branch-label");
-        summary.append(make("span","study-branch-icon","📁"),make("span","",child.label));
+        summary.append(make("span","study-branch-icon"),make("span","",child.label));
         summary.firstChild.setAttribute("aria-hidden","true");
         details.append(summary);
         const children=make("div","study-branch-children");
