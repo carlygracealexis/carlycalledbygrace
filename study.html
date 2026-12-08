@@ -327,6 +327,8 @@
   </div>
   <script src="./study-navigation/sidebar.js?v=3"></script>
   <script>
+    const PUBLIC_STUDIES_INDEX = "https://carlygracealexis.notion.site/the-library?v=430f832016a280b194dd000c7aca528e&source=copy_link";
+    const NOTION_SUMMARY_NOTICE = "This entry’s full notes aren’t synced here yet. Browse completed studies in Notion for more.";
     const DB_URL = "https://" + "ccbg-planner-default-rtdb" + "." + "firebaseio" + "." + "com";
     const OWNER_PIN = "022394";
     const COVERS = [
@@ -432,7 +434,7 @@
               book: s.book || "",
               scripture: s.scripture || "",
               cover: collectionCover(s),
-              verseText: s.summary || "Synced from your Notion library. Tap open full study in notion to view all blocks.",
+              verseText: s.summary || NOTION_SUMMARY_NOTICE,
               keyPoints: "",
               teaching: "",
               reflection: "",
@@ -511,7 +513,7 @@
         }
         if(!nodes.length)throw Error("The chapter has no text");
         target.replaceChildren(...nodes);
-      }catch(_){target.textContent="The notes couldn’t load here. You can still open the original in Notion.";}
+      }catch(_){target.textContent="The notes couldn’t load here. You can browse completed studies in Notion.";}
     }
 
     function setNavSelection(button) {
@@ -722,9 +724,9 @@
 
       const right = el("div");
       right.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
-      if (item.url) {
-        const a = el("a", "nav-tab active", "open full study in notion");
-        a.href = item.url;
+      if (item.source === "notion") {
+        const a = el("a", "nav-tab active", "Browse completed studies in Notion");
+        a.href = PUBLIC_STUDIES_INDEX;
         a.target = "_blank";
         a.rel = "noopener";
         right.appendChild(a);
@@ -758,7 +760,7 @@
       } else sections.forEach((s) => {
         if (!s.val) return;
         const box = el("div", s.cls);
-        const isNotice = item.source === "notion" && s.val === "Synced from your Notion library. Tap open full study in notion to view all blocks.";
+        const isNotice = item.source === "notion" && s.val === NOTION_SUMMARY_NOTICE;
         box.append(el("h3", "", s.title), el("p", isNotice ? "" : "writing-text", s.val));
         bento.appendChild(box);
       });
