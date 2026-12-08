@@ -53,9 +53,7 @@ const titleLink=(n,desc,to,clr="--lav")=>'<a class="folder" style="--fill:var('+
 function card(label,desc,to,color="--pink",meta=""){
  return '<a class="card" href="'+esc(to)+'" style="--fill:var('+color+')"><span class="icon" aria-hidden="true">✿</span><span><b>'+esc(label)+'</b>'+(meta?'<small>'+esc(meta)+'</small>':'')+(desc?'<p>'+esc(desc)+'</p>':'')+'</span></a>';
 }
-function validNotionLink(raw){
- try{const u=new URL(raw);if(u.protocol!=="https:"||u.username||u.password||u.port||!(/^(?:app\.)?notion\.com$|^(?:www\.)?notion\.so$|^[a-z0-9-]+\.notion\.site$/i.test(u.hostname)))return "";return u.href;}catch{return "";}
-}
+const PUBLIC_STUDY_INDEX="https://carlygracealexis.notion.site/the-library?v=430f832016a280b194dd000c7aca528e&source=copy_link";
 const BIBLE_BOOK_ORDER="Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 Samuel|2 Samuel|1 Kings|2 Kings|1 Chronicles|2 Chronicles|Ezra|Nehemiah|Esther|Job|Psalms|Proverbs|Ecclesiastes|Song of Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation".split("|");
 const BOOK_RANK=new Map(BIBLE_BOOK_ORDER.map((book,rank)=>[book.toLowerCase(),rank]));
 function chapterOrder(item){
@@ -82,7 +80,7 @@ function importFeed(payload){
   const folder=text(row.folder)||text(row.type)||"Bible Hub";
   const storedBinder=text(row.binder)||folder, notebook=text(row.notebook);
   const binder=match(folder)==="chapter database"&&BIBLE_BOOK_ORDER[chapterOrder(row)[0]]==="Revelation"?"Revelation":storedBinder;
-  const item={id,title,folder,binder,notebook,book:text(row.book),chapter:text(row.chapter,90),ref:text(row.scripture),summary:text(row.summary,6000),type:text(row.type),entryKind:text(row.entryKind),reviewed:row.reviewed,date:text(row.date,80),url:validNotionLink(row.url),tags:Array.isArray(row.tags)?row.tags.map(t=>text(t,100)).filter(Boolean):[]};
+  const item={id,title,folder,binder,notebook,book:text(row.book),chapter:text(row.chapter,90),ref:text(row.scripture),summary:text(row.summary,6000),type:text(row.type),entryKind:text(row.entryKind),reviewed:row.reviewed,date:text(row.date,80),tags:Array.isArray(row.tags)?row.tags.map(t=>text(t,100)).filter(Boolean):[]};
   item.search=match([title,folder,binder,notebook,item.book,item.chapter,item.ref,item.summary,item.type,...item.tags].join(" "));
   item.resource=resourceGroup(item);item.entryType=findEntry(item);
   index.set(id,item);
@@ -242,9 +240,9 @@ function render(moveFocus=false){
  }else if(route==="note"&&state.byId.has(a)){
   const n=state.byId.get(a);
   const meta=[n.folder,n.binder,n.notebook].filter((x,i,all)=>x&&all.indexOf(x)===i).join(" · ");
-  const full=n.url?'<a class="action primary" target="_blank" rel="noopener noreferrer" href="'+esc(n.url)+'">Open full entry in Notion</a>':'';
-  const live="https://carlycalledbygrace.com/study.html?id="+segment(n.id);
-  view.innerHTML='<p class="crumb"><a href="#library">Library</a> / <a href="'+esc(state.lastShelf||(state.lastFinder==="resources"?"#resources":"#notes"))+'">'+(state.lastShelf?"Back to binder":state.lastFinder==="resources"?"Back to Resources":"Back to Studies")+'</a></p><article class="page-bound">'+reviewTag(n)+'<h1>'+esc(n.title)+'</h1><p class="eyebrow">'+esc(meta)+'</p>'+((n.ref||n.book)?'<p class="lede">'+esc(n.ref||[n.book,n.chapter].filter(Boolean).join(" "))+'</p>':'')+'<div class="toolbar">'+full+'<a class="action" href="'+esc(live)+'">View in live Study Studio</a></div><div class="pages"><section class="panel" style="--fill:var(--lav)"><h2><span aria-hidden="true">✿</span>Study overview</h2><p class="study-summary">'+esc(n.summary||(n.url?"This entry doesn’t have a published summary. Open the full entry in Notion for the study.":"This entry doesn’t have a published summary."))+'</p></section></div></article>';
+  const publicIndex='<a class="action" target="_blank" rel="noopener noreferrer" href="'+esc(PUBLIC_STUDY_INDEX)+'">Browse completed studies in Notion</a>';
+  const live="./study.html?id="+segment(n.id);
+  view.innerHTML='<p class="crumb"><a href="#library">Library</a> / <a href="'+esc(state.lastShelf||(state.lastFinder==="resources"?"#resources":"#notes"))+'">'+(state.lastShelf?"Back to binder":state.lastFinder==="resources"?"Back to Resources":"Back to Studies")+'</a></p><article class="page-bound">'+reviewTag(n)+'<h1>'+esc(n.title)+'</h1><p class="eyebrow">'+esc(meta)+'</p>'+((n.ref||n.book)?'<p class="lede">'+esc(n.ref||[n.book,n.chapter].filter(Boolean).join(" "))+'</p>':'')+'<div class="toolbar"><a class="action primary" href="'+esc(live)+'">View in Study Studio</a>'+publicIndex+'</div><div class="pages"><section class="panel" style="--fill:var(--lav)"><h2><span aria-hidden="true">✿</span>Study overview</h2><p class="study-summary">'+esc(n.summary||"This entry doesn’t have a published summary yet.")+'</p></section></div></article>';
  }else if(route==="templates"){
   view.innerHTML='<h1>Bible Templates</h1><p class="lede">Write in a template and save a test draft. It stays in this browser, not Notion or Firebase.</p><div class="card-grid">'+Object.entries(templates).map(([k,v])=>card(v.title,v.desc,"#template/"+k)).join("")+'</div>';
  }else if(route==="template"&&owns(templates,a)){
