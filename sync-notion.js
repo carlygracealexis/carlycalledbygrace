@@ -1,4 +1,5 @@
 const fs = require("fs");
+const { enrichPilot } = require("./sync-study-content.cjs");
 
 const TOKEN = process.env.NOTION_TOKEN;
 const parseDatabaseIds = (value) => [...new Set((value || "")
@@ -270,6 +271,9 @@ async function queryAllPages({ id, reviewedProperty }) {
   }
 
   studies.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+  const bodyResult=await enrichPilot(studies,(path,options)=>notionFetch(path,{...options,signal:AbortSignal.timeout(20000)}));
+  console.log("Verified " + bodyResult.pages + " pilot bodies; " + bodyResult.blocks + " readable blocks.");
 
   const output = {
     updatedAt: new Date().toISOString(),
