@@ -292,7 +292,7 @@
       .bento, .grid-2 { grid-template-columns: 1fr; }
     }
   </style>
-  <link rel="stylesheet" href="./study-navigation/cyber-studio.css?v=1">
+  <link rel="stylesheet" href="./study-navigation/cyber-studio.css?v=3">
 </head>
 <body>
   <div class="window">
@@ -488,6 +488,10 @@
       const dt=new Date(iso+"T00:00:00Z");
       return !Number.isNaN(dt.getTime())&&dt.toISOString().slice(0,10)===iso?readableDate.format(dt):"";
     }
+    function isPersonalAsideHeading(title) {
+      const label = String(title).replace(/^[^\p{L}\p{N}]+/u, "").trim().replace(/[:?]+$/, "");
+      return /^(?:(?:optional |priority )?margin notes?|personal reflection|observation\s*\/\s*reflection|prayer|my prayer)$/i.test(label);
+    }
     async function loadChapterText(target,path) {
       try {
         const response=await fetch(path,{cache:"no-cache"});
@@ -495,6 +499,7 @@
         const data=await response.json();
         if(!Array.isArray(data.blocks)||!data.blocks.length)throw Error("The chapter has no text");
         const nodes=[];
+        let personalAside=false;
         for(const b of data.blocks) {
           if(!b||typeof b!=="object")continue;
           if(b.kind==="table"&&Array.isArray(b.rows)) {
@@ -502,12 +507,13 @@
             b.rows.forEach((row,i)=>{
               if(!Array.isArray(row))return;
               const tr=el("tr");
-              row.forEach((cell)=>tr.appendChild(el(i===0?"th":"td","writing-text",String(cell))));
+              row.forEach((cell)=>tr.appendChild(el(i===0?"th":"td","reading-text",String(cell))));
               table.appendChild(tr);
             });
             wrapper.appendChild(table);nodes.push(wrapper);
           }else if(typeof b.text==="string"){
-            const node=b.kind==="heading"?el("h3","chapter-section-title",b.text):el("p","writing-text",b.kind==="bullet"?"• "+b.text:b.text);
+            if (b.kind === "heading") personalAside = isPersonalAsideHeading(b.text);
+            const node=b.kind==="heading"?el("h3","chapter-section-title",b.text):el("p",personalAside?"writing-text personal-aside":"reading-text",b.kind==="bullet"?"• "+b.text:b.text);
             nodes.push(node);
           }
         }
@@ -745,10 +751,10 @@
       const sections = [
         { cls: "box pink full", title: "The Verse & Overview", val: item.verseText },
         { cls: "box lav", title: "Key Points", val: item.keyPoints },
-        { cls: "box sage", title: "What God Is Teaching Me", val: item.teaching },
-        { cls: "box sky", title: "Personal Reflection", val: item.reflection },
+        { cls: "box sage", title: "What God Is Teaching Me", val: item.teaching, personal: true },
+        { cls: "box sky", title: "Personal Reflection", val: item.reflection, personal: true },
         { cls: "box peach", title: "How I Can Apply It", val: item.application },
-        { cls: "box pink full", title: "My Prayer", val: item.prayer }
+        { cls: "box pink full", title: "My Prayer", val: item.prayer, personal: true }
       ];
       if (chapterText) {
         const notes=el("article","box pink full chapter-study");
@@ -761,7 +767,7 @@
         if (!s.val) return;
         const box = el("div", s.cls);
         const isNotice = item.source === "notion" && s.val === NOTION_SUMMARY_NOTICE;
-        box.append(el("h3", "", s.title), el("p", isNotice ? "" : "writing-text", s.val));
+        box.append(el("h3", "", s.title), el("p", isNotice ? "" : s.personal ? "writing-text personal-aside" : "reading-text", s.val));
         bento.appendChild(box);
       });
       if (!bento.children.length) {
