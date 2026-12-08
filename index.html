@@ -1705,6 +1705,20 @@ function home(){
 }
 
 /* ---------- quests ---------- */
+var PUBLIC_STUDY_INDEX='https://carlygracealexis.notion.site/the-library?v=430f832016a280b194dd000c7aca528e&source=copy_link';
+function publicStudioStudy(id,sourceUrl){
+  var shape=/^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i;
+  var candidate=String(id||'').trim();
+  if(!shape.test(candidate)){
+    var u=String(sourceUrl||'').match(/^https:\/\/(?:(?:app\.)?notion\.com|(?:www\.)?notion\.so|carlygracealexis\.notion\.site)\/([^?#]+)(?:[?#]|$)/i);
+    var tail=u&&(u[1].split('/').filter(Boolean).pop()||'');
+    var match=tail&&tail.match(/(?:^|-)([a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i);
+    candidate=match?match[1]:'';
+  }
+  if(!shape.test(candidate))return '';
+  var pageId=candidate.toLowerCase().replace(/-/g,'').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5');
+  return './study.html?id='+encodeURIComponent(pageId);
+}
 function questRow(s){
   var idx=STUDIES.indexOf(s);
   return '<li><button data-q="'+idx+'"><span class="tag t-'+s.type+'">'+tl(s.type)+'</span><span class="q-title">'+esc(s.t)+(s.reviewStatus?'<span class="draft">'+esc(s.reviewStatus)+'</span>':(s.done?'':'<span class="draft">In Progress</span>'))+'</span><span class="q-date">'+fmtDate(s.d)+'</span></button></li>';
@@ -1716,6 +1730,7 @@ document.addEventListener('click',function(e){
 function showQuest(s){
   var path=[s.folder,s.binder,s.nb].filter(Boolean);
   var ch=s.book&&s.ch&&progress[s.book]&&progress[s.book].chapters[s.ch];
+  var studio=publicStudioStudy(s.id,s.url), chapterStudio=ch&&publicStudioStudy(ch.id,ch.url);
   openModal('QUEST_SCROLL',
     '<div class="item-top"><span class="px-ico big" data-ico="scroll"></span><div><div class="item-sub">'+esc(path.length?path.join(' \u203A '):tl(s.type))+'</div><h2 class="item-name" id="modalTitle">'+esc(s.t)+'</h2></div></div>'+
     (s.sum?'<p class="flavor">'+esc(s.sum)+'</p>':'')+
@@ -1726,8 +1741,9 @@ function showQuest(s){
     '<dt>Status</dt><dd>'+(s.reviewStatus?esc(s.reviewStatus):(s.done?'Reviewed':'In Progress'))+'</dd></dl>'+
     (s.topics&&s.topics.length?'<div class="chips">'+s.topics.map(function(t){return '<span class="chip static">'+esc(t)+'</span>'}).join('')+'</div>':'')+
     '<div class="modal-actions">'+(s.book&&bookByName[s.book]?'<button class="btn" data-book="'+esc(s.book)+'"><span class="px-ico" data-ico="book"></span>'+esc(s.book)+' item card</button>':'')+
-    (ch&&ch.url?'<a class="btn" href="'+esc(ch.url)+'" target="_blank" rel="noopener">'+esc(s.book+' '+s.ch)+' chapter page &#8599;</a>':'')+
-    (s.url?'<a class="btn primary" href="'+esc(s.url)+'" target="_blank" rel="noopener">Read full study in Notion</a>':'')+'</div>');
+    (chapterStudio&&chapterStudio!==studio?'<a class="btn" href="'+esc(chapterStudio)+'">'+esc(s.book+' '+s.ch)+' chapter page</a>':'')+
+    (studio?'<a class="btn primary" href="'+esc(studio)+'">View in Study Studio</a>':'')+
+    '<a class="btn'+(studio?'':' primary')+'" href="'+esc(PUBLIC_STUDY_INDEX)+'" target="_blank" rel="noopener">Browse completed studies in Notion</a></div>');
 }
 var qState={type:'all',q:'',book:null,shelf:''};
 function renderBosses(){
@@ -1784,7 +1800,7 @@ function showBook(name){
     '<dl class="kv"><dt>Chapters</dt><dd>'+b.ch+'</dd><dt>Author</dt><dd>'+esc(b.author)+'</dd>'+
     '<dt>Era</dt><dd>'+(era?'<a href="#/chronicle/'+era.id+'">LV '+era.lv+': '+esc(era.title)+'</a>':'')+'</dd>'+
     '<dt>My progress</dt><dd>'+(p?[d?d+' of '+b.ch+' chapters read':'',p.count?p.count+' linked stud'+(p.count===1?'y':'ies'):''].filter(Boolean).join(' &middot; '):'No synced progress yet')+'</dd></dl>'+
-    (d?'<div class="ch-grid" aria-label="Chapters read">'+Array.from({length:b.ch},function(_,k){var c=p.chapters[k+1];return c?(c.url?'<a class="ch on" href="'+esc(c.url)+'" target="_blank" rel="noopener" title="'+esc(name+' '+(k+1))+(c.d?' · read '+fmtDate(c.d):'')+'">'+(k+1)+'</a>':'<span class="ch on" title="Read'+(c.d?' '+fmtDate(c.d):'')+'">'+(k+1)+'</span>'):'<span class="ch">'+(k+1)+'</span>'}).join('')+'</div>':'')+
+    (d?'<div class="ch-grid" aria-label="Chapters read">'+Array.from({length:b.ch},function(_,k){var c=p.chapters[k+1], chapterLink=c&&publicStudioStudy(c.id,c.url);return c?(chapterLink?'<a class="ch on" href="'+esc(chapterLink)+'" title="'+esc(name+' '+(k+1))+(c.d?' · read '+fmtDate(c.d):'')+'">'+(k+1)+'</a>':'<span class="ch on" title="Read'+(c.d?' '+fmtDate(c.d):'')+'">'+(k+1)+'</span>'):'<span class="ch">'+(k+1)+'</span>'}).join('')+'</div>':'')+
     (p&&p.count?'<div class="modal-actions"><a class="btn primary" href="#/quests/'+encodeURIComponent(name)+'"><span class="px-ico" data-ico="scroll"></span>View my quests</a></div>':''));
 }
 $('#libSearch').addEventListener('input',function(e){lib.q=e.target.value;renderLibrary()});
@@ -2132,7 +2148,7 @@ function normalizePublishedStudy(s){
   var type=String(s.type||'study').toLowerCase().trim();
   if(!Object.prototype.hasOwnProperty.call(TYPE_LABEL,type))type='study';
   var reviewed=typeof s.reviewed==='boolean'?s.reviewed:(typeof s.done==='boolean'?s.done:null);
-  return {t:title,type:type,book:s.book||'',entryKind:s.entryKind||'',studyBooks:s.studyBooks||[],ch:s.chapter||s.ch||'',sec:s.sec||'',scripture:s.scripture||'',sum:s.summary||s.sum||'',folder:s.folder||'',binder:s.binder||'',nb:s.notebook||s.nb||'',topics:Array.isArray(s.tags)?s.tags:(Array.isArray(s.topics)?s.topics:[]),d:s.date||s.d||'',done:reviewed===true,reviewStatus:reviewed===null?'':(reviewed?'Reviewed':'In Progress'),url:s.url||''};
+  return {id:s.id||'',t:title,type:type,book:s.book||'',entryKind:s.entryKind||'',studyBooks:s.studyBooks||[],ch:s.chapter||s.ch||'',sec:s.sec||'',scripture:s.scripture||'',sum:s.summary||s.sum||'',folder:s.folder||'',binder:s.binder||'',nb:s.notebook||s.nb||'',topics:Array.isArray(s.tags)?s.tags:(Array.isArray(s.topics)?s.topics:[]),d:s.date||s.d||'',done:reviewed===true,reviewStatus:reviewed===null?'':(reviewed?'Reviewed':'In Progress'),url:s.url||''};
 }
 /* studies.json (written each night by the GitHub Action) replaces the built-in snapshot */
 async function loadLiveStudies(){
