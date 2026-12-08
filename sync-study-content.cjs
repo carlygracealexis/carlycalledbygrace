@@ -88,6 +88,28 @@ async function weekSchedule(fetchNotion, databaseId, pageId) {
   return output;
 }
 
+// Notion's source page has a second Day 4 tile without a passage. Only
+// suppress that known empty duplicate when the complete tile is present.
+function removeKnownWeekOneDuplicate(tree){
+  const collapse=node=>[
+    ...(Array.isArray(node.text)?node.text.map(x=>x.text):[]),
+    ...(node.children||[]).map(collapse)
+  ].join(" ").replace(/\s+/g," ").trim();
+  const callouts=[];
+  function collect(nodes){
+    for(const b of nodes){
+      if(b.type==="callout")callouts.push(b);
+      if(b.children)collect(b.children);
+    }
+  }
+  collect(tree);
+  const duplicate=callouts.filter(b=>/^DAY 4:\s*All Things Created Through Christ$/i.test(collapse(b)));
+  const complete=callouts.filter(b=>/^DAY 4:\s*Colossians 1:15\s*[-–]\s*17\s+All Things Created Through Christ$/i.test(collapse(b)));
+  if(duplicate.length!==1||complete.length!==1)return tree;
+  const prune=nodes=>nodes.filter(b=>b!==duplicate[0]).map(b=>b.children?{...b,children:prune(b.children)}:b);
+  return prune(tree);
+}
+
 async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=16}={}) {
   const key=idKey(id);
   if(!/^[a-f0-9]{32}$/.test(key)) throw Error("Invalid content page identifier.");
@@ -140,7 +162,7 @@ async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=
   }
   const body=await children(key,0);
   if(key===WEEK_ONE&&!scheduleSeen)throw Error("The Week 1 schedule was not found in the approved page.");
-  return {version:1,blocks:body,omitted:Object.fromEntries(omitted)};
+  return {version:1,blocks:key===WEEK_ONE?removeKnownWeekOneDuplicate(body):body,omitted:Object.fromEntries(omitted)};
 }
 function renderedCount(blocks){
   return blocks.reduce((total,b)=>total+(b.expression||b.text?.some(r=>r.text.trim())||b.cells?.some(c=>c.some(r=>r.text.trim()))?1:0)+renderedCount(b.children||[]),0)

@@ -326,7 +326,7 @@
       <section class="reader" id="readerPane"></section>
     </div>
   </div>
-  <script src="./study-navigation/sidebar.js?v=2"></script>
+  <script src="./study-navigation/sidebar.js?v=3"></script>
   <script src="./study-notes/notion-body.js?v=2"></script>
   <script>
     const DB_URL = "https://" + "ccbg-planner-default-rtdb" + "." + "firebaseio" + "." + "com";
@@ -538,6 +538,12 @@
       const pane = document.getElementById("readerPane");
       const tree = window.StudyFolderTree;
       pane.replaceChildren();
+      if (filterKind === "book" && !databaseScope) {
+        const page = el("section", "study-desktop");
+        page.append(el("h2", "reader-title", "Books of the Bible"),el("p", "study-desktop-lead", "Open a book in the sidebar, then choose its overview or a chapter."));
+        pane.append(page);
+        return;
+      }
       if (!tree) {
         pane.append(el("p", "", "The database launcher couldn’t load. You can still browse or search the sidebar."));
         return;
@@ -591,14 +597,15 @@
       const q = document.getElementById("searchInput").value.toLowerCase().trim();
       const box = document.getElementById("entryList");
       const useTree = !q && Boolean(window.StudyFolderTree);
-      document.getElementById("sidebarHeading").textContent = q ? "Search results" : databaseScope || (useTree ? "Folders" : "Entries");
+      const bookBrowser = filterKind === "book" && !databaseScope;
+      document.getElementById("sidebarHeading").textContent = q ? "Search results" : databaseScope || (bookBrowser ? "Books" : (useTree ? "Folders" : "Entries"));
       document.getElementById("searchInput").placeholder = databaseScope ? "search this database..." : "search scripture, title, book...";
       box.classList.toggle("is-folder-tree", useTree);
       box.replaceChildren();
       const shown = entries.filter((e) => {
         if (databaseScope && !window.StudyFolderTree?.sourceMatches(e, databaseScope)) return false;
         if (!databaseScope && e.widgetActivity) return false;
-        if (filterKind !== "all" && e.kind !== filterKind) return false;
+        if (filterKind !== "all" && e.kind !== filterKind && !(bookBrowser && e.entryKind === "chapter")) return false;
         if (!q) return true;
         return [e.title, e.scripture, e.book, e.folder, e.binder, e.notebook, e.verseText].join(" ").toLowerCase().includes(q);
       });
@@ -636,7 +643,7 @@
         return card;
       };
       if (useTree) {
-        window.StudyFolderTree.render(box, shown, entries, canon, activeId, makeCard, databaseScope);
+        window.StudyFolderTree.render(box, shown, entries, canon, activeId, makeCard, bookBrowser ? "@books" : databaseScope);
       } else {
         if (filterKind === "book") shown.sort((a, b) => bookOrder(a) - bookOrder(b));
         shown.forEach((e) => box.appendChild(makeCard(e)));
@@ -701,10 +708,14 @@
       pane.innerHTML = "";
       const item = entries.find((e) => e.id === activeId);
       if (!item) { showDatabasePane(); return; }
-      if (databaseScope) {
-        const back = el("button", "nav-tab study-db-back", "‹ All databases");
+      if (databaseScope || filterKind === "book") {
+        const back = el("button", "nav-tab study-db-back", filterKind === "book" ? "‹ Back to books and chapters" : "‹ All databases");
         back.type = "button";
-        back.onclick = showDatabaseHome;
+        back.onclick = filterKind === "book" ? () => {
+          const target = document.querySelector("#entryList .entry-card.active") || document.getElementById("sidebarHeading");
+          target.focus({preventScroll:true});
+          target.scrollIntoView({block:"nearest"});
+        } : showDatabaseHome;
         pane.append(back);
       }
 
@@ -910,6 +921,11 @@
         setNavSelection(btn);
         databaseScope = "";
         filterKind = btn.dataset.filter;
+        if (filterKind === "book") {
+          activeId = null;
+          showLauncher = false;
+          document.getElementById("searchInput").value = "";
+        }
         renderList();
         if (!activeId) showDatabasePane();
       });

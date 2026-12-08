@@ -60,7 +60,7 @@
   function pathOf(entry,canon,notebooks,scope){
     const folder=label(entry.folder);
     const info=(entry.kind==="book" || entry.entryKind==="chapter") ? bibleInfo(entry,canon) : null;
-    if(info) return {path:[...(scope?[]:["Books"]),info.rank<39?"Old Testament":"New Testament",info.section,info.title],info};
+    if(info) return {path:scope==="@books"?[info.title]:[...(scope?[]:["Books"]),info.rank<39?"Old Testament":"New Testament",info.section,info.title],info};
     if (entry.source==="firebase") return {path:[...(scope?[]:["Website Studies"]),folder].filter(Boolean),info};
     const binder=label(entry.binder), notebook=label(entry.notebook);
     const linked=key(databaseName(entry))==="notes database" && key(binder)==="notes database" && notebooks.get(key(notebook));

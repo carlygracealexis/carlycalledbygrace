@@ -81,3 +81,22 @@ test("includes only the local Week 1 schedule and uses names, dates, and statuse
   assert.equal(body.omitted.child_database,1);
   await assert.rejects(readBody(async (p,o)=>p==="/databases/"+db ? {...await mock(p,o),parent:{page_id:key(500)}} : mock(p,o),page),/not a local child/);
 });
+
+test("Week 1 emits seven unique callouts while retaining the real Day 4 passage",async()=>{
+  const page="42bf832016a280eda613c812616834e2",db=key(200),source=key(201);
+  const label="All Things Created Through Christ";
+  const days=["DAY 1: Reading","DAY 2: Reading","DAY 3: Reading","DAY 4: Colossians 1:15-17 "+label,"DAY 4: "+label,"DAY 5: Reading","DAY 6: Reading","DAY 7: Reading"];
+  const mock=async(p)=>{
+    if(p.startsWith("/blocks/"))return {results:[...days.map((day,i)=>block(100+i,"callout",{rich_text:[rt(day)]})),block(200,"child_database",{title:"Planned Study Schedule"})]};
+    if(p==="/databases/"+db)return {object:"database",id:db,parent:{page_id:page},title:[rt("Planned Study Schedule")],data_sources:[{id:source}]};
+    if(p==="/data_sources/"+source)return {object:"data_source",id:source,parent:{database_id:db},properties:Object.fromEntries([["Study or Course","title"],["Select","select"],["Date","date"],["Status","status"]].map(([name,type])=>[name,{type}]))};
+    if(p==="/data_sources/"+source+"/query")return {results:[]};
+    throw Error("Unexpected read: "+p);
+  };
+  const body=await readBody(mock,page);
+  const exported=body.blocks.filter(b=>b.type==="callout").map(b=>b.text[0].text);
+  assert.equal(exported.length,7);
+  assert.equal(exported[3],days[3]);
+  assert.match(JSON.stringify(body),/Colossians 1:15-17/);
+  assert.equal(days.length,8);
+});
