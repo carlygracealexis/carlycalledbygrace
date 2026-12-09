@@ -1,5 +1,6 @@
 const fs = require("fs");
-const {relationSpecs,readRelation,makeIndex}=require("./study-related.cjs");
+const {relationSpecs,readRelation,makeIndex,profileFields}=require("./study-related.cjs");
+const {sourceFor,buildPortraits}=require("./study-portraits.cjs");
 
 const TOKEN = process.env.NOTION_TOKEN;
 const parseDatabaseIds = (value) => [...new Set((value || "")
@@ -171,6 +172,8 @@ async function queryAllPages({ id, reviewedProperty }) {
 (async () => {
   const studies = [];
   const relationRows = new Map();
+  const portraits = new Map();
+  const profiles = new Map();
   const chapterProgress = Object.create(null);
   const seenPageIds = new Set();
 
@@ -210,6 +213,13 @@ async function queryAllPages({ id, reviewedProperty }) {
       let notebook = getPropValue(props, ["Notebook", "Collection"]);
       let book = getPropValue(props, ["Book", "Bible Book", "The Book Vault"]);
       const cleanDbName = dbTitle.replace(/^✦\s*/, "").trim();
+      if (/^BIBLE PLAYER CARDS$/i.test(cleanDbName)) {
+        const photo=sourceFor(props["Profile Pic"]);
+        if(photo)portraits.set(normalizeId(page.id),photo);
+      }
+      if (/^(BIBLE PLAYER CARDS|Places of the Bible)$/i.test(cleanDbName)) {
+        profiles.set(page.id,profileFields(props,cleanDbName));
+      }
       const isChapter = /^Chapter Database$/i.test(cleanDbName);
       const isStudy = /^(NOTES DATABASE|Devotions & Sermon Notes|Word Studies|Verse map|Praying the Word)$/i.test(cleanDbName);
       const scripture = getPropValue(props, ["Scripture", "Verse", "Passage", "Reference"]);
@@ -288,6 +298,15 @@ async function queryAllPages({ id, reviewedProperty }) {
   };
 
   const links=makeIndex(studies,relationRows);
+  // Only these existing Genesis 6 relations gain profile details in this pilot.
+  const genesisSix="f92f8320-16a2-83b9-90a4-812e2ff8971b";
+  const pilot=links.entries[genesisSix];
+  await buildPortraits({entries:pilot?{[genesisSix]:{people:pilot.people}}:{}},portraits);
+  const linkedCards=new Map((pilot?.people||[]).map(card=>[card.id,card]));
+  const linkedIds=new Set(linkedCards.keys());
+  links.profiles=Object.fromEntries([...profiles].filter(([id,fields])=>linkedIds.has(id)&&(fields.length||linkedCards.get(id)?.portrait)).map(([id,fields])=>[
+    id,{fields,portrait:linkedCards.get(id)?.portrait}
+  ]));
   fs.writeFileSync("study-notes/study-relations.json",JSON.stringify(links)+"\n");
   console.log("Verified connected People or Places on " + Object.keys(links.entries).length + " entries.");
   fs.writeFileSync("studies.json", JSON.stringify(output, null, 2));
