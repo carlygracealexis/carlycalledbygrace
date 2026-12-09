@@ -1,0 +1,84 @@
+name: Verify Notion chapter text read only
+on:
+  push:
+    branches: ["verification/notion-page-bodies"]
+    paths: [".github/workflows/verify-notion-page-bodies.yml"]
+permissions: {}
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/verification/notion-page-bodies'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check that the sync connection can read both chapter bodies
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const chapters = [
+            ['Genesis 6', 'f92f832016a283b990a4812e2ff8971b'],
+            ['Genesis 21', '8b4f832016a28228889d01ed0e9a7dae'],
+          ];
+          const localContainers = new Set(['paragraph','heading_1','heading_2','heading_3','to_do','bulleted_list_item','numbered_list_item','toggle','quote','callout','column_list','column','table']);
+          const wait = delay => new Promise(resolve => setTimeout(resolve, delay));
+          async function checkChapter(name, root, headers) {
+            let reads = 0;
+            const visited = new Set();
+            const totals = { proseBlocks: 0, proseChars: 0, callouts: 0, equations: 0 };
+            async function visit(id, depth) {
+              if (!/^[a-f0-9]{32}$/.test(id) || depth > 15 || visited.has(id)) throw Error('Invalid chapter block structure');
+              visited.add(id);
+              let cursor;
+              const used = new Set();
+              do {
+                if (++reads > 120) throw Error('Chapter exceeded the read limit');
+                await wait(400);
+                const endpoint = new URL('https://api.notion.com/v1/blocks/' + id + '/children');
+                endpoint.searchParams.set('page_size', '100');
+                if (cursor) endpoint.searchParams.set('start_cursor', cursor);
+                let response;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                  response = await fetch(endpoint, {method: 'GET', headers, redirect:'error', signal:AbortSignal.timeout(12000)});
+                  if (response.status !== 429 || attempt === 2) break;
+                  await wait(1800 * (attempt + 1));
+                }
+                if (!response.ok) throw Error('Notion read returned HTTP ' + response.status);
+                const body = await response.json();
+                if (!Array.isArray(body.results)) throw Error('Invalid chapter blocks response');
+                for (const child of body.results) {
+                  if (child.archived || child.in_trash) continue;
+                  const type = child.type;
+                  const value = child[type] ?? {};
+                  if (type === 'equation' || value.rich_text?.some(part => part.type === 'equation')) totals.equations++;
+                  if (type === 'callout') totals.callouts++;
+                  if (['paragraph','quote','callout','bulleted_list_item','numbered_list_item'].includes(type)) {
+                    const chars = (value.rich_text ?? []).filter(part => part.type === 'text').reduce((n, part) => n + (part.plain_text ?? part.text?.content ?? '').trim().length, 0);
+                    if (chars > 0) { totals.proseBlocks++; totals.proseChars += chars; }
+                  }
+                  if (child.has_children && localContainers.has(type)) await visit(child.id.replaceAll('-', ''), depth + 1);
+                }
+                cursor = body.has_more ? body.next_cursor : undefined;
+                if (body.has_more && (typeof cursor !== 'string' || !cursor || used.has(cursor))) throw Error('Invalid chapter pagination');
+                if (cursor) used.add(cursor);
+              } while (cursor);
+            }
+            await visit(root, 0);
+            if (totals.proseBlocks < 5 || totals.proseChars < 500) throw Error('Expected chapter prose was not found');
+            console.log(name + ' verified: ' + totals.proseBlocks + ' prose blocks, ' + totals.callouts + ' callouts, ' + totals.equations + ' equation blocks or spans.');
+          }
+          async function main() {
+            if (!process.env.NOTION_TOKEN) { console.error('The existing Notion sync secret is unavailable to the verification job.'); process.exitCode = 1; return; }
+            const headers = {Authorization:'Bearer ' + process.env.NOTION_TOKEN, 'Notion-Version':'2025-09-03'};
+            for (const [name, root] of chapters) {
+              try { await checkChapter(name, root, headers); }
+              catch (error) {
+                const safe = ['Invalid chapter block structure','Chapter exceeded the read limit','Invalid chapter blocks response','Invalid chapter pagination','Expected chapter prose was not found'];
+                const reason = /^Notion read returned HTTP [1-5][0-9][0-9]$/.test(error.message) || safe.includes(error.message) ? error.message : 'Read or parsing error';
+                console.error(name + ' not verified: ' + reason);
+                process.exitCode = 1;
+              }
+            }
+          }
+          main();
+          NODE
