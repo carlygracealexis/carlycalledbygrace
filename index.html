@@ -8,6 +8,12 @@
     @font-face {
       font-family: "Press Start 2P";
       src: url("./PressStart2P-Regular.ttf") format("truetype");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "VT323";
+      src: url("./fonts/VT323-Regular.ttf") format("truetype");
+      font-display: swap;
     }
 
 :root{
@@ -17,11 +23,11 @@
   --ink:#fdf0f5; --muted:#dcb6c9; --soft:#b88aa2;
   --sakura:#ff9fca; --sakura-deep:#e2649c;
   --teal:#3e7c76; --shadow:#12070f;
-  --fd:"Press Start 2P",monospace; --fb:"Pixelify Sans",system-ui,sans-serif; --fm:"VT323",monospace;
+  --fd:"Press Start 2P",monospace; --fb:"VT323",ui-monospace,Consolas,monospace; --fm:var(--fb);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--fb);font-size:17px;line-height:1.5;
+body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--fb);font-size:21px;line-height:1.4;
   background:linear-gradient(180deg,#160a14 0%,#2a1225 55%,#3a1830 100%) fixed;}
 #sky{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;image-rendering:pixelated}
 .shell{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:20px 20px 40px}
@@ -93,7 +99,7 @@ blockquote{margin:6px 0 16px;font-size:22px;line-height:1.45;flex:1}
 cite{font-style:normal;font-family:var(--fd);font-size:10px;color:var(--sakura-deep)}
 
 .realms{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.realm{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--muted);background:var(--ground2);border:2px solid var(--line-dim);padding:16px;font-size:15px}
+.realm{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--muted);background:var(--ground2);border:2px solid var(--line-dim);padding:16px;font-size:20px;line-height:1.35}
 .realm:hover{border-color:var(--line);background:#331a2e}
 .realm b{font-family:var(--fd);font-size:10.5px;font-weight:400;color:var(--ink);line-height:1.5}
 
@@ -102,7 +108,7 @@ cite{font-style:normal;font-family:var(--fd);font-size:10px;color:var(--sakura-d
 .quest-list li button{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;text-align:left;cursor:pointer;
   font:inherit;color:var(--ink);background:var(--ground2);border:2px solid var(--line-dim);padding:10px 14px}
 .quest-list li button:hover{border-color:var(--line);background:#331a2e}
-.q-title{font-size:16px;line-height:1.35}
+.q-title{font-size:20px;line-height:1.25}
 .q-date{font-family:var(--fm);font-size:18px;color:var(--soft);white-space:nowrap}
 .tag{display:inline-block;font-family:var(--fm);font-size:16px;line-height:1;padding:4px 7px 3px;border:2px solid currentColor;white-space:nowrap}
 .t-chapter{color:#ffb3d4}.t-deep{color:#ffe17a}.t-topical{color:#9fe0d6}.t-quick{color:#c7b6ff}.t-journal{color:#ffc6a8}.t-intro{color:#fff}
@@ -177,7 +183,29 @@ input::placeholder,textarea::placeholder{color:var(--soft)}
 .chip:hover{border-color:var(--line)}
 .lv-refs{font-family:var(--fm);font-size:18px;color:var(--soft)}
 
+/* Homepage: an unambiguous first click, with secondary RPG routes still available. */
+.tabs a{font-family:var(--fb);font-size:19px;letter-spacing:0}
+.home-start{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 12px}
+.home-choice{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:70px;padding:8px 12px;text-decoration:none;color:#fff3fa;background:#321b2e;border:2px solid #a86a93;line-height:1.15}
+.home-choice:hover,.home-choice:focus-visible{outline:2px solid #f8b6df;outline-offset:3px}
+.home-choice strong{font-size:23px;font-weight:400}.home-choice span{color:#e6bdde;font-size:18px}
+.home-choice-main{background:#ffbadf;color:#32132a;border-color:#ffe0f4}.home-choice-main span{color:#522341}
+.home-browse{display:inline-flex;align-items:center;min-height:36px;font-size:20px;color:#ffd3ed}
+.home-xp-note{font-size:18px;line-height:1.2;color:#edc8de;margin:6px 0}
+.home-more>summary{cursor:pointer}.home-more .realms{padding:16px}
+@media(max-width:660px){.home-start{grid-template-columns:1fr;gap:7px;margin-top:12px}.home-choice{min-height:53px}.home-choice strong{font-size:22px}}
 /* prayer */
+.grid-prayer > *{min-width:0}
+.grid-prayer .prayer-board-list,.grid-prayer .prayer-form{background:#321d30;color:#fff0f8}
+.prayer-board-list>.panel-head{margin:0}
+.prayer-board-content{padding:clamp(14px,2.2vw,22px)}
+.prayer-board-content .board-meta{color:#f0cde0}
+.prayer-board-content .prayer-wall{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.prayer-board-content .empty{grid-column:1/-1;color:#ffe9f5;background:#251424;border:1px solid #976587;padding:12px 14px;margin:0;line-height:1.35;font-size:21px}
+.prayer-board-content .pr-text{font-size:21px}
+.prayer-form textarea{font-size:21px;line-height:1.4}
+
+
 .grid-prayer{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
 .prayer-form{position:sticky;top:16px}
 .prayer-form label{display:block;font-family:var(--fm);font-size:19px;color:var(--muted);margin-bottom:12px}
@@ -318,8 +346,11 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
      <button class="petal-toggle" id="ownerBtn" aria-pressed="false" title="Owner PIN"><span class="px-ico" data-ico="key"></span><span id="ownerLabel">OWNER PIN</span></button> <button class="petal-toggle" id="petalToggle" aria-pressed="true" title="Turn falling petals on or off"><span class="px-ico" data-ico="blossom"></span><span id="petalLabel">PETALS: ON</span></button>
     </div>
    </header>
-   <nav class="tabs" id="tabs" aria-label="Realms">
-    <a href="#/home" data-route="home"><span class="px-ico" data-ico="map"></span>World Map</a> <a href="#/library" data-route="library"><span class="px-ico" data-ico="book"></span>The Library</a> <a href="#/chronicle" data-route="chronicle"><span class="px-ico" data-ico="hourglass"></span>Chronicle</a> <a href="#/prayers" data-route="prayers"><span class="px-ico" data-ico="candle"></span>Prayer Board</a> <a href="#/quests" data-route="quests"><span class="px-ico" data-ico="scroll"></span>Quest Log</a> <a href="#/arcade" data-route="arcade"><span class="px-ico" data-ico="joy"></span>Arcade</a> <a href="./sakura-study-preview.html#dashboard"><span class="px-ico" data-ico="book" aria-hidden="true"></span>Study Dashboard</a>
+   <nav class="tabs" id="tabs" aria-label="Main navigation">
+    <a href="#/home" data-route="home"><span class="px-ico" data-ico="map" aria-hidden="true"></span>Home</a>
+    <a href="./study.html"><span class="px-ico" data-ico="book" aria-hidden="true"></span>Study Library</a>
+    <a href="#/prayers" data-route="prayers"><span class="px-ico" data-ico="candle" aria-hidden="true"></span>Prayer Board</a>
+    <a href="#/arcade" data-route="arcade"><span class="px-ico" data-ico="joy" aria-hidden="true"></span>Bible Arcade</a>
    </nav>
    <main id="view">
     <!-- HOME -->
@@ -330,15 +361,18 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
        <h1>Carly Called
         <br>
         By Grace</h1>
-       <p class="lede">Welcome to my open-book walk through Scripture. Explore every book of the Bible like an item in your inventory, travel the timeline of biblical history level by level, leave a prayer on the public board, and open my quest log of chapter studies and rabbit-hole deep dives.</p>
-       <div class="cta-row">
-        <a class="btn primary" href="#/library"><span class="px-ico" data-ico="book"></span>Enter the Library</a> <a class="btn" href="#/prayers"><span class="px-ico" data-ico="candle"></span>Leave a prayer</a> <a class="btn" href="#/arcade"><span class="px-ico" data-ico="joy"></span>Play mini games</a>
+       <p class="lede">Come read the Bible with me, leave a prayer request, or play a quick game.</p>
+       <div class="home-start" aria-label="Start here">
+        <a class="home-choice home-choice-main" href="./study.html?id=f92f8320-16a2-83b9-90a4-812e2ff8971b"><strong>Read a Bible study</strong><span>Start with Genesis 6</span></a>
+        <a class="home-choice" href="#/prayers"><strong>Leave a prayer request</strong><span>Post on the public Prayer Board</span></a>
+        <a class="home-choice" href="#/arcade"><strong>Play Bible Arcade</strong><span>Verse Blocks and Bible Trivia</span></a>
        </div>
+       <a class="home-browse" href="./study.html">Browse all studies →</a>
       </div>
      </div>
      <div class="grid-2">
       <div class="panel">
-       <div class="panel-head">PLAYER_CARD.TXT</div>
+       <div class="panel-head">MY READING PROGRESS</div>
        <div class="player">
         <div class="avatar" aria-hidden="true">
          <img src="./cga-player-id.jpg" alt="Carly Grace" style="width:100%; height:100%; object-fit:cover; display:block;">
@@ -346,6 +380,7 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
         <div>
          <h2 class="pname">Carly Grace</h2>
          <p class="pclass">Class: Scripture Explorer &amp; Builder</p>
+         <p class="home-xp-note">This XP tracks my reading and reviewed entries in Notion, not your arcade score.</p>
          <div class="stat-line">
           <span>LV <b id="pLevel">1</b></span><span id="pXpText">0 XP</span>
          </div>
@@ -356,7 +391,7 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
        </div>
        <dl class="stats">
         <div>
-         <dt>Quests cleared</dt>
+         <dt>Reviewed entries</dt>
          <dd id="sCleared">0</dd>
         </div>
         <div>
@@ -368,7 +403,7 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
          <dd id="sDeep">0</dd>
         </div>
         <div>
-         <dt>Bosses defeated</dt>
+         <dt>Books finished</dt>
          <dd id="sBoss">0</dd>
         </div>
        </dl>
@@ -381,12 +416,15 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
        </div>
       </div>
      </div>
-     <div class="panel">
-      <div class="panel-head">SELECT A REALM TO EXPLORE</div>
+     <details class="panel home-more">
+      <summary class="panel-head">MORE TO EXPLORE</summary>
       <div class="realms">
-       <a class="realm" href="#/library"><span class="px-ico big" data-ico="book"></span><b>The Library</b><span>All 66 books: authors, chapters, themes, and where they sit in the story.</span></a> <a class="realm" href="#/chronicle"><span class="px-ico big" data-ico="hourglass"></span><b>The Chronicle</b><span>Eleven levels of Bible history, from Creation to the early church.</span></a> <a class="realm" href="#/prayers"><span class="px-ico big" data-ico="candle"></span><b>Prayer Board</b><span>Post a request, or let someone know you prayed for theirs.</span></a> <a class="realm" href="#/quests"><span class="px-ico big" data-ico="scroll"></span><b>Quest Log</b><span>Every chapter study, topical question, and deep dive I've finished.</span></a> <a class="realm" href="#/arcade"><span class="px-ico big" data-ico="joy"></span><b>Bible Arcade</b><span>Rebuild memory verses block by block, then test yourself with trivia.</span></a>
+       <a class="realm" href="#/library"><span class="px-ico big" data-ico="book" aria-hidden="true"></span><b>Bible Books</b><span>Browse all 66 books.</span></a>
+       <a class="realm" href="#/chronicle"><span class="px-ico big" data-ico="hourglass" aria-hidden="true"></span><b>Bible Timeline</b><span>Explore the eras of Bible history.</span></a>
+       <a class="realm" href="#/quests"><span class="px-ico big" data-ico="scroll" aria-hidden="true"></span><b>Book Progress</b><span>See which chapters I’ve read and what I’ve studied.</span></a>
+       <a class="realm" href="./sakura-study-preview.html#dashboard"><span class="px-ico big" data-ico="book" aria-hidden="true"></span><b>Study Dashboard</b><span>See my study activity at a glance.</span></a>
       </div>
-     </div>
+     </details>
      <div class="panel">
       <div class="panel-head">RECENTLY CLEARED</div>
       <ul class="quest-list" id="recentList"></ul>
@@ -429,23 +467,26 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
        </div>
        <p class="msg" id="pfMsg" role="status"></p>
       </form>
-      <div>
-       <div class="seg wrap" id="prayerFilter" role="group" aria-label="Filter prayers">
-        <button data-cat="all" class="on">All</button><button data-cat="Guidance">Guidance</button><button data-cat="Healing">Healing</button><button data-cat="Family">Family</button><button data-cat="Faith">Faith</button><button data-cat="Provision">Provision</button><button data-cat="Praise">Praise</button>
+      <section class="panel prayer-board-list" aria-labelledby="prayerBoardHeading">
+       <h2 class="panel-head" id="prayerBoardHeading">COMMUNITY REQUESTS</h2>
+       <div class="prayer-board-content">
+        <div class="seg wrap" id="prayerFilter" role="group" aria-label="Filter prayers">
+         <button data-cat="all" class="on">All</button><button data-cat="Guidance">Guidance</button><button data-cat="Healing">Healing</button><button data-cat="Family">Family</button><button data-cat="Faith">Faith</button><button data-cat="Provision">Provision</button><button data-cat="Praise">Praise</button>
+        </div>
+        <p class="board-meta" id="boardMeta">Loading the board...</p>
+        <div class="prayer-wall" id="prayerWall"></div>
        </div>
-       <p class="board-meta" id="boardMeta">Loading the board...</p>
-       <div class="prayer-wall" id="prayerWall"></div>
-      </div>
+      </section>
      </div>
     </section>
     <!-- QUESTS -->
     <section class="route" id="r-quests" hidden>
      <div class="panel intro-panel">
       <h1 class="h-route">Quest Log</h1>
-      <p>My studies, straight from my Study library and organized by folder, binder and notebook. Each book of the Bible is a boss fight: read every chapter to defeat it.</p>
+      <p>Follow my studies and chapter reading progress. Choose a book to filter the list. A book is finished when all its chapters are marked read in Notion.</p>
      </div>
      <div class="panel">
-      <div class="panel-head">BOSS PROGRESS</div>
+      <div class="panel-head">BOOK PROGRESS</div>
       <div class="bosses" id="bosses"></div>
      </div>
      <div class="panel">
@@ -1657,7 +1698,18 @@ function computeStudies(){
 }
 computeStudies();
 function chaptersDone(name){var p=progress[name];return p?Object.keys(p.chapters).length:0}
-function fmtDate(d){if(!d)return '';var x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function fmtDate(d){
+  if(typeof d!=='string')return '';
+  var parts=/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(d.trim());
+  if(!parts)return '';
+  var day=new Date(parts[1]+'T12:00:00Z');
+  if(isNaN(day)||day.toISOString().slice(0,10)!==parts[1])return '';
+  var label=day.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  if(parts[2]===undefined)return label;
+  var hour=Number(parts[2]),minute=Number(parts[3]);
+  if(hour>23||minute>59)return label;
+  return label+' at '+(hour%12||12)+':'+parts[3]+(hour<12?' AM':' PM');
+}
 
 function CFG_SITE(){return (window.CCBG_CONFIG&&window.CCBG_CONFIG.siteUrl)||'https://carlycalledbygrace.com'}
 /* ---------- modal ---------- */
@@ -1750,7 +1802,7 @@ function renderBosses(){
   var names=Object.keys(progress).filter(function(b){return chaptersDone(b)>0}).sort(function(a,b){return bookByName[a].order-bookByName[b].order});
   $('#bosses').innerHTML=names.map(function(n){
     var done=chaptersDone(n), tot=bookByName[n].ch, pct=Math.round(done/tot*100);
-    return '<button class="boss'+(qState.book===n?' on':'')+'" data-boss="'+esc(n)+'"><div class="boss-top"><b>'+esc(n)+'</b><span>'+done+' / '+tot+' ch</span></div><div class="hp"><i style="width:'+pct+'%"></i></div>'+(done>=tot?'<span class="cleared">BOSS DEFEATED</span>':'')+'</button>';
+    return '<button class="boss'+(qState.book===n?' on':'')+'" data-boss="'+esc(n)+'"><div class="boss-top"><b>'+esc(n)+'</b><span>'+done+' / '+tot+' ch</span></div><div class="hp"><i style="width:'+pct+'%"></i></div>'+(done>=tot?'<span class="cleared">BOOK FINISHED</span>':'')+'</button>';
   }).join('');
 }
 $('#bosses').addEventListener('click',function(e){var b=e.target.closest('[data-boss]');if(!b)return;var n=b.dataset.boss;location.hash='#/quests'+(qState.book===n?'':'/'+encodeURIComponent(n))});
@@ -1940,7 +1992,7 @@ $('#vAnswer').addEventListener('click',function(e){
 function vCheck(){
   if(vPlaced.length===vChunks.length){
     vLock=true; vScore++; if(vScore>vBest){vBest=vScore;store('ccbg-vbest',vBest)}
-    $('#vAnswer').classList.add('win'); $('#vMsg').textContent='Verse complete! +100 XP'; $('#vMsg').className='msg';
+    $('#vAnswer').classList.add('win'); $('#vMsg').textContent='Verse complete!'; $('#vMsg').className='msg';
     $('#vNext').innerHTML='Next verse &#9654;'; vDraw(); $('#vAnswer').classList.add('win');
   }
 }
