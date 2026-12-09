@@ -1,0 +1,45 @@
+name: Verify Genesis linked profile access
+on:
+  push:
+    branches: ["verification/genesis-linked-profile"]
+    paths: [".github/workflows/verify-genesis-profile.yml"]
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify that the same sync can read Noah's public profile
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: |
+          node <<'NODE'
+          async function verify() {
+            if (!process.env.NOTION_TOKEN) throw Error("Connection not available");
+            const headers={Authorization:"Bearer "+process.env.NOTION_TOKEN,"Notion-Version":"2025-09-03"};
+            const fetchPage=async id=>{
+              const r=await fetch("https://api.notion.com/v1/pages/"+id,{headers,redirect:"error",signal:AbortSignal.timeout(12000)});
+              if(!r.ok)throw Error("Notion returned HTTP "+r.status);
+              return r.json();
+            };
+            const chapter=await fetchPage("f92f8320-16a2-83b9-90a4-812e2ff8971b");
+            const noah="415f8320-16a2-80a2-a082-d6f6095344f8";
+            if(!Object.entries(chapter.properties).some(([k,v])=>/people of the bible/i.test(k) && v.type==="relation" && v.relation.some(x=>x.id===noah)))throw Error("Genesis 6 does not link to this profile");
+            const row=(await fetchPage(noah)).properties;
+            if(!row["Role in the Bible"] || !row["Biblical Significance"] || !row["Profile Pic"])throw Error("Expected profile fields not readable");
+            const f=row["Profile Pic"].files.find(x=>x.type==="file");
+            if(!f)throw Error("Notion profile picture unavailable");
+            const u=new URL(f.file.url);
+            if(u.protocol!=="https:"||u.port||u.username||u.password||!/^prod-files-secure\.s3(?:\.[a-z0-9-]+)?\.amazonaws\.com$/i.test(u.hostname))throw Error("Image returned by an unexpected source");
+            const image=await fetch(u,{method:"GET",headers:{Range:"bytes=0-31"},redirect:"error",signal:AbortSignal.timeout(12000)});
+            if(!image.ok||!image.body)throw Error("Profile image not readable");
+            const reader=image.body.getReader();const start=await reader.read();await reader.cancel();
+            if(!start.value?.length)throw Error("No bytes received");
+            console.log("OK: Genesis 6 relation, Noah profile fields, and profile image readable. No data written.");
+          }
+          verify().catch(e=>{
+            const safe=["Connection not available","Genesis 6 does not link to this profile","Expected profile fields not readable","Notion profile picture unavailable","Image returned by an unexpected source","Profile image not readable","No bytes received"];
+            console.error(/^Notion returned HTTP [1-5][0-9][0-9]$/.test(e.message)||safe.includes(e.message)?e.message:"Unable to verify profile");
+            process.exitCode=1;
+          });
+          NODE
