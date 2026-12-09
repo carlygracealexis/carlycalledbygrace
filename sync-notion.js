@@ -298,9 +298,12 @@ async function queryAllPages({ id, reviewedProperty }) {
   };
 
   const links=makeIndex(studies,relationRows);
-  await buildPortraits(links,portraits);
-  const linkedIds=new Set(Object.values(links.entries).flatMap(row=>[...(row.people||[]),...(row.places||[])].map(card=>card.id)));
-  const linkedCards=new Map(Object.values(links.entries).flatMap(row=>[...(row.people||[]),...(row.places||[])].map(card=>[card.id,card])));
+  // Only these existing Genesis 6 relations gain profile details in this pilot.
+  const genesisSix="f92f8320-16a2-83b9-90a4-812e2ff8971b";
+  const pilot=links.entries[genesisSix];
+  await buildPortraits({entries:pilot?{[genesisSix]:{people:pilot.people}}:{}},portraits);
+  const linkedCards=new Map((pilot?.people||[]).map(card=>[card.id,card]));
+  const linkedIds=new Set(linkedCards.keys());
   links.profiles=Object.fromEntries([...profiles].filter(([id,fields])=>linkedIds.has(id)&&(fields.length||linkedCards.get(id)?.portrait)).map(([id,fields])=>[
     id,{fields,portrait:linkedCards.get(id)?.portrait}
   ]));
