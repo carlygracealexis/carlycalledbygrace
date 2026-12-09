@@ -12,7 +12,8 @@ with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP", "GIF"]) as sou
         raise ValueError("Thumbnail input exceeds pixel limit")
     source.seek(0)
     thumb = ImageOps.exif_transpose(source).convert("RGBA")
-    thumb.thumbnail((192, 192), Image.Resampling.LANCZOS)
+    is_cover = len(sys.argv) > 1 and sys.argv[1] == "cover"
+    thumb.thumbnail((1200, 700) if is_cover else (192, 192), Image.Resampling.LANCZOS)
     clean = Image.new("RGBA", thumb.size)
     clean.paste(thumb)
-    clean.save(sys.stdout.buffer, "WEBP", quality=80, method=4)
+    clean.save(sys.stdout.buffer, "WEBP", quality=85 if is_cover else 80, method=4)
