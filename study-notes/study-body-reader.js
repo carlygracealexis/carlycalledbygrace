@@ -17,9 +17,35 @@
     if(!pendingRelations)pendingRelations=fetch(relURL,{cache:"no-cache"}).then(async r=>{
       if(!r.ok)return {};
       const d=await r.json();
-      return d.version===1 && d.entries && typeof d.entries==="object"?d.entries:{};
+      return d.version===1 && d.entries && typeof d.entries==="object"?d:{};
     }).catch(()=>({}));
     return pendingRelations;
+  }
+  const portraitPattern=/^[a-f0-9]{32}-[a-f0-9]{14}\.webp$/;
+  function portrait(file,id) {
+    if(!portraitPattern.test(file||"")||!file.startsWith(id.replace(/-/g,"")+"-"))return null;
+    const img=document.createElement("img");img.className="study-portrait";img.alt="";
+    img.width=48;img.height=48;img.loading="lazy";img.decoding="async";
+    img.addEventListener("error",()=>img.remove(),{once:true});
+    img.src=new URL("./portraits/"+file,relURL);return img;
+  }
+  function profile(bento,id,data){
+    if(!Array.isArray(data?.fields)||!data.fields.length || !bento.isConnected || activeId!==id)return;
+    const section=document.createElement("article");section.className="box pink full chapter-study synced-study-writing study-linked-profile";
+    const heading=document.createElement("h3");heading.className="chapter-study-title";heading.textContent="Profile";
+    const img=portrait(data.portrait,id);
+    if(img)section.append(img);
+    section.append(heading);
+    const details=document.createElement("dl");
+    for(const field of data.fields){
+      if(typeof field?.label!=="string"||typeof field?.text!=="string"||!field.text.trim())continue;
+      const term=document.createElement("dt"),definition=document.createElement("dd");
+      term.textContent=field.label;definition.textContent=field.text;details.append(term,definition);
+    }
+    if(!details.firstChild)return;
+    section.append(details);
+    for(const old of bento.children)if(old.querySelector("h3")?.textContent==="Study Note")old.hidden=true;
+    bento.prepend(section);
   }
   const label=s=>String(s||"").toLowerCase().replace(/[^a-z ]/g,"").replace(/ +/g," ").trim();
   function placeCards(root,id,map) {
@@ -35,7 +61,8 @@
         const a=document.createElement("a");
         const href=new URL("./study.html",location.href);href.searchParams.set("id",card.id);a.href=href;
         const icon=document.createElement("span");icon.setAttribute("aria-hidden","true");icon.textContent=symbol;
-        a.append(icon,document.createTextNode(card.title));item.append(a);grid.append(item);
+        const pic=kind==="people"?portrait(card.portrait,card.id):null;
+        a.append(pic||icon,document.createTextNode(card.title));item.append(a);grid.append(item);
       }
       if(!grid.firstChild)continue;
       const candidates=[...root.querySelectorAll("h3,h4,h5,p,.notion-equation-block")];
@@ -58,6 +85,7 @@
     const id=typeof activeId==="string"?activeId:null;
     if(!idPattern.test(id || "")) return;
     bento.dataset.studyBodyConnected="true";
+    relations().then(data=>{if(Object.hasOwn(data.profiles||{},id))profile(bento,id,data.profiles[id]);});
     getBody(id).then(body=>{
       if(!bento.isConnected || activeId!==id || !body)return;
       const section=document.createElement("article");
@@ -77,7 +105,7 @@
         if(old.matches(".chapter-study") || old.querySelector("h3")?.textContent==="Study Note")old.hidden=true;
       }
       bento.prepend(section);
-      relations().then(map=>placeCards(content,id,map));
+      relations().then(data=>placeCards(content,id,data.entries||{}));
     }).catch(()=>{});
   }
   new MutationObserver(connect).observe(pane,{childList:true});

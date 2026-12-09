@@ -53,4 +53,16 @@ function makeIndex(rows, raw) {
   }
   return {version:1,entries:chapters};
 }
-module.exports={relationSpecs,readRelation,makeIndex};
+function profileFields(properties, database) {
+  const fields=canonical(database)==="bible player cards"
+    ? {"Role in the Bible":"Role in the Bible","Biblical Significance":"Biblical significance","Other Names":"Other names","Testament":"Testament"}
+    : {"Region":"Region","Modern Day":"Modern-day location","Place Type":"Place type","Other Names":"Other names","Biblical Significance":"Biblical significance","Description":"Description"};
+  return Object.entries(fields).flatMap(([name,label])=>{
+    const p=properties[name];
+    const value=p?.type==="rich_text"?(p.rich_text??[]).filter(r=>r.type==="text").map(r=>r.plain_text??r.text?.content??"").join("")
+      :p?.type==="select"?p.select?.name:p?.type==="multi_select"?p.multi_select?.map(s=>s.name).join(", "):"";
+    const text=String(value||"").trim();
+    return text?[{label,text:text.length>1500?text.slice(0,1500).replace(/\s+\S*$/,"")+"…":text}]:[];
+  });
+}
+module.exports={relationSpecs,readRelation,makeIndex,profileFields};
