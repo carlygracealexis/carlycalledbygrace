@@ -1,6 +1,9 @@
 name: Sync Notion Studies
 
 on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/sync-notion.yml", "sync-notion.js", "study-related.cjs", "study-related.test.cjs"]
   schedule:
     - cron: "0 7 * * *"
   workflow_dispatch:
@@ -25,15 +28,16 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DB_IDS: ${{ secrets.NOTION_DB_IDS }}
-        run: node sync-notion.js
+        run: node --test study-related.test.cjs && node sync-notion.js
 
       - name: Commit updated studies.json
         run: |
           git config user.name "CCBG Sync Bot"
           git config user.email "bot@carlycalledbygrace.com"
-          git add studies.json
+          git add -- studies.json study-notes/study-relations.json
           git diff --cached --quiet || git commit -m "Sync Notion studies"
-          git push
+          git pull --rebase origin main
+          git push origin HEAD:main
 
   publish:
     needs: sync

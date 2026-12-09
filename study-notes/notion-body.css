@@ -27,3 +27,24 @@
 .reader .synced-study-writing .notion-page-body .study-personal-aside{font:400 24px/1.6 "Loved by the King","Segoe Print",cursive}
 .reader .synced-study-writing [class^="notion-heading"]{color:#ff9ee7}
 .reader .bento > [hidden]{display:none!important}
+
+/* Keep the desktop chrome; spend more of its width on the current study. */
+@media(min-width: 960px){
+  .window:has(.synced-study-writing){max-width:min(1480px,calc(100vw - 32px))}
+  .workspace:has(.synced-study-writing){grid-template-columns:clamp(210px,19vw,265px) minmax(0,1fr)}
+}
+.reader .synced-study-writing{min-width:0;padding:clamp(14px,2.2vw,28px)}
+.reader .synced-study-writing .notion-page-body{line-height:1.55}
+.reader .synced-study-writing .notion-page-body p{line-height:1.55;margin:.58em 0 1.12em}
+.reader .synced-study-writing .notion-table-scroll{margin:1.05rem 0 1.35rem;overflow:auto}
+.reader .synced-study-writing .notion-table-scroll table{min-width:34rem;white-space:normal}
+.reader .synced-study-writing .notion-table-scroll :is(th,td){
+  padding:.52em .64em;overflow-wrap:normal;word-break:normal;line-height:1.33
+}
+.reader .synced-study-writing .notion-table-scroll :is(th,td):first-child{min-width:8rem}
+.study-relation-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr));gap:.55rem;margin:.55rem 0 1.4rem;white-space:normal}
+.study-relation-grid a{display:flex;align-items:center;gap:.55rem;min-height:2.75rem;padding:.36rem .66rem;border:1px solid #c17ab8;border-radius:.45rem;background:#352043;text-decoration:none;line-height:1.22}
+.study-relation-grid.places a{border-color:#6aa69d;background:#22353d}
+.study-relation-grid a:hover,.study-relation-grid a:focus-visible{outline:2px solid #f4a6e0;outline-offset:2px}
+.study-relation-grid a span{flex:none;color:#ffb5ec}.study-relation-grid.places a span{color:#a7f2cf}
+.reader .study-relation-grid a{font:400 22px/1.15 var(--chrome,"VT323",monospace)}
