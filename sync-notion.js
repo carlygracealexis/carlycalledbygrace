@@ -301,7 +301,7 @@ async function queryAllPages({ id, reviewedProperty }) {
   await buildPortraits(links,portraits);
   const linkedIds=new Set(Object.values(links.entries).flatMap(row=>[...(row.people||[]),...(row.places||[])].map(card=>card.id)));
   const linkedCards=new Map(Object.values(links.entries).flatMap(row=>[...(row.people||[]),...(row.places||[])].map(card=>[card.id,card])));
-  links.profiles=Object.fromEntries([...profiles].filter(([id,fields])=>linkedIds.has(id)&&fields.length).map(([id,fields])=>[
+  links.profiles=Object.fromEntries([...profiles].filter(([id,fields])=>linkedIds.has(id)&&(fields.length||linkedCards.get(id)?.portrait)).map(([id,fields])=>[
     id,{fields,portrait:linkedCards.get(id)?.portrait}
   ]));
   fs.writeFileSync("study-notes/study-relations.json",JSON.stringify(links)+"\n");

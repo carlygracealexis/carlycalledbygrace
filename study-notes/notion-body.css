@@ -55,3 +55,18 @@
 .reader .study-linked-profile dl{font:400 22px/1.4 var(--chrome,"VT323",monospace);margin:1rem 0 0}
 .reader .study-linked-profile dt{color:#a3ebff;margin-top:.8rem}
 .reader .study-linked-profile dd{margin:.3rem 0 .9rem;white-space:pre-line}
+/* A square player portrait isn't a banner crop: keep its entire frame visible. */
+.reader .cover-banner.has-profile-cover{
+  display:grid;place-items:center;height:clamp(164px,24vw,216px);aspect-ratio:auto;background:#2b193d
+}
+.reader .cover-banner.has-profile-cover>.cover-art,
+.reader .cover-banner.has-profile-cover>img:not(.study-profile-cover-art,.study-profile-cover-glow){display:none}
+.reader .cover-banner.has-profile-cover>.study-profile-cover-glow{
+  position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;object-position:50% 42%;
+  filter:blur(24px) saturate(.88) brightness(.53);pointer-events:none
+}
+.reader .cover-banner.has-profile-cover>.study-profile-cover-art{
+  position:relative;inset:auto;z-index:1;display:block;height:calc(100% - 22px);max-width:calc(100% - 20px);
+  width:auto;aspect-ratio:1;object-fit:contain;min-height:0;max-height:194px;
+  border:1px solid #edafd4;border-radius:9px;background:#271a37;box-shadow:0 4px 15px #160d2780
+}

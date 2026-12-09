@@ -29,12 +29,34 @@
     img.addEventListener("error",()=>img.remove(),{once:true});
     img.src=new URL("./portraits/"+file,relURL);return img;
   }
+  function showProfileCover(id,file) {
+    const cover=pane.querySelector(":scope > .cover-banner");
+    if(!cover)return;
+    const photo=portrait(file,id);
+    if(!photo)return;
+    photo.className="study-profile-cover-art";
+    photo.loading="eager";
+    photo.hidden=true;
+    function display() {
+      if(!cover.isConnected || activeId!==id || !photo.naturalWidth || cover.classList.contains("has-profile-cover"))return;
+      const backdrop=photo.cloneNode();
+      backdrop.className="study-profile-cover-glow";
+      backdrop.setAttribute("aria-hidden","true");
+      backdrop.hidden=false;
+      cover.prepend(backdrop);
+      cover.classList.add("has-profile-cover");
+      photo.hidden=false;
+    }
+    photo.addEventListener("load",display,{once:true});
+    cover.append(photo);
+    if(photo.complete)display();
+  }
   function profile(bento,id,data){
-    if(!Array.isArray(data?.fields)||!data.fields.length || !bento.isConnected || activeId!==id)return;
+    if(!data || !bento.isConnected || activeId!==id)return;
+    showProfileCover(id,data.portrait);
+    if(!Array.isArray(data.fields)||!data.fields.length)return;
     const section=document.createElement("article");section.className="box pink full chapter-study synced-study-writing study-linked-profile";
     const heading=document.createElement("h3");heading.className="chapter-study-title";heading.textContent="Profile";
-    const img=portrait(data.portrait,id);
-    if(img)section.append(img);
     section.append(heading);
     const details=document.createElement("dl");
     for(const field of data.fields){
