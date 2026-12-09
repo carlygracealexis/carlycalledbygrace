@@ -57,7 +57,24 @@
     return [...dbs.values()];
   }
   function sourceMatches(row,name){return key(databaseName(row))===key(name)}
+  function structuralType(entry) {
+    return ({"folders database":"Folder","binders database":"Binder","notebooks":"Notebook"})[key(databaseName(entry))]||"";
+  }
+  function structuralPath(entry,scope) {
+    const kind=structuralType(entry), title=label(entry.title);
+    const folder=label(entry.folder), binder=label(entry.binder);
+    const usable=(value,own)=>{
+      const k=key(value);
+      return !!k && k!==key(own) && !["folders database","binders database","notebooks","notes database"].includes(k);
+    };
+    const list=[
+      ...(kind!=="Folder"&&usable(folder,title)?[folder]:[]),
+      ...(kind==="Notebook"&&usable(binder,title)&&key(folder)!==key(binder)?[binder]:[]),title
+    ].filter(Boolean);
+    return scope&&key(list[0])===key(scope)?list.slice(1):list;
+  }
   function pathOf(entry,canon,notebooks,scope){
+    if(structuralType(entry))return {path:structuralPath(entry,scope),info:null};
     const folder=label(entry.folder);
     const info=(entry.kind==="book" || entry.entryKind==="chapter") ? bibleInfo(entry,canon) : null;
     if(info) return {path:[...(scope?[]:["Books"]),info.rank<39?"Old Testament":"New Testament",info.section,info.title],info};
@@ -70,7 +87,7 @@
     return {path:scope && key(path[0])===key(scope) ? path.slice(1) : path,info};
   }
   function build(entries,canon,metadata=entries,scope="") {
-    const root={children:new Map(),items:[]};
+    const root={children:new Map(),items:[],parents:[]};
     const notebooks=indexNotebooks(metadata);
     for (const entry of entries) {
       const {path,info}=pathOf(entry,canon,notebooks,scope);
@@ -78,11 +95,12 @@
       const keys=scope?[key(scope)]:[];
       for (const title of path){
         keys.push(key(title));
-        if(!node.children.has(key(title))) node.children.set(key(title),{label:title,id:JSON.stringify(keys),children:new Map(),items:[],rank:Infinity});
+        if(!node.children.has(key(title))) node.children.set(key(title),{label:title,id:JSON.stringify(keys),children:new Map(),items:[],parents:[...node.parents,...(node.label?[node]:[])],rank:Infinity});
         node=node.children.get(key(title));
         if(info) node.rank=Math.min(node.rank,info.rank);
       }
-      node.items.push({entry,info});
+      if(structuralType(entry) && node!==root) node.section=entry;
+      else node.items.push({entry,info});
     }
     return root;
   }
@@ -106,6 +124,10 @@
         details.append(summary);
         const children=make("div","study-branch-children");
         details.append(children);
+        if(child.section){
+          summary.dataset.entryId=child.section.id;
+          summary.addEventListener("click",()=>createCard(child.section).click());
+        }
         const populate=()=>{if(!children.firstChild)renderLevel(child,children)};
         details.addEventListener("toggle",()=>{
           if(details.open){expanded.add(child.id);populate()}
@@ -122,13 +144,65 @@
     if(!reveal.has(box)){
       const trail=entries.find(e=>e.id===activeId);
       if(trail && new URLSearchParams(window.location.search).get("id")===activeId){
-        const path=pathOf(trail,canon,indexNotebooks(metadata),scope).path.map(key);
+        const path=[...(scope?[key(scope)]:[]),...pathOf(trail,canon,indexNotebooks(metadata),scope).path.map(key)];
         for(let i=1;i<=path.length;i++)expanded.add(JSON.stringify(path.slice(0,i)));
       }
       reveal.add(box);
     }
     renderLevel(root,box);
   }
+  function installFolderReader(){
+    const pane=document.getElementById("readerPane");
+    if(!pane)return;
+    function make(tag,text,cls){
+      const e=document.createElement(tag); e.textContent=text||"";if(cls)e.className=cls;return e;
+    }
+    function find(node,id){
+      if(node.section?.id===id)return node;
+      for(const child of node.children.values()){const match=find(child,id);if(match)return match;}
+      return null;
+    }
+    function connect(){
+      if(!pane.querySelector(":scope > .reader-head")||typeof activeId!=="string"||typeof entries==="undefined")return;
+      const entry=entries.find(e=>e.id===activeId);
+      if(!entry||!structuralType(entry))return;
+      const root=build(entries.filter(e=>!e.widgetActivity),canon);
+      const node=find(root,entry.id);
+      if(!node)return;
+      function open(container){
+        const article=make("section","","study-desktop study-folder-pane");
+        const heading=make("h2",container.label,"reader-title");
+        const kind=structuralType(container.section||{})||"Folder";
+        article.append(make("p",kind,"study-desktop-kicker"),heading);
+        if(container.parents.length){
+          const nav=make("nav","","study-path-crumbs");nav.setAttribute("aria-label","Folder path");
+          for(const parent of container.parents){
+            const b=make("button",parent.label,"nav-tab");b.type="button";b.onclick=()=>open(parent);nav.append(b);
+          }
+          article.append(nav);
+        }
+        const children=[...container.children.values()].sort(alphabetically);
+        const studies=[...container.items].sort((a,b)=>collator.compare(a.entry.title,b.entry.title));
+        if(!children.length&&!studies.length){
+          article.append(make("p",kind==="Binder"?"No notebooks are linked to this binder in Notion yet.":kind==="Notebook"?"No notes are linked to this notebook in Notion yet.":"This folder has no linked entries in Notion yet.","study-desktop-lead"));
+        }else{
+          const grid=make("div","","study-db-grid");
+          for(const child of children){
+            const b=make("button",child.label,"study-db-folder");b.type="button";b.onclick=()=>open(child);grid.append(b);
+          }
+          for(const {entry:study} of studies){
+            const a=make("a",study.title,"study-db-folder");const u=new URL("./study.html",location.href);
+            u.searchParams.set("id",study.id);a.href=u;grid.append(a);
+          }
+          article.append(grid);
+        }
+        pane.replaceChildren(article);
+      }
+      open(node);
+    }
+    new MutationObserver(connect).observe(pane,{childList:true});
+  }
+  installFolderReader();
   globalThis.StudyFolderTree=Object.freeze({build,render,databaseName,databaseCards,sourceMatches});
 })();
 
