@@ -131,3 +131,22 @@
   }
   globalThis.StudyFolderTree=Object.freeze({build,render,databaseName,databaseCards,sourceMatches});
 })();
+
+// Study Studio uses this bootstrap as its existing shared client entry point.
+// Keep the browsing tree and the read-only note renderer independent.
+(function loadPublishedWriting() {
+  if (!document.getElementById("readerPane")) return;
+  const root = new URL("../study-notes/", document.currentScript.src);
+  const styling=document.createElement("link");
+  styling.rel="stylesheet";
+  styling.href=new URL("notion-body.css?v=1",root);
+  document.head.append(styling);
+  const body=document.createElement("script");
+  body.src=new URL("notion-body.js?v=1",root);
+  body.addEventListener("load",()=>{
+    const reader=document.createElement("script");
+    reader.src=new URL("study-body-reader.js?v=1",root);
+    document.head.append(reader);
+  },{once:true});
+  document.head.append(body);
+})();

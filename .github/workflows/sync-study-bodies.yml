@@ -1,0 +1,71 @@
+name: Sync public Bible study writing
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sync-study-bodies.yml"
+      - "sync-chapter-bodies.cjs"
+      - "sync-study-content.cjs"
+  schedule:
+    - cron: "35 7 * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: public-study-bodies
+  cancel-in-progress: false
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Publish the two verified examples first on a code release
+        if: github.event_name == 'push'
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --test sync-study-content.test.cjs
+          node sync-chapter-bodies.cjs --initial
+          git config user.name "CCBG Sync Bot"
+          git config user.email "bot@carlycalledbygrace.com"
+          git add -- study-notes/synced-bodies
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Genesis study writing"
+            git pull --rebase origin main
+            git push origin HEAD:main
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '.status'
+          fi
+      - name: Read and verify all public study writing
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: node --test sync-study-content.test.cjs && node sync-chapter-bodies.cjs
+      - name: Commit only exported study writing
+        run: |
+          git config user.name "CCBG Sync Bot"
+          git config user.email "bot@carlycalledbygrace.com"
+          git add -- study-notes/synced-bodies
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh public Bible study writing"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+  publish:
+    needs: write
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+    steps:
+      - name: Request a GitHub Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '.status'
