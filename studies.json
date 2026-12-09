@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-09T08:58:50.119Z",
-  "count": 2321,
+  "updatedAt": "2026-12-09T11:38:40.359Z",
+  "count": 2322,
   "databases": [
     "Folders Database",
     "Binders Database",
@@ -141,6 +141,25 @@
     ]
   },
   "studies": [
+    {
+      "id": "431f8320-16a2-80f3-a71d-e6d82bf34ec8",
+      "title": "Bible Worksheet",
+      "database": "Bible Study & Sermon Notes",
+      "reviewed": false,
+      "reviewStatus": "In Progress",
+      "type": "Devotional App",
+      "folder": "Bible Study & Sermon Notes",
+      "binder": "Bible Study & Sermon Notes",
+      "notebook": "",
+      "book": "",
+      "chapter": "",
+      "scripture": "",
+      "entryKind": "catalog",
+      "summary": "",
+      "tags": [],
+      "date": "2026-12-09T06:00:00.000-05:00",
+      "url": "https://app.notion.com/p/Bible-Worksheet-431f832016a280f3a71de6d82bf34ec8"
+    },
     {
       "id": "430f8320-16a2-80a5-9973-da8b3089af57",
       "title": "VOTD - Jeremiah 29:11",
