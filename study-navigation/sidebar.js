@@ -150,3 +150,12 @@
   },{once:true});
   document.head.append(body);
 })();
+
+(function loadBookVault(){
+  if(!document.getElementById("readerPane"))return;
+  const url=new URL(".",document.currentScript.src);
+  const link=document.createElement("link");link.rel="stylesheet";link.href=new URL("book-vault.css?v=1",url);document.head.append(link);
+  const script=document.createElement("script");script.src=new URL("book-vault.js?v=1",url);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>document.head.append(script),{once:true});
+  else document.head.append(script);
+})();

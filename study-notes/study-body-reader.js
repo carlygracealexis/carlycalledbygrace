@@ -81,7 +81,9 @@
         if(!idPattern.test(card?.id||"") || typeof card.title!=="string" || !card.title.trim())continue;
         const item=document.createElement("div");item.setAttribute("role","listitem");
         const a=document.createElement("a");
-        const href=new URL("./study.html",location.href);href.searchParams.set("id",card.id);a.href=href;
+        const href=new URL("./study.html",location.href);href.searchParams.set("id",card.id);
+        if(id==="f92f8320-16a2-83b9-90a4-812e2ff8971b"&&kind==="people")href.searchParams.set("from","genesis-6");
+        a.href=href;
         const icon=document.createElement("span");icon.setAttribute("aria-hidden","true");icon.textContent=symbol;
         const pic=kind==="people"?portrait(card.portrait,card.id):null;
         a.append(pic||icon,document.createTextNode(card.title));item.append(a);grid.append(item);

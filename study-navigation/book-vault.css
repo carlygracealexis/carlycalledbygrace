@@ -1,0 +1,18 @@
+[data-genesis-route], [data-genesis-route] *, [data-genesis-route] li::marker {
+  font-family: "VT323",ui-monospace,Consolas,monospace !important;
+}
+[data-genesis-route] :is(h1,h2,h3,h4,h5,h6,[role=heading]),
+[data-genesis-route] :is(h1,h2,h3,h4,h5,h6,[role=heading]) * {
+  font-family:"Press Start 2P",ui-monospace,Consolas,monospace !important;
+}
+[data-genesis-route] .reader-title,.ccbg-vault h2{font-size:clamp(23px,4.5vw,39px);line-height:1.4}
+[data-genesis-route] section h3{font-size:clamp(13px,1.8vw,17px)}
+.ccbg-book-panel{padding:clamp(13px,2vw,23px);border:1px solid #a96fa4;margin:.75rem 0 1.05rem;border-radius:12px;background:#302044;min-width:0}
+.ccbg-book-tabs,.ccbg-book-crumb{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.65rem 0 1rem}
+.ccbg-book-crumb a,.ccbg-book-crumb span{font-size:21px}
+.ccbg-book-tabs button,.ccbg-vault-card{min-height:44px;padding:.3em .65em;border-radius:6px;border:1px solid #b982b0;font-size:22px;text-align:left;color:#fcecff;background:#412554}
+.ccbg-book-tabs button{cursor:pointer}.ccbg-book-tabs button[aria-pressed=true]{color:#270f2b;background:#f8aedf}
+.ccbg-book-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr));gap:.6rem}
+.ccbg-vault-card{display:flex;flex-direction:column;text-decoration:none}.ccbg-vault-card:hover{background:#543169}
+.ccbg-vault-card small{color:#eac0dc;font-size:17px}
+.ccbg-chapter-tracker{width:100%;border-collapse:collapse}.ccbg-chapter-tracker th,.ccbg-chapter-tracker td{border-bottom:1px solid #775272;padding:.45em;text-align:left}
