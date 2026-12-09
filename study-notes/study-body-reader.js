@@ -22,23 +22,27 @@
     return pendingRelations;
   }
   const portraitPattern=/^[a-f0-9]{32}-[a-f0-9]{14}\.webp$/;
-  function portrait(file,id) {
+  function portrait(file,id,folder="portraits") {
     if(!portraitPattern.test(file||"")||!file.startsWith(id.replace(/-/g,"")+"-"))return null;
     const img=document.createElement("img");img.className="study-portrait";img.alt="";
     img.width=48;img.height=48;img.loading="lazy";img.decoding="async";
     img.addEventListener("error",()=>img.remove(),{once:true});
-    img.src=new URL("./portraits/"+file,relURL);return img;
+    img.src=new URL("./"+folder+"/"+file,relURL);return img;
   }
-  function showProfileCover(id,file) {
+  function showProfileCover(id,file,folder="portraits") {
     const cover=pane.querySelector(":scope > .cover-banner");
     if(!cover)return;
-    const photo=portrait(file,id);
+    const photo=portrait(file,id,folder);
     if(!photo)return;
     photo.className="study-profile-cover-art";
     photo.loading="eager";
     photo.hidden=true;
     function display() {
       if(!cover.isConnected || activeId!==id || !photo.naturalWidth || cover.classList.contains("has-profile-cover"))return;
+      if(folder==="entry-covers" && photo.naturalWidth/photo.naturalHeight>=1.45){
+        cover.style.setProperty("--individual-cover-ratio",photo.naturalWidth+"/"+photo.naturalHeight);
+        cover.classList.add("has-wide-entry-cover");
+      }
       const backdrop=photo.cloneNode();
       backdrop.className="study-profile-cover-glow";
       backdrop.setAttribute("aria-hidden","true");
@@ -51,9 +55,9 @@
     cover.append(photo);
     if(photo.complete)display();
   }
-  function profile(bento,id,data){
+  function profile(bento,id,data,ownCover){
     if(!data || !bento.isConnected || activeId!==id)return;
-    showProfileCover(id,data.portrait);
+    if(!ownCover)showProfileCover(id,data.portrait);
     if(!Array.isArray(data.fields)||!data.fields.length)return;
     const section=document.createElement("article");section.className="box pink full chapter-study synced-study-writing study-linked-profile";
     const heading=document.createElement("h3");heading.className="chapter-study-title";heading.textContent="Profile";
@@ -107,7 +111,12 @@
     const id=typeof activeId==="string"?activeId:null;
     if(!idPattern.test(id || "")) return;
     bento.dataset.studyBodyConnected="true";
-    relations().then(data=>{if(Object.hasOwn(data.profiles||{},id))profile(bento,id,data.profiles[id]);});
+    relations().then(data=>{
+      if(!bento.isConnected||activeId!==id)return;
+      const own=Object.hasOwn(data.covers||{},id)?data.covers[id]:null;
+      if(own)showProfileCover(id,own,"entry-covers");
+      if(Object.hasOwn(data.profiles||{},id))profile(bento,id,data.profiles[id],own);
+    });
     getBody(id).then(body=>{
       if(!bento.isConnected || activeId!==id || !body)return;
       const section=document.createElement("article");

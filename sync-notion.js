@@ -1,6 +1,7 @@
 const fs = require("fs");
 const {relationSpecs,readRelation,makeIndex,profileFields}=require("./study-related.cjs");
 const {sourceFor,buildPortraits}=require("./study-portraits.cjs");
+const {coverSource,buildEntryCovers}=require("./study-entry-covers.cjs");
 
 const TOKEN = process.env.NOTION_TOKEN;
 const parseDatabaseIds = (value) => [...new Set((value || "")
@@ -173,6 +174,7 @@ async function queryAllPages({ id, reviewedProperty }) {
   const studies = [];
   const relationRows = new Map();
   const portraits = new Map();
+  const entryCovers = new Map();
   const profiles = new Map();
   const chapterProgress = Object.create(null);
   const seenPageIds = new Set();
@@ -213,6 +215,8 @@ async function queryAllPages({ id, reviewedProperty }) {
       let notebook = getPropValue(props, ["Notebook", "Collection"]);
       let book = getPropValue(props, ["Book", "Bible Book", "The Book Vault"]);
       const cleanDbName = dbTitle.replace(/^✦\s*/, "").trim();
+      const ownCover=coverSource(page,props,cleanDbName);
+      if(ownCover)entryCovers.set(page.id,ownCover);
       if (/^BIBLE PLAYER CARDS$/i.test(cleanDbName)) {
         const photo=sourceFor(props["Profile Pic"]);
         if(photo)portraits.set(normalizeId(page.id),photo);
@@ -299,6 +303,7 @@ async function queryAllPages({ id, reviewedProperty }) {
 
   const links=makeIndex(studies,relationRows);
   await buildPortraits(links,portraits);
+  links.covers=await buildEntryCovers(entryCovers);
   const linkedIds=new Set(Object.values(links.entries).flatMap(row=>[...(row.people||[]),...(row.places||[])].map(card=>card.id)));
   const linkedCards=new Map(Object.values(links.entries).flatMap(row=>[...(row.people||[]),...(row.places||[])].map(card=>[card.id,card])));
   links.profiles=Object.fromEntries([...profiles].filter(([id,fields])=>linkedIds.has(id)&&(fields.length||linkedCards.get(id)?.portrait)).map(([id,fields])=>[

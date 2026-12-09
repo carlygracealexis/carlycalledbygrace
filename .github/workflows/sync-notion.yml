@@ -3,7 +3,7 @@ name: Sync Notion Studies
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/sync-notion.yml", "sync-notion.js", "study-related.cjs", "study-related.test.cjs", "study-portraits.cjs", "study-thumbnail.py", "study-portraits.test.cjs"]
+    paths: [".github/workflows/sync-notion.yml", "sync-notion.js", "study-related.cjs", "study-related.test.cjs", "study-portraits.cjs", "study-thumbnail.py", "study-portraits.test.cjs", "study-entry-covers.cjs", "study-entry-covers.test.cjs"]
   schedule:
     - cron: "0 7 * * *"
   workflow_dispatch:
@@ -35,7 +35,7 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DB_IDS: ${{ secrets.NOTION_DB_IDS }}
-        run: node --test study-related.test.cjs study-portraits.test.cjs && node sync-notion.js
+        run: node --test study-related.test.cjs study-portraits.test.cjs study-entry-covers.test.cjs && node sync-notion.js
 
       - name: Commit updated studies.json
         run: |
@@ -43,6 +43,7 @@ jobs:
           git config user.email "bot@carlycalledbygrace.com"
           git add -- studies.json study-notes/study-relations.json
           git add -A -- study-notes/portraits/ || test -z "$(git ls-files study-notes/portraits/)"
+          git add -A -- study-notes/entry-covers/ || test -z "$(git ls-files study-notes/entry-covers/)"
           git diff --cached --quiet || git commit -m "Sync Notion studies"
           git pull --rebase origin main
           git push origin HEAD:main

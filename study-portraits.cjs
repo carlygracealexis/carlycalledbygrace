@@ -33,8 +33,9 @@ async function download(source){
   }
   return Buffer.concat(chunks);
 }
-function thumbnail(bytes){
-  const r=spawnSync("python3",["study-thumbnail.py"],{input:bytes,timeout:12000,maxBuffer:262144});
+function thumbnail(bytes,mode="portrait"){
+  if(mode!=="portrait"&&mode!=="cover")throw Error("Invalid thumbnail mode");
+  const r=spawnSync("python3",["study-thumbnail.py",mode],{input:bytes,timeout:12000,maxBuffer:1048576});
   if(r.status!==0 || !Buffer.isBuffer(r.stdout)||r.stdout.length<16||
     r.stdout.toString("ascii",0,4)!=="RIFF" || r.stdout.toString("ascii",8,12)!=="WEBP")throw Error("Invalid portrait image");
   return r.stdout;
@@ -62,4 +63,4 @@ async function buildPortraits(index, candidates){
   for(const file of fs.readdirSync(ROOT))if(SAFE_THUMB.test(file)&&!keep.has(file))fs.rmSync(path.join(ROOT,file),{force:true});
   console.log("Public profile portraits: "+supplied+"; unavailable thumbnails: "+unavailable+".");
 }
-module.exports={sourceFor,nameFor,thumbnail,buildPortraits};
+module.exports={sourceFor,nameFor,download,thumbnail,buildPortraits};
