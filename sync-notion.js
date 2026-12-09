@@ -1,4 +1,5 @@
 const fs = require("fs");
+const {relationSpecs,readRelation,makeIndex}=require("./study-related.cjs");
 
 const TOKEN = process.env.NOTION_TOKEN;
 const parseDatabaseIds = (value) => [...new Set((value || "")
@@ -169,6 +170,7 @@ async function queryAllPages({ id, reviewedProperty }) {
 
 (async () => {
   const studies = [];
+  const relationRows = new Map();
   const chapterProgress = Object.create(null);
   const seenPageIds = new Set();
 
@@ -241,6 +243,11 @@ async function queryAllPages({ id, reviewedProperty }) {
         const titles = await resolveRelationTitles(linkedChapters);
         chapterBooks = [...new Set(titles.map((value) => /^(.*?)\s+\d{1,3}$/.exec(value)?.[1]).filter(Boolean))];
       }
+      const cardRefs = {};
+      for (const {kind,property} of relationSpecs(props)) {
+        (cardRefs[kind] ||= []).push(...await readRelation(notionFetch,page.id,property));
+      }
+      if(Object.values(cardRefs).some(ids=>ids.length))relationRows.set(page.id,cardRefs);
       const rawTags = getPropValue(props, ["Tags", "Topics", "Theme", "Themes"]);
       const tags = Array.isArray(rawTags) ? rawTags : rawTags ? [rawTags] : [];
 
@@ -280,6 +287,9 @@ async function queryAllPages({ id, reviewedProperty }) {
     studies,
   };
 
+  const links=makeIndex(studies,relationRows);
+  fs.writeFileSync("study-notes/study-relations.json",JSON.stringify(links)+"\n");
+  console.log("Verified connected People or Places on " + Object.keys(links.entries).length + " entries.");
   fs.writeFileSync("studies.json", JSON.stringify(output, null, 2));
   console.log("Saved " + studies.length + " total items to studies.json.");
 })();
