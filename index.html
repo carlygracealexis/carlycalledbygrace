@@ -184,6 +184,17 @@ input::placeholder,textarea::placeholder{color:var(--soft)}
 .lv-refs{font-family:var(--fm);font-size:18px;color:var(--soft)}
 
 /* prayer */
+.grid-prayer > *{min-width:0}
+.grid-prayer .prayer-board-list,.grid-prayer .prayer-form{background:#321d30;color:#fff0f8}
+.prayer-board-list>.panel-head{margin:0}
+.prayer-board-content{padding:clamp(14px,2.2vw,22px)}
+.prayer-board-content .board-meta{color:#f0cde0}
+.prayer-board-content .prayer-wall{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.prayer-board-content .empty{grid-column:1/-1;color:#ffe9f5;background:#251424;border:1px solid #976587;padding:12px 14px;margin:0;line-height:1.35;font-size:21px}
+.prayer-board-content .pr-text{font-size:21px}
+.prayer-form textarea{font-size:21px;line-height:1.4}
+
+
 .grid-prayer{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
 .prayer-form{position:sticky;top:16px}
 .prayer-form label{display:block;font-family:var(--fm);font-size:19px;color:var(--muted);margin-bottom:12px}
@@ -435,13 +446,16 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
        </div>
        <p class="msg" id="pfMsg" role="status"></p>
       </form>
-      <div>
-       <div class="seg wrap" id="prayerFilter" role="group" aria-label="Filter prayers">
-        <button data-cat="all" class="on">All</button><button data-cat="Guidance">Guidance</button><button data-cat="Healing">Healing</button><button data-cat="Family">Family</button><button data-cat="Faith">Faith</button><button data-cat="Provision">Provision</button><button data-cat="Praise">Praise</button>
+      <section class="panel prayer-board-list" aria-labelledby="prayerBoardHeading">
+       <h2 class="panel-head" id="prayerBoardHeading">COMMUNITY REQUESTS</h2>
+       <div class="prayer-board-content">
+        <div class="seg wrap" id="prayerFilter" role="group" aria-label="Filter prayers">
+         <button data-cat="all" class="on">All</button><button data-cat="Guidance">Guidance</button><button data-cat="Healing">Healing</button><button data-cat="Family">Family</button><button data-cat="Faith">Faith</button><button data-cat="Provision">Provision</button><button data-cat="Praise">Praise</button>
+        </div>
+        <p class="board-meta" id="boardMeta">Loading the board...</p>
+        <div class="prayer-wall" id="prayerWall"></div>
        </div>
-       <p class="board-meta" id="boardMeta">Loading the board...</p>
-       <div class="prayer-wall" id="prayerWall"></div>
-      </div>
+      </section>
      </div>
     </section>
     <!-- QUESTS -->
