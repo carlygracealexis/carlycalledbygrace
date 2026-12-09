@@ -8,6 +8,12 @@
     @font-face {
       font-family: "Press Start 2P";
       src: url("./PressStart2P-Regular.ttf") format("truetype");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "VT323";
+      src: url("./fonts/VT323-Regular.ttf") format("truetype");
+      font-display: swap;
     }
 
 :root{
@@ -17,11 +23,11 @@
   --ink:#fdf0f5; --muted:#dcb6c9; --soft:#b88aa2;
   --sakura:#ff9fca; --sakura-deep:#e2649c;
   --teal:#3e7c76; --shadow:#12070f;
-  --fd:"Press Start 2P",monospace; --fb:"Pixelify Sans",system-ui,sans-serif; --fm:"VT323",monospace;
+  --fd:"Press Start 2P",monospace; --fb:"VT323",ui-monospace,Consolas,monospace; --fm:var(--fb);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--fb);font-size:17px;line-height:1.5;
+body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--fb);font-size:21px;line-height:1.4;
   background:linear-gradient(180deg,#160a14 0%,#2a1225 55%,#3a1830 100%) fixed;}
 #sky{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;image-rendering:pixelated}
 .shell{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:20px 20px 40px}
@@ -93,7 +99,7 @@ blockquote{margin:6px 0 16px;font-size:22px;line-height:1.45;flex:1}
 cite{font-style:normal;font-family:var(--fd);font-size:10px;color:var(--sakura-deep)}
 
 .realms{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.realm{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--muted);background:var(--ground2);border:2px solid var(--line-dim);padding:16px;font-size:15px}
+.realm{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--muted);background:var(--ground2);border:2px solid var(--line-dim);padding:16px;font-size:20px;line-height:1.35}
 .realm:hover{border-color:var(--line);background:#331a2e}
 .realm b{font-family:var(--fd);font-size:10.5px;font-weight:400;color:var(--ink);line-height:1.5}
 
@@ -102,7 +108,7 @@ cite{font-style:normal;font-family:var(--fd);font-size:10px;color:var(--sakura-d
 .quest-list li button{width:100%;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;text-align:left;cursor:pointer;
   font:inherit;color:var(--ink);background:var(--ground2);border:2px solid var(--line-dim);padding:10px 14px}
 .quest-list li button:hover{border-color:var(--line);background:#331a2e}
-.q-title{font-size:16px;line-height:1.35}
+.q-title{font-size:20px;line-height:1.25}
 .q-date{font-family:var(--fm);font-size:18px;color:var(--soft);white-space:nowrap}
 .tag{display:inline-block;font-family:var(--fm);font-size:16px;line-height:1;padding:4px 7px 3px;border:2px solid currentColor;white-space:nowrap}
 .t-chapter{color:#ffb3d4}.t-deep{color:#ffe17a}.t-topical{color:#9fe0d6}.t-quick{color:#c7b6ff}.t-journal{color:#ffc6a8}.t-intro{color:#fff}
@@ -1657,7 +1663,18 @@ function computeStudies(){
 }
 computeStudies();
 function chaptersDone(name){var p=progress[name];return p?Object.keys(p.chapters).length:0}
-function fmtDate(d){if(!d)return '';var x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function fmtDate(d){
+  if(typeof d!=='string')return '';
+  var parts=/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(d.trim());
+  if(!parts)return '';
+  var day=new Date(parts[1]+'T12:00:00Z');
+  if(isNaN(day)||day.toISOString().slice(0,10)!==parts[1])return '';
+  var label=day.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+  if(parts[2]===undefined)return label;
+  var hour=Number(parts[2]),minute=Number(parts[3]);
+  if(hour>23||minute>59)return label;
+  return label+' at '+(hour%12||12)+':'+parts[3]+(hour<12?' AM':' PM');
+}
 
 function CFG_SITE(){return (window.CCBG_CONFIG&&window.CCBG_CONFIG.siteUrl)||'https://carlycalledbygrace.com'}
 /* ---------- modal ---------- */
