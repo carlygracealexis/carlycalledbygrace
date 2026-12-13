@@ -4,36 +4,76 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Carly Called By Grace | Bible Study RPG</title>
-  <style>
+   <style>
     @font-face {
-      font-family: "Press Start 2P";
-      src: url("./PressStart2P-Regular.ttf") format("truetype");
+      font-family: "UnifrakturMaguntia";
+      src: url("./fonts/UnifrakturMaguntia-Regular.ttf") format("truetype");
       font-display: swap;
     }
     @font-face {
-      font-family: "VT323";
-      src: url("./fonts/VT323-Regular.ttf") format("truetype");
+      font-family: "SpecialElite";
+      src: url("./fonts/SpecialElite-Regular.ttf") format("truetype");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "SyneMono";
+      src: url("./fonts/SyneMono-Regular.ttf") format("truetype");
       font-display: swap;
     }
 
 :root{
-  --ground:#1f0f1b; --ground2:#2b1426;
-  --panel:#3a1d33; --panel2:#4b2743; --panel3:#5a3050;
-  --line:#f2b6cf; --line-dim:#8e5679;
-  --ink:#fdf0f5; --muted:#dcb6c9; --soft:#b88aa2;
-  --sakura:#ff9fca; --sakura-deep:#e2649c;
-  --teal:#3e7c76; --shadow:#12070f;
-  --fd:"Press Start 2P",monospace; --fb:"VT323",ui-monospace,Consolas,monospace; --fm:var(--fb);
+  --ground:#140f13; --ground2:#1d151b;
+  --panel:#241920; --panel2:#331823; --panel3:#440d0f;
+  --line:#85222f; --line-dim:#603a40;
+  --ink:#f4deda; --muted:#c6a6ad; --soft:#af9bb6;
+  --sakura:#85222f; --sakura-deep:#4c0220;
+  --teal:#1f5c58; --shadow:#090608;
+  --fd:"SyneMono",monospace; --fb:"SpecialElite",Georgia,serif; --fm:"SyneMono",monospace;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--fb);font-size:21px;line-height:1.4;
-  background:linear-gradient(180deg,#160a14 0%,#2a1225 55%,#3a1830 100%) fixed;}
-#sky{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;image-rendering:pixelated}
-.shell{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:20px 20px 40px}
-a{color:var(--sakura)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-h1,h2,h3{margin:0;font-weight:400}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--fb);font-size:17px;line-height:1.5;
+  background:radial-gradient(circle at top,#2b121b 0%,#191716 55%,#0e0b0d 100%) fixed;}
+
+/* Gothic Cathedral Headings in Title Case */
+.hero h1, .h-route {
+  font-family: "UnifrakturMaguntia", Georgia, serif !important;
+  text-transform: none !important;
+  letter-spacing: 0.02em !important;
+  color: #f4deda !important;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.9), 2px 2px 0 #4c0220 !important;
+}
+
+/* Display Your New Gothic Cathedral Cover Banner Above Hero */
+.hero::before {
+  content: "";
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  margin-bottom: 24px;
+  border: 2px solid #85222f;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85);
+  background: url("./cover-gothic-cathedral.png") center / cover no-repeat;
+}
+
+/* Switch Active Tabs, Buttons & Verse Panel to Dark Crimson & Blush Cream */
+.tabs a.on, .btn.primary, .seg button.on {
+  background: #85222f !important;
+  color: #f4deda !important;
+  border-color: #f9d8e1 !important;
+}
+.verse-panel {
+  background: #1d151b !important;
+  color: #f4deda !important;
+}
+.verse-panel .panel-head {
+  background: #440d0f !important;
+  color: #f4deda !important;
+}
+.verse-panel cite {
+  color: #f9d8e1 !important;
+}
+ 
 
 /* pixel frame */
 .panel{position:relative;background:rgba(58,29,51,.93);border:3px solid var(--line);
