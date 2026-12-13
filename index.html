@@ -371,6 +371,20 @@ body.owner #ownerBtn{background:#ffe17a;color:#3a0f28;border-color:#fff3c4}
 .ch-grid .ch.on{color:#3a0f28;background:var(--sakura);border-color:#ffd7ea}
 .ch-grid a.ch.on:hover{background:#fff}
 #sky, .petal-toggle { display: none !important; }
+/* Hide the sakura trees & falling petals canvas completely */
+#sky, canvas, .petal-toggle { display: none !important; }
+
+/* Keep your Gothic Cathedral homepage layer visible above everything */
+.shell { position: relative !important; z-index: 5 !important; }
+
+/* Restyle the top Under Construction bar to match Gothic Cathedral */
+body > div:first-of-type {
+  background: #3d1220 !important;
+  color: #f4deda !important;
+  border-bottom: 1.5px solid #85222f !important;
+}
+body > div:first-of-type a { color: #f9d8e1 !important; }
+
 </style>
    </head>
  <body>
