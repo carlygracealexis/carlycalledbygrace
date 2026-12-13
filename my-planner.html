@@ -213,7 +213,7 @@ body, p, td, th, span, div {
         /* Gothic Cathedral Headings: Antique Gold + Normal Title Case */
     h1, h2, .cover-title, [class*="logo"], #month-heading {
       font-family: 'GothicTitle', Georgia, serif !important;
-      color: #e5c17b !important;
+      color: #f9d8e1 !important;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9) !important;
       font-size: 28px !important;
       letter-spacing: 0.02em !important;
@@ -225,6 +225,24 @@ body, p, td, th, span, div {
       background-color: #3d1220 !important;
       color: #f7efe6 !important;
       border-color: #c94a6d !important;
+    }
+    /* 1. Replace yellow headings with soft blush-cream (#f4deda) */
+    h1, h2, .cover-title, [class*="logo"], #month-heading {
+      color: #f4deda !important;
+    }
+
+    /* 2. Fix invisible black text everywhere inside planner boxes */
+    [style*="color:#000"], [style*="color: #000"],
+    [style*="color:black"], [style*="color: black"],
+    [style*="color:#222"], [style*="color:#333"], [style*="color:#555"],
+    #month-expense-summary, #month-expense-summary * {
+      color: #f4deda !important;
+    }
+
+    /* 3. Make Month Expenses dates & rows slightly smaller so they fit cleanly */
+    #month-expense-summary, #month-expense-summary div, #month-expense-summary span {
+      font-size: 13px !important;
+      line-height: 1.45 !important;
     }
 
 </style>
@@ -416,7 +434,7 @@ body, p, td, th, span, div {
         </div>
       </section>
       <section id="screen-stickers" class="screen">
-        <h2 class="px" style="margin:0 0 4px; font-size:18px;">STICKER BOOK <img src="./Y2K_sticker_heart.png" style="width:24px; vertical-align:middle;"></h2>
+        <h2 class="px" style="margin:0 0 4px; font-size:18px;">Sticker Book <img src="./Y2K_sticker_heart.png" style="width:24px; vertical-align:middle;"></h2>
         <p style="margin:0 0 10px; color:var(--sh);">click any sticker to drop it on screen (drag to move, double-click to remove)</p>
         <div class="win-box">
           <div class="win-bar c-pink"><span>STICKERS_1.PNG</span><div class="win-icons"><span>_</span><span>&#9633;</span><span>&times;</span></div></div>
