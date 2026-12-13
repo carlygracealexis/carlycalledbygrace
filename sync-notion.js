@@ -181,7 +181,11 @@ async function queryAllPages({ id, reviewedProperty }) {
       const database = await discoverDatabase(dbId);
       for (const source of database.sources) hubSources.add(source.id);
       databases.push({ ...database, label });
-    } catch (error) {
+        } catch (error) {
+      if (String(error.message).includes("404")) {
+        console.warn("Skipping deleted/unshared database:", label);
+        continue;
+      }
       throw new Error(label + " metadata: " + error.message);
     }
   }
