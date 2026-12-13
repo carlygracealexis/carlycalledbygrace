@@ -5,22 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MY_PLANNER.EXE</title>
   <style>
-    @font-face {
+        @font-face {
       font-family: 'PressStartLocal';
-      src: url('./PressStart2P-Regular.ttf') format('truetype');
+      src: url('./fonts/SyneMono-Regular.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'GothicTitle';
+      src: url('./fonts/UnifrakturMaguntia-Regular.ttf') format('truetype');
     }
     @font-face {
       font-family: 'MyHandwriting';
-      src: url('./Unlucky%20Handwriting.ttf') format('truetype');
+      src: url('./fonts/LaBelleAurore-Regular.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'TypewriterBody';
+      src: url('./fonts/SpecialElite-Regular.ttf') format('truetype');
     }
     :root {
-      --bg: #fdfbff; --grid: #efe6ff; --ink: #35294c; --sh: #8c7aa9;
-      --pink: #ff7eb9; --pink-s: #ffb8dc; --lav: #c3b1ff; --blue: #8ecae6;
-      --mint: #8ce99a; --yel: #ffe066; --peach: #ffb07c; --white: #ffffff;
+      --bg: #140f13; --grid: #241920; --ink: #f5e6ed; --sh: #090608;
+      --pink: #6b2440; --pink-s: #331622; --lav: #3c2a54; --blue: #233b59;
+      --mint: #244a45; --yel: #6e532c; --peach: #592e2b; --white: #1e171c;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 12px; background: transparent; font-family: 'Courier New', monospace; font-size: 16px; font-weight: bold; color: var(--ink); }
-    .px, .y2k-btn, .m-tab, .win-bar, .tile-btn, .cal-head, .open-pill { font-family: 'PressStartLocal', monospace; letter-spacing: 0.4px; }
+    body { margin: 0; padding: 12px; background: #100c0f; font-family: 'TypewriterBody', Georgia, serif; font-size: 16px; color: var(--ink); }
+    h1, h2, .cover-title, [class*="logo"] { font-family: 'GothicTitle', Georgia, serif !important; letter-spacing: 0.04em; color: #f7dce6; }
+    .px, .y2k-btn, .m-tab, .win-bar, .tile-btn, .cal-head, .open-pill { font-family: 'PressStartLocal', monospace; letter-spacing: 0.5px; }
     .planner-frame {
       max-width: 1280px; margin: 0 auto; background-color: var(--bg);
       background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
