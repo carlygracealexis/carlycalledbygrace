@@ -113,7 +113,7 @@
     .habit-check { width: 22px; height: 22px; border: 1.5px solid var(--ink); cursor: pointer; display: inline-block; background: var(--white); }
     .habit-check.done { background: var(--mint); }
     .sticker-item { font-size: 36px; padding: 12px; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--sh); text-align: center; cursor: pointer; background: var(--white); }
-    .placed-sticker { position: fixed; font-size: 34px; cursor: move; user-select: none; z-index: 50; filter: drop-shadow(2px 2px 0 #35294c); }
+    .placed-sticker { position: absolute; font-size: 34px; cursor: move; user-select: none; z-index: 50; filter: drop-shadow(2px 2px 0 #35294c); }
   </style>
   <style>
     @font-face {
@@ -210,6 +210,23 @@ body, p, td, th, span, div {
     color: #f5eaf0 !important;
     border: 1px solid #6e4756 !important;
   }
+        /* Gothic Cathedral Headings: Antique Gold + Normal Title Case */
+    h1, h2, .cover-title, [class*="logo"], #month-heading {
+      font-family: 'GothicTitle', Georgia, serif !important;
+      color: #e5c17b !important;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9) !important;
+      font-size: 28px !important;
+      letter-spacing: 0.02em !important;
+      text-transform: none !important;
+    }
+
+    /* Fix SUN-SAT Calendar Header Row Contrast */
+    .cal-head, .cal-head div, .cal-head span {
+      background-color: #3d1220 !important;
+      color: #f7efe6 !important;
+      border-color: #c94a6d !important;
+    }
+
 </style>
 </head>
 <body>
@@ -217,7 +234,7 @@ body, p, td, th, span, div {
     <header class="top-nav">
       <div class="nav-group">
         <button class="y2k-btn" onclick="showScreen('cover')">COVER</button>
-        <button class="y2k-btn active" id="nav-home" onclick="showScreen('home')">HOME</button>
+        <button class="y2k-btn active" id="nav-home" onclick="showScreen('home')">Home</button>
         <button class="y2k-btn" id="nav-year" onclick="showScreen('year')">YEAR</button>
         <button class="y2k-btn" id="nav-extras" onclick="showScreen('extras')">EXTRAS</button>
         <button class="y2k-btn" id="nav-expenses" onclick="showScreen('expenses')">EXPENSES</button>
@@ -239,7 +256,7 @@ body, p, td, th, span, div {
               <img src="./Y2K_sticker_cd.png" style="width:54px; height:54px; object-fit:contain;">
             </div>
             <div class="px" style="font-size:26px; line-height:1.45; text-shadow:3px 3px 0 var(--lav);">DIGITAL<br>PLANNER</div>
-            <div class="px" style="font-size:10px; color:#e11d48; margin:14px 0;">* UNDATED * KAWAII Y2K *</div>
+            <div class="px" style="font-size:10px; color:#e11d48; margin:14px 0;">* UNDATED * DARK ROMANTIC PLANNER *</div>
             <div class="px" style="font-size:8px; text-align:left; max-width:340px; margin:16px auto 4px;">LOADING CUTENESS... 100%</div>
             <div class="load-bar"><span class="c-pink"></span><span class="c-lav"></span><span class="c-blue"></span><span class="c-mint"></span><span class="c-yel"></span><span class="c-pink"></span><span class="c-lav"></span><span class="c-blue"></span><span class="c-mint"></span><span class="c-yel"></span></div>
           </div>
@@ -251,7 +268,7 @@ body, p, td, th, span, div {
         <div style="text-align:center; margin-bottom:16px;"><button class="y2k-btn c-yel" onclick="showScreen('home')">START &gt;</button></div>
       </section>
       <section id="screen-home" class="screen active">
-        <h2 class="px" style="margin:0 0 4px; font-size:20px;">HOME <img src="./Kawaii%20Folder-%20blush.png" style="width:26px; vertical-align:middle;"></h2>
+        <h2 class="px" style="margin:0 0 4px; font-size:20px;">Home <img src="./Kawaii%20Folder-%20blush.png" style="width:26px; vertical-align:middle;"></h2>
         <p style="margin:0 0 12px; color:var(--sh);">tap anything to jump there</p>
         <div class="win-box">
           <div class="win-bar c-pink"><span>MONTHS.EXE</span><div class="win-icons"><span>_</span><span>&#9633;</span><span>&times;</span></div></div>
@@ -260,10 +277,10 @@ body, p, td, th, span, div {
         <div class="win-box">
           <div class="win-bar c-blue"><span>SHORTCUTS</span><div class="win-icons"><span>_</span><span>&#9633;</span><span>&times;</span></div></div>
           <div class="win-content grid-4">
-            <div class="tile-btn c-yel" onclick="showScreen('year')">YEAR AT A GLANCE</div>
-            <div class="tile-btn c-mint" onclick="showScreen('extras')">MOOD &amp; HABITS</div>
-            <div class="tile-btn c-peach" onclick="showScreen('expenses')">EXPENSE LEDGER</div>
-            <div class="tile-btn c-lav" onclick="showScreen('notes')">NOTES &amp; STICKERS</div>
+            <div class="tile-btn c-yel" onclick="showScreen('year')">Year at a Glance</div>
+            <div class="tile-btn c-mint" onclick="showScreen('extras')">Mood &amp; Habits</div>
+            <div class="tile-btn c-peach" onclick="showScreen('expenses')">Expense Ledger</div>
+            <div class="tile-btn c-lav" onclick="showScreen('notes')">Notes &amp; Stickers</div>
           </div>
         </div>
         <div class="win-box">
@@ -276,14 +293,14 @@ body, p, td, th, span, div {
         </div>
       </section>
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-          <h2 class="px" style="margin:0; font-size:18px;">YEAR AT A GLANCE <img src="./Kawaii%20icon-%20sparkles.png" style="width:26px; vertical-align:middle;"></h2>
+          <h2 class="px" style="margin:0; font-size:18px;">Year at a Glance <img src="./Kawaii%20icon-%20sparkles.png" style="width:26px; vertical-align:middle;"></h2>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
             <span class="px" style="font-size:10px;">YEAR:</span>
             <input type="text" id="year-label-input" data-p="year-label" placeholder="2026" style="width:85px;">
           </div>
       <section id="screen-year" class="screen">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-          <h2 class="px" style="margin:0; font-size:18px;">YEAR AT A GLANCE <img src="./Kawaii%20icon-%20sparkles.png" style="width:26px; vertical-align:middle;"></h2>
+          <h2 class="px" style="margin:0; font-size:18px;">Year at a Glance <img src="./Kawaii%20icon-%20sparkles.png" style="width:26px; vertical-align:middle;"></h2>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
             <span class="px" style="font-size:10px;">YEAR:</span>
             <input type="text" id="year-label-input" data-p="year-label" placeholder="2026" style="width:85px;">
@@ -636,8 +653,10 @@ body, p, td, th, span, div {
     }
     function openMonth(month, col) {
       currentMonth = month; showScreen('month');
-            syncStickerVisibility();
-      document.getElementById('month-heading').innerHTML = month + ' <img src="./kawaii-icon-blush-nb.png" style="width:24px; vertical-align:middle;">';
+      syncStickerVisibility();
+      const niceMonth = month.charAt(0).toUpperCase() + month.slice(1).toLowerCase();
+      document.getElementById('month-heading').innerHTML = niceMonth + ' <img src="./stickers/icon-locket-ruby.png" style="width:26px; vertical-align:middle;">';
+
       document.getElementById('month-cal-bar').className = 'win-bar ' + col;
             const yrBox = document.getElementById('month-year-input');
       bindField(yrBox, 'm-' + month + '-yr');
