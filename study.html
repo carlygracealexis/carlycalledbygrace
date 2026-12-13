@@ -293,6 +293,40 @@
     }
   </style>
   <link rel="stylesheet" href="./study-navigation/cyber-studio.css?v=3">
+ <style>
+  /* 1. Hide the broken "Browse completed studies in Notion" button */
+  a[href*="notion.site"], a[href*="notion.so"], [class*="notion-btn"] {
+    display: none !important;
+  }
+
+  /* 2. Obsidian + Subtle Blush-Rose Checkered RPG Backdrop */
+  html, body {
+    background-color: #130e12 !important;
+    background-image:
+      linear-gradient(45deg, #21151b 25%, transparent 25%),
+      linear-gradient(-45deg, #21151b 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #21151b 75%),
+      linear-gradient(-45deg, transparent 75%, #21151b 75%) !important;
+    background-size: 36px 36px !important;
+    background-position: 0 0, 0 18px, 18px -18px, -18px 0 !important;
+    color: #f4deda !important;
+  }
+
+  /* (Optional: If you want Obsidian + Ice Blue squares instead, swap #21151b above for #16222c) */
+
+  /* 3. Swap the old cherry-blossom cover image for your Gothic Cathedral cover */
+  img[src*="cover-"], img[src*="sakura"], .study-cover img, .hero-cover img {
+    content: url("./cover-gothic-cathedral.png") !important;
+    object-fit: cover !important;
+    border: 2px solid #85222f !important;
+  }
+
+  /* 4. Gothic Cathedral Palette & Readable Title Case Headings */
+  h1, h2, .study-title {
+    color: #f4deda !important;
+    text-transform: none !important;
+  }
+</style> 
 </head>
 <body>
   <div class="window">
