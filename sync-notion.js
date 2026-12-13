@@ -196,9 +196,14 @@ async function queryAllPages({ id, reviewedProperty }) {
       for (const source of sources) {
         for (const record of await queryAllPages(source)) pages.push(record);
       }
-    } catch (error) {
+        } catch (error) {
+      if (String(error.message).includes("404")) {
+        console.warn("Skipping deleted/unshared query:", label);
+        continue;
+      }
       throw new Error(label + " query: " + error.message);
     }
+
     console.log(label + ": " + pages.length + " page(s), " + pages.filter((entry) => entry.reviewed).length + " reviewed");
 
 
