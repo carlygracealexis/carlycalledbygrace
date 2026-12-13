@@ -22,9 +22,39 @@
       src: url('./fonts/SpecialElite-Regular.ttf') format('truetype');
     }
     :root {
-      --bg: #140f13; --grid: #241920; --ink: #f5e6ed; --sh: #090608;
-      --pink: #6b2440; --pink-s: #331622; --lav: #3c2a54; --blue: #233b59;
-      --mint: #244a45; --yel: #6e532c; --peach: #592e2b; --white: #1e171c;
+      --bg: #120e12;
+      --grid: #231a22;
+      --ink: #f7edf2;
+      --sh: #080508;
+      --white: #1b151a;
+
+      /* Your 7 Signature Jewel Tones */
+      --ruby: #7d1e38;
+      --ice: #3a5f78;
+      --blush: #9e4765;
+      --peridot: #4a6b2c;
+      --sapphire: #223b73;
+      --plum: #522963;
+      --teal: #1f5c58;
+
+      /* Map Planner Variables to Your 7 Jewel Tones */
+      --pink: var(--ruby);
+      --pink-s: var(--blush);
+      --blue: var(--ice);
+      --mint: var(--teal);
+      --yel: var(--peridot);
+      --lav: var(--plum);
+      --peach: var(--sapphire);
+    }
+
+    /* Color-code the 12 month tabs (JAN–DEC) in your 7 jewel tones */
+    .m-tab:nth-child(1), .m-tab:nth-child(8) { border-color: #c94a6d !important; background: #3d1220 !important; } /* Ruby */
+    .m-tab:nth-child(2), .m-tab:nth-child(9) { border-color: #7ab8db !important; background: #192d3b !important; } /* Ice */
+    .m-tab:nth-child(3), .m-tab:nth-child(10) { border-color: #e082a3 !important; background: #421d2b !important; } /* Blush */
+    .m-tab:nth-child(4), .m-tab:nth-child(11) { border-color: #8ab858 !important; background: #223314 !important; } /* Peridot */
+    .m-tab:nth-child(5), .m-tab:nth-child(12) { border-color: #5b85d9 !important; background: #132242 !important; } /* Sapphire */
+    .m-tab:nth-child(6) { border-color: #a76bc2 !important; background: #2c1638 !important; } /* Plum */
+    .m-tab:nth-child(7) { border-color: #4eb8b0 !important; background: #123633 !important; } /* Teal */
     }
     * { box-sizing: border-box; }
     body { margin: 0; padding: 12px; background: #100c0f; font-family: 'TypewriterBody', Georgia, serif; font-size: 16px; color: var(--ink); }
