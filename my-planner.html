@@ -527,16 +527,101 @@ body, p, td, th, span, div {
       let total = 0;
       box.innerHTML = matches.map(function(m) { total += m.amt; return '<div class="check-item" style="justify-content:space-between; font-size:19px;"><span><b>' + m.d + '</b> ' + m.it + (m.cat ? ' (' + m.cat + ')' : '') + '</span><span>$' + m.amt.toFixed(2) + '</span></div>'; }).join('') + '<div class="px" style="font-size:10px; text-align:right; margin-top:8px;">TOTAL: $' + total.toFixed(2) + '</div>';
     }
-    const myIcons = ['Kawaii Folder- blue.png','Kawaii Folder- blush.png','Kawaii Folder- mocha.png','Kawaii Folder- orange.png','Kawaii Folder- vanilla.png','kawaii-icon-blush-nb.png','Kawaii icon- blue bow.png','Kawaii icon- blue notebook.png','Kawaii icon- bubble tea.png','Kawaii icon- dk blue bow.png','Kawaii icon- dk navy bow.png','Kawaii icon- drk blue notebook.png','kawaii-icon-emerald-bow.png','Kawaii icon- flower.png','Kawaii icon- gameboy.png','Kawaii icon- gold bow.png','Kawaii icon- grape bubble tea.png','Kawaii icon- green bow.png','Kawaii icon- green notebook.png','Kawaii icon- purple bow.png','Kawaii icon- sparkles.png','Kawaii icon- strawberrybubble tea.png','Y2K_sticker_22.png','Y2K_sticker_27.png','Y2K_sticker_30.png','Y2K_sticker_33.png','Y2K_sticker_38.png','Y2K_sticker_39.png','Y2K_sticker_40.png','Y2K_sticker_47.png','Y2K_sticker_camera.png','Y2K_sticker_casette.png','Y2K_sticker_cd.png','Y2K_sticker_flip_phone.png','Y2K_sticker_gaming_headset.png','Y2K_sticker_GIRL.png','Y2K_sticker_heart.png','Y2K_sticker_kawaii.png','Y2K_sticker_panda.png','y2k_sticker_pengiun.png','Y2K_sticker_RAINBOW.png','Y2K_sticker_super_cute.png','Y2K_sticker_Y2K.png'];
-    const sGrid = document.getElementById('sticker-grid');
-    myIcons.forEach(function(f) { const tag = '<img src="./' + encodeURI(f) + '" style="width:52px; height:52px; object-fit:contain; pointer-events:none;">'; const d = document.createElement('div'); d.className = 'sticker-item'; d.innerHTML = tag; d.onclick = function() { addSticker(tag, 140, 140, true); }; sGrid.appendChild(d); });
-    function addSticker(html, x, y, save) {
-      const s = document.createElement('div'); s.className = 'placed-sticker'; s.innerHTML = html; s.style.left = x + 'px'; s.style.top = y + 'px';
-      s.onmousedown = function(e) { const ox = e.clientX - s.offsetLeft, oy = e.clientY - s.offsetTop; document.onmousemove = function(ev) { s.style.left = (ev.clientX - ox) + 'px'; s.style.top = (ev.clientY - oy) + 'px'; }; document.onmouseup = function() { document.onmousemove = null; saveStickers(); }; };
-      s.ondblclick = function() { s.remove(); saveStickers(); };
-      document.body.appendChild(s); if (save) saveStickers();
+        const myIcons = [
+      "icon-butterfly-blush.png", "icon-butterfly-emerald.png", "icon-butterfly-expresso.png",
+      "icon-butterfly-ice.png", "icon-butterfly-ltblue.png", "icon-butterfly-purple.png",
+      "icon-butterfly-ruby.png", "icon-butterfly-sapphire.png", "icon-caged-rose-blush.png",
+      "icon-caged-rose-ice.png", "icon-caged-rose-peridot.png", "icon-caged-rose-plum.png",
+      "icon-caged-rose.png", "icon-castle-blush.png", "icon-castle-ice.png",
+      "icon-castle-plum.png", "icon-castle-ruby.png", "icon-castle-sapphire.png",
+      "icon-frame-blush.png", "icon-frame-ice.png", "icon-frame-peridot.png",
+      "icon-frame-plum.png", "icon-frame-ruby.png", "icon-frame-sapphire.png",
+      "icon-goth-moth.png", "icon-goth-stationary.png", "icon-heart-ice.png",
+      "icon-heart-pink.png", "icon-heart-purple.png", "icon-heart-sapphire.png",
+      "icon-heart-teal.png", "icon-laced-heart-blush.png", "icon-laced-heart-ice.png",
+      "icon-laced-heart-peridot.png", "icon-laced-heart-plum.png", "icon-laced-heart-sapphire.png",
+      "icon-laced-heart-teal.png", "icon-laced-heart.png", "icon-letter-blush.png",
+      "icon-letter-expresso.png", "icon-letter-ice.png", "icon-letter-plum.png",
+      "icon-letter-ruby.png", "icon-letter-sapphire.png", "icon-lock-key-blush.png",
+      "icon-lock-key-ice.png", "icon-lock-key-peridot.png", "icon-lock-key-plum.png",
+      "icon-lock-key-sapphire.png", "icon-lock-key.png", "icon-locket-blush.png",
+      "icon-locket-ice.png", "icon-locket-peridot.png", "icon-locket-plum.png",
+      "icon-locket-ruby.png", "icon-locket-sapphire.png", "icon-moth-blush.png",
+      "icon-moth-ice.png", "icon-moth-pink.png", "icon-moth.png",
+      "icon-stained-glass-heart-blurple.png", "icon-stained-glass-heart-blush.png", "icon-stained-glass-heart-ice.png",
+      "icon-stained-glass-heart-lemon.png", "icon-stained-glass-heart-peach.png", "icon-stained-glass-heart-plum.png",
+      "icon-stained-glass-heart-teal.png", "icon-stained-glass-heart.png", "icon-umbrella-dkteal.png",
+      "icon-umbrella-ice.png", "icon-umbrella-ltpurple.png", "icon-umbrella-peridot.png",
+      "icon-umbrella-plum.png", "icon-umbrella-red.png", "icon-umbrella-sapphire.png",
+      "icon-victorian-emerald.png", "icon-victorian-ice.png", "icon-victorian-lemon.png",
+      "icon-victorian-magenta.png", "icon-victorian-orange.png", "icon-victorian-pink.png",
+      "icon-victorian-plum.png", "icon-victorian-red.png", "icon-victorian-sapphire.png",
+      "icon-victorian-yellow.png", "icon-watch-blush.png", "icon-watch-ice.png",
+      "icon-watch-peridot.png", "icon-watch-purple.png", "icon-watch-ruby.png",
+      "icon-watch-sapphire.png"
+    ];
+
+    function getActivePageKey() {
+      const scr = document.querySelector(".screen.active");
+      if (!scr) return "home";
+      if (scr.id === "screen-month") return "month-" + (currentMonth || "JAN");
+      return scr.id;
     }
-    function saveStickers() { cloudData._stickers = Array.from(document.querySelectorAll('.placed-sticker')).map(function(s) { return { h: s.innerHTML, x: parseInt(s.style.left), y: parseInt(s.style.top) }; }); queueSave(); }
+
+    function syncStickerVisibility() {
+      const activeKey = getActivePageKey();
+      document.querySelectorAll(".placed-sticker").forEach(function(el) {
+        el.style.display = (!el.dataset.page || el.dataset.page === activeKey) ? "block" : "none";
+      });
+    }
+
+    const sGrid = document.getElementById("sticker-grid");
+    myIcons.forEach(function(f) {
+      const tag = '<img src="./stickers/' + f + '" style="width:52px; height:52px; object-fit:contain; pointer-events:none;">';
+      const d = document.createElement("div");
+      d.className = "sticker-item";
+      d.innerHTML = tag;
+      d.onclick = function() {
+        const activeScr = document.querySelector(".screen.active");
+        if (activeScr && activeScr.id === "screen-stickers") showScreen("home");
+        addSticker(tag, 180, 180, true, getActivePageKey());
+      };
+      sGrid.appendChild(d);
+    });
+
+    function addSticker(html, x, y, save, pageKey) {
+      const frame = document.querySelector(".planner-frame") || document.body;
+      const s = document.createElement("div");
+      s.className = "placed-sticker";
+      s.style.position = "absolute";
+      s.innerHTML = html;
+      s.style.left = x + "px";
+      s.style.top = y + "px";
+      s.dataset.page = pageKey || getActivePageKey();
+      s.onmousedown = function(e) {
+        const ox = e.clientX - s.offsetLeft, oy = e.clientY - s.offsetTop;
+        document.onmousemove = function(ev) {
+          s.style.left = (ev.clientX - ox) + "px";
+          s.style.top = (ev.clientY - oy) + "px";
+        };
+        document.onmouseup = function() {
+          document.onmousemove = null;
+          saveStickers();
+        };
+      };
+      s.ondblclick = function() { s.remove(); saveStickers(); };
+      frame.appendChild(s);
+      syncStickerVisibility();
+      if (save) saveStickers();
+    }
+
+    function saveStickers() {
+      cloudData._stickers = Array.from(document.querySelectorAll(".placed-sticker")).map(function(s) {
+        return { h: s.innerHTML, x: parseInt(s.style.left), y: parseInt(s.style.top), p: s.dataset.page || "home" };
+      });
+      queueSave();
+    }
+    
     function setPaper(type) {
       const pad = document.getElementById('notes-pad'); pad.className = type === 'blank' ? '' : type;
       document.getElementById('notes-bar-title').textContent = type.toUpperCase() + '.TXT';
@@ -547,9 +632,11 @@ body, p, td, th, span, div {
       document.querySelectorAll('.top-nav .y2k-btn').forEach(function(b) { b.classList.remove('active'); });
       document.getElementById('screen-' + name).classList.add('active');
       const nb = document.getElementById('nav-' + name); if (nb) nb.classList.add('active');
+      syncStickerVisibility();
     }
     function openMonth(month, col) {
       currentMonth = month; showScreen('month');
+            syncStickerVisibility();
       document.getElementById('month-heading').innerHTML = month + ' <img src="./kawaii-icon-blush-nb.png" style="width:24px; vertical-align:middle;">';
       document.getElementById('month-cal-bar').className = 'win-bar ' + col;
             const yrBox = document.getElementById('month-year-input');
