@@ -77,6 +77,49 @@
     .placed-sticker { position: fixed; font-size: 34px; cursor: move; user-select: none; z-index: 50; filter: drop-shadow(2px 2px 0 #35294c); }
   </style>
   <style>
+    @font-face {
+  font-family: "UnifrakturMaguntia";
+  src: url("./fonts/UnifrakturMaguntia-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Jacquard24";
+  src: url("./fonts/Jacquard24-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "JimNightshade";
+  src: url("./fonts/JimNightshade-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "LaBelleAurore";
+  src: url("./fonts/LaBelleAurore-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "SpecialElite";
+  src: url("./fonts/SpecialElite-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "SyneMono";
+  src: url("./fonts/SyneMono-Regular.ttf") format("truetype");
+}
+
+/* Apply your Gothic & Handwritten fonts across MY_PLANNER.EXE */
+h1, h2, [class*="logo"], [class*="heading"] {
+  font-family: "UnifrakturMaguntia", "Jacquard24", Georgia, serif !important;
+  letter-spacing: 0.04em !important;
+}
+
+[class*="title"], [class*="bar"], button, [class*="tab"], [class*="month"] {
+  font-family: "SyneMono", "SpecialElite", monospace !important;
+}
+
+textarea, input, [class*="note"], [class*="journal"], [class*="entry"] {
+  font-family: "LaBelleAurore", "JimNightshade", cursive !important;
+  font-size: 18px !important;
+}
+
+body, p, td, th, span, div {
+  font-family: "SpecialElite", Georgia, serif !important;
+}
   /* Gothic Cathedral RPG Theme for MY_PLANNER.EXE */
   html, body {
     background-color: #161215 !important;
