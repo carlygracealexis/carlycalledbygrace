@@ -952,5 +952,26 @@
     updatePinLabel();
     loadAll();
   </script>
+  <script>
+  function cleanStudyDesktop() {
+    const hideNames = [
+      "folders database",
+      "binders database",
+      "lectures & sermons",
+      "my weekly check-in"
+    ];
+    document.querySelectorAll("button, a, div").forEach(function(el) {
+      if (el.children.length > 4) return;
+      const txt = (el.textContent || "").toLowerCase().trim();
+      if (!txt) return;
+      const isEmpty = /\b0\s*entries\b/.test(txt);
+      const isHiddenName = hideNames.some(function(name) { return txt.includes(name); });
+      if ((isEmpty || isHiddenName) && el.offsetHeight > 50 && el.offsetHeight < 220) {
+        el.style.display = "none";
+      }
+    });
+  }
+  setInterval(cleanStudyDesktop, 500);
+</script>
 </body>
 </html>
