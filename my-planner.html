@@ -76,6 +76,59 @@
     .sticker-item { font-size: 36px; padding: 12px; border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--sh); text-align: center; cursor: pointer; background: var(--white); }
     .placed-sticker { position: fixed; font-size: 34px; cursor: move; user-select: none; z-index: 50; filter: drop-shadow(2px 2px 0 #35294c); }
   </style>
+  <style>
+  /* Gothic Cathedral RPG Theme for MY_PLANNER.EXE */
+  html, body {
+    background-color: #161215 !important;
+    background-image:
+      linear-gradient(to right, rgba(197, 155, 109, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(197, 155, 109, 0.08) 1px, transparent 1px) !important;
+    background-size: 24px 24px !important;
+    color: #f3e6ec !important;
+  }
+
+  /* Main Planner Window & Inner Boxes */
+  .window, .planner-window, .card, .box, .sheet, [class*="window"], [class*="card"] {
+    background: #1f191d !important;
+    color: #f3e6ec !important;
+    border: 1.5px solid #6e4756 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), inset 0 0 12px rgba(155, 58, 90, 0.18) !important;
+  }
+
+  /* MY_PLANNER.EXE Top Titlebar */
+  .titlebar, .win-bar, [class*="titlebar"], [class*="header-bar"] {
+    background: linear-gradient(90deg, #3b1524 0%, #592037 50%, #3b1524 100%) !important;
+    color: #f7dce6 !important;
+    border-bottom: 1.5px solid #c59b6d !important;
+  }
+
+  /* Top Tabs (COVER, HOME, YEAR, TODAY, UNLOCK EDIT) & Month Tabs (JAN-DEC) */
+  button, .tab, .nav-btn, .month-tab, [class*="tab"], [class*="btn"] {
+    background: #261e23 !important;
+    color: #efdce4 !important;
+    border: 1.5px solid #7d5364 !important;
+    box-shadow: 2px 2px 0 #0d0a0c !important;
+  }
+
+  button:hover, .tab:hover, .month-tab:hover {
+    background: #471c2e !important;
+    border-color: #d4af37 !important;
+    color: #fff3d6 !important;
+  }
+
+  button.active, .tab.active, .month-tab.active {
+    background: #6b2440 !important;
+    border-color: #e0b879 !important;
+    color: #ffffff !important;
+  }
+
+  /* Text Boxes & Notes Inputs */
+  input, textarea, select {
+    background: #171215 !important;
+    color: #f5eaf0 !important;
+    border: 1px solid #6e4756 !important;
+  }
+</style>
 </head>
 <body>
   <div class="planner-frame">
