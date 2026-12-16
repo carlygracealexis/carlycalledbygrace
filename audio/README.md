@@ -7,6 +7,15 @@ This public folder is for exported previews only. Keep the full tracks, uploaded
 - In the Void: `sample-02.mp3`
 - No Other Name: `sample-03.mp3`
 
+- Devil Knows Scripture: `devil-knows-scripture-preview.mp3`
+- Girl Who Kept Receipts: `girl-who-kept-receipts-preview.mp3`
+- Hammer Falls: `hammer-falls-preview.mp3`
+- He’ll Never Know: `hell-never-know-preview.mp3`
+- Iron Sharpens Iron: `iron-sharpens-iron-preview.mp3`
+- Jesus Found Me: `jesus-found-me-preview.mp3`
+- Name Above Every Name: `name-above-every-name-preview.mp3`
+- Scarlet Cord: `scarlet-cord-preview.mp3`
+
 ## Use your own samples
 
 Send the sample in chat, with the track title and (if wanted) a start and end relative to that sample, for example: **Break the Jar, 0:35–1:25**. When no times are given, a longer sample uses its last 60 seconds. A sample already 60 seconds or shorter stays its full length; an MP3 is copied unchanged. Custom excerpts must be within the sample and at most 60 seconds. The original is never overwritten. Only the resulting preview is published. The player reads the actual file duration.

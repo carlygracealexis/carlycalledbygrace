@@ -3,6 +3,14 @@
    Upload only the exported preview files. See audio/README.md for custom cuts. */
 window.CCBG_IPOD_TRACKS = [
  {title:"Break the Jar", preview:"./audio/break-the-jar-preview-60.mp3", sku:"CCBG-MUS-0001", PAYPAL_URL:""},
+ {title:"Devil Knows Scripture", preview:"./audio/devil-knows-scripture-preview.mp3", PAYPAL_URL:""},
+ {title:"Girl Who Kept Receipts", preview:"./audio/girl-who-kept-receipts-preview.mp3", PAYPAL_URL:""},
+ {title:"Hammer Falls", preview:"./audio/hammer-falls-preview.mp3", PAYPAL_URL:""},
+ {title:"He’ll Never Know", preview:"./audio/hell-never-know-preview.mp3", PAYPAL_URL:""},
+ {title:"Iron Sharpens Iron", preview:"./audio/iron-sharpens-iron-preview.mp3", PAYPAL_URL:""},
+ {title:"Jesus Found Me", preview:"./audio/jesus-found-me-preview.mp3", PAYPAL_URL:""},
+ {title:"Name Above Every Name", preview:"./audio/name-above-every-name-preview.mp3", PAYPAL_URL:""},
+ {title:"Scarlet Cord", preview:"./audio/scarlet-cord-preview.mp3", PAYPAL_URL:""},
  {title:"I Broke the Cycle", preview:"./audio/sample-01.mp3", PAYPAL_URL:""},
  {title:"In the Void", preview:"./audio/sample-02.mp3", PAYPAL_URL:""},
  {title:"No Other Name", preview:"./audio/sample-03.mp3", PAYPAL_URL:""}
