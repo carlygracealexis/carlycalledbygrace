@@ -48,6 +48,8 @@
   const open = get("ipod-buy-test"), panel = get("ipod-test-checkout"), mount = get("paypal-sandbox-buttons");
   const status = get("paypal-sandbox-status"), close = get("paypal-sandbox-close");
   if (!open || !panel || !mount || !status || !close) return null;
+  const delivery=window.CCBG_MUSIC_DELIVERY?.(root,status);
+  let selected;
   let available = false, rendered = false, busy = false;
   function dismiss(restoreFocus) {
    panel.hidden = true;
@@ -70,9 +72,10 @@
      style: {layout: "vertical", color: "silver", shape: "rect", label: "paypal"},
      createOrder: (_data, actions) => {
       if (!available) return Promise.reject(new Error("Select Break the Jar to begin checkout"));
-      return actions.order.create(orderPayload());
+      return delivery ? delivery.create(selected.sku) : actions.order.create(orderPayload());
      },
-     onApprove: async (_data, actions) => {
+     onApprove: async (data, actions) => {
+      if(delivery) return delivery.approve(data);
       status.textContent = "Completing Sandbox payment…";
       try {
        const order = await actions.order.capture();
@@ -100,7 +103,14 @@
   });
   return {
    select(track) {
-    available = track?.sku === PRODUCT.sku;
+    selected=track;
+    available=delivery ? /^CCBG-MUS-[0-9]{4}$/.test(track?.sku||"") && Number.isSafeInteger(track?.priceCents) && track.priceCents>0 : track?.sku===PRODUCT.sku;
+    if(delivery&&available){
+      const price=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(track.priceCents/100);
+      open.textContent="Buy · "+price+" (Test)";
+      root.querySelector("#ipod-test-product").textContent=track.title+" · "+price+" USD";
+      root.querySelector("#ipod-test-instructions").textContent="Simulated payment only. Use your PayPal Sandbox Personal account. Only a test file is delivered.";
+    }
     open.hidden = !available;
     if (!available) dismiss(false);
     return available;
