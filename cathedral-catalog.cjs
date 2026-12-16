@@ -48,6 +48,7 @@ function build(input,knownLinks={}) {
   const [sourceId,database,kind]=spec, r={id:row.id,title:clean(row.title),database,sourceId,entryKind:normalKind(kind,row.type,row.subject),
    type:clean(row.type)||database,reviewed:row.reviewed===true,reviewStatus:row.reviewed===true?"Reviewed":clean(row.reviewStatus)||"In Progress",date:clean(row.date),summary:typeof row.summary==="string"?clean(row.summary):"",folder:clean(row.folder)||database,binder:clean(row.binder)||database,notebook:clean(row.notebook),tags:Array.isArray(row.tags)?row.tags.map(clean).filter(Boolean):[],url:local(row.id),scripture:typeof row.scripture==="string"?clean(row.scripture):""};
   if(row.revision)r.revision=row.revision;
+  if(row.sourceOffline)r.sourceOffline=true;
   if(!r.title)continue;
   const m=r.title.match(/^(.+?)\s+(\d{1,3})$/);
   const b=bookNames.get(bookKey(kind==="chapter"?(row.book||m?.[1]):kind==="book"?r.title:row.book));

@@ -82,11 +82,23 @@ async function processSource(api,source,db){
 async function main(){
  if(!process.env.NOTION_TOKEN)throw Error("Missing Notion read access.");
  const api=client(process.env.NOTION_TOKEN), rows=[];
- for(const [db,source] of Object.entries(SOURCES))rows.push(...await processSource(api,source,db));
- for(const source of APPENDED)rows.push(...await processSource(api,source,null));
- const {catalog,relations}=build(rows);validate(catalog);
  const previous=JSON.parse(fs.readFileSync("studies.json","utf8"));
- if(previous.studies.some(r=>r.database==="My Prayer Journal"||r.entryKind==="prayer"&&r.sourceId===APPENDED[0][0])&&!catalog.studies.some(r=>r.sourceId===APPENDED[0][0]))throw Error("Existing journal could not be verified; keeping previous export.");
+ const oldLinks=JSON.parse(fs.readFileSync("study-notes/study-relations.json","utf8")).entries||{};
+ const carryLinks={};
+ for(const [db,source] of Object.entries(SOURCES)) {
+  try{rows.push(...await processSource(api,source,db))}
+  catch(e){throw Error(source[1]+": "+e.message)}
+ }
+ for(const source of APPENDED){
+  try{rows.push(...await processSource(api,source,null))}
+  catch(e){
+   if(e.status!==404)throw Error(source[1]+": "+e.message);
+   const kept=previous.studies.filter(r=>r.sourceId===source[0]);
+   for(const r of kept){rows.push({...r,source,sourceOffline:true});if(oldLinks[r.id])carryLinks[r.id]=oldLinks[r.id];}
+   console.warn("::warning::"+source[1]+" is not shared with the website connection; preserved "+kept.length+" existing entries.");
+  }
+ }
+ const {catalog,relations}=build(rows,carryLinks);validate(catalog);
  fs.mkdirSync("study-notes",{recursive:true});
  for(const [file,data] of [["studies.json",catalog],["study-notes/study-relations.json",relations]])fs.writeFileSync(file,JSON.stringify(data)+"\n");
  console.log("Verified "+catalog.count+" entries and "+Object.keys(relations.entries).length+" connected entries.");

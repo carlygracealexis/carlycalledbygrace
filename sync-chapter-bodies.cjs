@@ -101,6 +101,7 @@ async function main() {
   if (pilot) for (const [id,data] of Object.entries(cache)) if(rows.has(id))next[id]=data;
   for (const id of targets) {
     try {
+      if(rows.get(id).sourceOffline){if(cache[id])next[id]=cache[id];continue;}
       const revision=rows.get(id).revision;
       if(revision && cache[id]?.revision===revision){next[id]=cache[id];readable++;continue;}
       const body=await readBody(read,id,{maxBlocks:4500,maxRequests:160,includeSchedule:false,copyMedia});
