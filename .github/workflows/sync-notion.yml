@@ -50,3 +50,39 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '.status'
+
+  writing:
+    needs: sync
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: public-study-bodies
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Refresh study writing and permanent images
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: node --test sync-study-content.test.cjs && node sync-chapter-bodies.cjs
+      - name: Publish verified study content
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "CCBG Sync Bot"
+          git config user.email "bot@carlycalledbygrace.com"
+          git add -- study-notes/synced-bodies study-notes/media
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh public study writing and artwork"
+            git pull --rebase origin main
+            git push origin HEAD:main
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds" --jq '.status'
+          fi
