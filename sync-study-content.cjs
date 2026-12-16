@@ -110,7 +110,7 @@ function removeKnownWeekOneDuplicate(tree){
   return prune(tree);
 }
 
-async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=16,includeSchedule=true,copyMedia}={}) {
+async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=16,includeSchedule=true,copyMedia,previousImages}={}) {
   const key=idKey(id);
   if(!/^[a-f0-9]{32}$/.test(key)) throw Error("Invalid content page identifier.");
   const omitted=new Map(), seen=new Set();
@@ -143,6 +143,18 @@ async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=
           continue;
         }
         if (type==="divider") {out.push({type});continue}
+        if (type==="image") {
+          const medium=a.type==="file"||a.type==="external"?a[a.type]:null;
+          let src="";
+          if(copyMedia && typeof medium?.url==="string"){
+            try{src=await copyMedia(medium.url,{external:a.type==="external"});}catch{}
+          }
+          if(!src){omit(type);src=previousImages?.get(id)||"";}
+          if(/^\.\/study-notes\/media\/[a-f0-9]{64}\.(?:png|jpg|gif|webp|avif)$/i.test(src)){
+            out.push({type,blockId:id,src,caption:rich(a.caption)});
+          }
+          continue;
+        }
         if (type==="table_row") {out.push({type,cells:(Array.isArray(a.cells)?a.cells:[]).map(rich)});continue}
         if (!textTypes.has(type) && !containers.has(type)) {omit(type);continue}
         const node={type};

@@ -144,3 +144,35 @@ test("publishing selects reviewed and in-progress studies, not private app areas
   assert.equal(hasContent([{type:"heading_2",text:[{text:"Template"}]}]),false);
   assert.equal(hasContent([{type:"column",children:[{type:"paragraph",text:[{text:"My study note"}]}]}]),true);
 });
+
+test("copies file and external images in order without exporting their source URLs",async()=>{
+ const file=block(21,"image",{type:"file",file:{url:"https://prod-files-secure.s3.us-west-2.amazonaws.com/file.png?X-Amz-Signature=example"},caption:[{type:"text",plain_text:"Ornate divider"}]});
+ const external=block(22,"image",{type:"external",external:{url:"https://images.example.com/divider.webp"},caption:[]});
+ const end=block(23,"image",{type:"file",file:{url:"https://notionusercontent.com/unavailable.png"}});
+ const seen=[],prev="./study-notes/media/"+"f".repeat(64)+".png";
+ const a="./study-notes/media/"+"a".repeat(64)+".png",b="./study-notes/media/"+"b".repeat(64)+".webp";
+ const body=await readBody(async()=>({results:[file,block(24,"divider",{}),external,end]}),key(1),{
+  includeSchedule:false,previousImages:new Map([[end.id.replace(/-/g,""),prev]]),
+  copyMedia:async(url,opt)=>{seen.push([new URL(url).hostname,opt.external]);return seen.length===1?a:seen.length===2?b:"";}
+ });
+ assert.deepEqual(seen,[["prod-files-secure.s3.us-west-2.amazonaws.com",false],["images.example.com",true],["notionusercontent.com",false]]);
+ assert.deepEqual(body.blocks.map(n=>n.src||n.type),[a,"divider",b,prev]);
+ assert.equal(body.blocks[0].caption[0].text,"Ornate divider");
+ assert.equal(body.omitted.image,1);
+ assert.doesNotMatch(JSON.stringify(body),/https:|signature/i);
+});
+
+test("old exports with skipped images get backfilled; complete caches stay reusable",()=>{
+ const {needsImageRefresh}=require("./sync-chapter-bodies.cjs");
+ assert.equal(needsImageRefresh({blocks:[{type:"divider"}],omitted:{image:5}}),true);
+ assert.equal(needsImageRefresh({blocks:[{type:"divider"}],omitted:{}}),false);
+ assert.equal(needsImageRefresh({blocks:[{type:"image",blockId:"a".repeat(32),src:"./study-notes/media/"+"f".repeat(64)+".png"}]}),true);
+});
+
+test("external image downloads accept only public IPv4 and known image bytes",()=>{
+ const {publicIPv4,imageType}=require("./cathedral-media.cjs");
+ assert.equal(publicIPv4("8.8.8.8"),true);
+ for(const ip of ["127.0.0.1","192.168.1.2","10.1.1.9","169.254.169.254","100.100.100.200","::1","::ffff:127.0.0.1"])assert.equal(publicIPv4(ip),false);
+ assert.equal(imageType(Buffer.from("<html>not an image</html>")),"");
+ assert.equal(imageType(Buffer.from("89504e470d0a1a0a00000000","hex")),"png");
+});

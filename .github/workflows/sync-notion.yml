@@ -3,7 +3,7 @@ name: Sync Notion Studies
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/sync-notion.yml", "sync-notion.js", "study-related.cjs", "study-related.test.cjs", "cathedral-catalog.cjs"]
+    paths: [".github/workflows/sync-notion.yml", "sync-notion.js", "study-related.cjs", "study-related.test.cjs", "cathedral-catalog.cjs", "cathedral-media.cjs", "sync-study-content.cjs", "sync-study-content.test.cjs", "sync-chapter-bodies.cjs"]
   schedule:
     - cron: "0 7 * * *"
   workflow_dispatch:

@@ -27,7 +27,7 @@ function render(parent,blocks){
   list=null;
   if(t==="column"||t==="column_list"){render(parent,x.children);continue}
   if(t==="divider"){parent.append(el("hr"));continue}
-  if(t==="image"){if(/^\.\/study-notes\/media\/[a-f0-9]{32,64}\.(?:png|jpe?g|gif|webp|avif)$/i.test(x.src)){const f=el("figure"),img=el("img");img.src=x.src;img.loading="lazy";img.alt=(x.caption||[]).map(y=>y.text).join("");f.append(img);if(img.alt){const c=el("figcaption");textParts(c,x.caption);f.append(c)}parent.append(f)}continue}
+  if(t==="image"){if(/^\.\/study-notes\/media\/[a-f0-9]{32,64}\.(?:png|jpe?g|gif|webp|avif)$/i.test(x.src)){const f=el("figure",null,"cat-body-art"),img=el("img");img.src=x.src;img.loading="lazy";img.decoding="async";img.alt=(x.caption||[]).map(y=>y.text).join("");f.append(img);if(img.alt){const c=el("figcaption");textParts(c,x.caption);f.append(c)}parent.append(f)}continue}
   if(t==="table"){const wrap=el("div",null,"cat-scroll"),table=el("table");(x.children||[]).forEach((row,i)=>{const tr=el("tr");(row.cells||[]).forEach((cell,j)=>{const c=el((!i&&x.header)||(!j&&x.rowHeader)?"th":"td");textParts(c,cell);tr.append(c)});table.append(tr)});wrap.append(table);parent.append(wrap);continue}
   const tags={heading_1:"h2",heading_2:"h3",heading_3:"h4",callout:"aside",quote:"blockquote",code:"pre",toggle:"details"};
   const n=el(tags[t]||"p",null,t==="callout"?"cat-callout":"");
@@ -54,7 +54,7 @@ async function read(r){
  panel.append(el("p",[clean(r.database),r.reviewStatus,r.scripture].filter(Boolean).join(" · "),"cat-meta"));
  const write=el("div");panel.append(write);
  try{
-  const res=await fetch("./study-notes/synced-bodies/"+r.id.slice(-2)+"/"+r.id+".json");
+  const res=await fetch("./study-notes/synced-bodies/"+r.id.slice(-2)+"/"+r.id+".json",{cache:"no-cache"});
   if(!res.ok)throw Error();const j=await res.json();if(key(j.id)!==key(r.id))throw Error();
   if(j.body?.blocks?.length)render(write,j.body.blocks);
  }catch{}

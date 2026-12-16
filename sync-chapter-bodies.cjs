@@ -66,6 +66,25 @@ function hasContent(nodes) {
     (!b.type.startsWith("heading_") && b.text?.some(p=>p.text?.trim())) ||
     (b.children && hasContent(b.children)));
 }
+function priorImages(body) {
+  const found=new Map();
+  function visit(nodes){
+    for(const node of nodes||[]){
+      if(node.type==="image"&&/^[a-f0-9]{32}$/.test(node.blockId||"")&&
+        /^\.\/study-notes\/media\/[a-f0-9]{64}\.(?:png|jpg|gif|webp|avif)$/i.test(node.src||"")&&fs.existsSync(node.src))found.set(node.blockId,node.src);
+      if(node.children)visit(node.children);
+    }
+  }
+  visit(body?.blocks);
+  return found;
+}
+function needsImageRefresh(body) {
+  if (!body || Number(body.omitted?.image)>0) return true;
+  function broken(nodes){
+    return (nodes||[]).some(b=>(b.type==="image"&&b.blockId&&!fs.existsSync(b.src||""))||broken(b.children));
+  }
+  return broken(body.blocks);
+}
 function loadCached(ids) {
   const entries={};
   for(const id of ids) {
@@ -97,14 +116,15 @@ async function main() {
   const cache=loadCached(rows.keys()), next={};
   const targets=pilot?PRIORITY:[...new Set([...PRIORITY,...rows.keys()])];
   const read=notionReader(token);
-  let failed=0, readable=0, empty=0;
+  let failed=0, readable=0, empty=0, missingImages=0;
   if (pilot) for (const [id,data] of Object.entries(cache)) if(rows.has(id))next[id]=data;
   for (const id of targets) {
     try {
       if(rows.get(id).sourceOffline){if(cache[id])next[id]=cache[id];continue;}
       const revision=rows.get(id).revision;
-      if(revision && cache[id]?.revision===revision){next[id]=cache[id];readable++;continue;}
-      const body=await readBody(read,id,{maxBlocks:4500,maxRequests:160,includeSchedule:false,copyMedia});
+      if(revision && cache[id]?.revision===revision && !needsImageRefresh(cache[id])){next[id]=cache[id];readable++;continue;}
+      const body=await readBody(read,id,{maxBlocks:4500,maxRequests:160,includeSchedule:false,copyMedia,previousImages:priorImages(cache[id])});
+      missingImages+=Number(body.omitted?.image)||0;
       const page=await read("/pages/"+id.replace(/-/g,""));
       const media=[page.cover,...Object.entries(page.properties||{}).filter(([name,p])=>p.type==="files"&&/cover|portrait|image|photo|profile pic|artwork/i.test(name)).flatMap(([,p])=>p.files)].filter(Boolean);
       const images=[];
@@ -123,7 +143,8 @@ async function main() {
   }
   writeBodies(next);
   console.log("Readable study pages: "+readable+"; empty pages: "+empty+"; pages unavailable: "+failed);
+  if (missingImages) console.log("::warning::"+missingImages+" image blocks could not be refreshed; available cached images were retained.");
   if (failed) console.log("::warning::Some study pages could not be read. Previously published text was retained where available.");
 }
 if(require.main===module)main().catch(error=>{ console.error(error.message);process.exitCode=1; });
-module.exports={select,hasContent,loadCached};
+module.exports={select,hasContent,loadCached,needsImageRefresh};

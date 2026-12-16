@@ -42,3 +42,7 @@ body.cathedral{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 E
 .cathedral .q-title{min-width:0;overflow-wrap:anywhere}
 @media(max-width:700px){.cathedral .quest-list button{grid-template-columns:minmax(0,1fr);white-space:normal}.cathedral .q-date{white-space:normal}}
 .cat-emblem{width:1.35em;height:1.35em;object-fit:contain;vertical-align:middle;margin-right:.25em}
+
+.cat-reader .cat-body-art{margin:0;border:0;padding:0;background:transparent}
+.cat-reader .cat-body-art img{max-width:100%;height:auto;display:block;margin:16px auto;background:transparent}
+.cat-reader .cat-body-art figcaption{text-align:center}
