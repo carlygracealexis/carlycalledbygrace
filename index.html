@@ -385,6 +385,9 @@ body > .announcement a { color: #f9d8e1 !important; }
 
 </style>
    <link rel="stylesheet" href="./cathedral.css">
+   <link rel="stylesheet" href="./gothic-ipod.css">
+   <script defer src="./gothic-ipod-tracks.js"></script>
+   <script defer src="./gothic-ipod.js"></script>
 </head>
  <body class="cathedral">
   <div class="shell" id="cathedral-shell">
@@ -400,6 +403,7 @@ body > .announcement a { color: #f9d8e1 !important; }
     <a href="#/home" data-route="home"><span class="px-ico" data-ico="map" aria-hidden="true"></span>Home</a>
     <a href="./study.html"><span class="px-ico" data-ico="book" aria-hidden="true"></span>Study Library</a>
     <a href="#/prayers" data-route="prayers"><span class="px-ico" data-ico="candle" aria-hidden="true"></span>Prayer Board</a>
+    <a href="#/home/music">Music</a>
     <a href="#/arcade" data-route="arcade"><span class="px-ico" data-ico="joy" aria-hidden="true"></span>Bible Arcade</a>
    </nav>
    <main id="view">
@@ -409,6 +413,28 @@ body > .announcement a { color: #f9d8e1 !important; }
 <nav class="cat-pills" aria-label="Study collections"><a class="cat-pill" href="./study.html?view=books">Books of the Bible</a><a class="cat-pill" href="./study.html?view=chapters">Chapter Collection</a><a class="cat-pill" href="./study.html?view=characters">Character Collection</a><a class="cat-pill" href="./study.html?view=research">Topics &amp; Research</a><a class="cat-pill" href="./study.html?view=prayer">Prayer Journal</a></nav>
 <section class="cat-box cat-welcome"><h1><img class="cat-emblem" src="./stickers/icon-caged-rose.png" alt="">Welcome to My Walk Through of the Bible</h1><p>This is my live workspace where I study, research, and pray in public. You are looking at my real, day-to-day thoughts, rabbit holes, and hard questions. I hope seeing my brain process God’s Word helps you navigate your own journey!</p><a class="cat-pill" href="./study.html?id=f92f8320-16a2-83b9-90a4-812e2ff8971b">Read a Bible Study</a></section>
 <nav class="cat-portals" aria-label="Bible Hub corridors"><a class="cat-box" style="--accent:#90c1e9" href="./study.html?view=classroom"><h2>The Classroom</h2><small>Lessons, lectures and sermon notes</small></a><a class="cat-box" style="--accent:#65c9b1" href="./study.html?view=library"><h2>The Library</h2><small>Books, chapters and biblical profiles</small></a><a class="cat-box" style="--accent:#dc718e" href="./study.html?view=study-hall"><h2>The Study Hall</h2><small>Studies, themes and word studies</small></a></nav>
+<section class="ccbg-ipod" id="music-player" aria-labelledby="ipod-title">
+ <h2 id="ipod-title">The Music Player</h2>
+ <div class="ipod-lcd">
+  <div class="ipod-top"><span>CCBG Music</span><span>Preview Edition</span></div>
+  <p id="ipod-track" class="ipod-track">Choose a Track</p>
+  <input id="ipod-seek" type="range" min="0" max="1000" value="0" aria-label="Seek through preview" disabled>
+  <div class="ipod-time"><span id="ipod-elapsed">0:00</span><span id="ipod-duration">0:00</span></div>
+  <ol id="ipod-list" class="ipod-list" aria-label="Track list"></ol>
+  <p id="ipod-status" class="ipod-status" role="status">Select a track to hear a short preview.</p>
+  <a id="ipod-buy" class="ipod-buy" target="_blank" rel="noopener noreferrer" role="link" aria-disabled="true">Buy / Download</a>
+ </div>
+ <div class="ipod-wheel" role="group" aria-label="Playback controls">
+  <button class="ipod-menu" type="button" aria-controls="ipod-list" aria-expanded="true">MENU</button>
+  <button class="ipod-prev" type="button" aria-label="Previous track">|&lt;&lt;</button>
+  <button class="ipod-next" type="button" aria-label="Next track">&gt;&gt;|</button>
+  <button class="ipod-play" type="button" aria-label="Play preview">&gt;||</button>
+  <button class="ipod-select" type="button" aria-label="Select highlighted track">Select</button>
+ </div>
+ <div id="paypal-button-slot" aria-label="PayPal Business checkout">
+  <!-- PASTE PAYPAL BUSINESS BUTTON CODE HERE (trusted PayPal-generated HTML/script only). -->
+ </div>
+</section>
 <div class="cat-widgets">
 <section class="cat-box"><h2>Verse of the Day</h2><iframe class="cat-frame" title="Verse of the Day" height="540" scrolling="no" style="height: 540px; overflow: hidden;" src="https://carlys-widgets.lovable.app/votd" loading="lazy" referrerpolicy="no-referrer"></iframe><div hidden><blockquote id="verseText"></blockquote><cite id="verseRef"></cite><button id="verseNext" type="button">Next Verse</button></div></section>
 <div><section class="cat-box"><h2>Scripture Reading Journey</h2><iframe class="cat-frame" title="Scripture Reading Journey" height="780" scrolling="no" style="height: 780px; overflow: hidden;" src="https://carlys-widgets.lovable.app/?widget=reading-display" loading="lazy" referrerpolicy="no-referrer"></iframe></section>
@@ -1611,6 +1637,7 @@ function route(){
   if(r==='quests') setQuestBook(arg||null);
   if(r==='library'&&arg&&bookByName[arg]) showBook(arg);
   if(r==='chronicle'&&arg){var d=document.getElementById('era-'+arg); if(d){d.open=true; setTimeout(function(){d.scrollIntoView({block:'center'})},30)}}
+  else if(r==='home'&&arg==='music') document.getElementById('music-player').scrollIntoView({block:'start'});
   else window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);

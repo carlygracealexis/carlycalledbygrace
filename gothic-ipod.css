@@ -1,0 +1,23 @@
+.ccbg-ipod{box-sizing:border-box;width:min(100%,28rem);margin:1.25rem auto;padding:clamp(.7rem,3.5vw,1.25rem);border:2px solid #85222f;border-radius:1.8rem;background:#171316;color:#f4deda;box-shadow:inset 0 0 0 1px #4a4245,0 .65rem 1.6rem #0009;font:1rem "SpecialElite",monospace;scroll-margin-top:1rem}
+.ccbg-ipod h2{text-align:center;margin:.15rem 0 .65rem;color:#f4deda;font:clamp(1.85rem,5vw,2.35rem) "UnifrakturMaguntia",Georgia,serif;text-transform:none}
+.ccbg-ipod [hidden]{display:none!important}
+.ipod-lcd{box-sizing:border-box;padding:.65rem .8rem;border:1px solid #a75063;border-radius:.65rem;background:linear-gradient(#36101f,#240d15 45%);box-shadow:inset 0 0 1.25rem #ad41642c;color:#f4deda;min-width:0}
+.ipod-top,.ipod-time{display:flex;justify-content:space-between;gap:.5rem;font:.82rem "SyneMono",monospace;color:#f9d8e1}
+.ipod-top{border-bottom:1px solid #9c536180;padding-bottom:.4rem}
+.ipod-track{font-size:1.1rem;overflow-wrap:anywhere;margin:.7rem 0 .35rem}
+#ipod-seek{display:block;width:100%;margin:.25rem 0;accent-color:#de758d;min-height:1.55rem}
+.ipod-list{max-height:9rem;overflow:auto;overscroll-behavior:contain;list-style:none;margin:.55rem 0;padding:0;scrollbar-color:#a75063 #240d15}
+.ipod-list li{margin:0;padding:0}
+.ipod-list button{display:block;width:100%;min-height:2.75rem;border:0;border-bottom:1px solid #734253;background:transparent;color:#f4deda;font:inherit;text-align:left;padding:.35rem .52rem;overflow-wrap:anywhere;cursor:pointer}
+.ipod-list button[aria-current=true],.ipod-list button:hover{background:#6c2034}
+.ipod-status{min-height:1.25em;margin:.55rem 0;font:.82rem "SyneMono",monospace}
+.ccbg-ipod .ipod-buy{display:inline-flex;align-items:center;min-height:2.75rem;padding:.3rem .65rem;background:#85222f;color:#fff3ed;border:1px solid #ba6a7d;border-radius:.4rem;text-decoration:none;font-family:"SyneMono",monospace}
+.ccbg-ipod .ipod-buy[aria-disabled=true]{opacity:.64;cursor:not-allowed}
+.ipod-wheel{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;box-sizing:border-box;width:min(100%,13rem);aspect-ratio:1;margin:.9rem auto .15rem;padding:.25rem;border-radius:50%;border:1px solid #675961;background:radial-gradient(circle,#2f2930,#211d21 70%);box-shadow:inset 0 0 .7rem #0009}
+.ipod-wheel button{border:0;background:transparent;color:#f4deda;font:1rem "SyneMono",monospace;min-width:44px;min-height:44px;padding:0;cursor:pointer}
+.ipod-wheel button:hover{color:#ff9eb6}
+.ipod-menu{grid-area:1/2}.ipod-prev{grid-area:2/1}.ipod-next{grid-area:2/3}.ipod-play{grid-area:3/2}
+.ipod-wheel .ipod-select{grid-area:2/2;width:3.5rem;height:3.5rem;border-radius:50%;background:#85222f;border:1px solid #b45169;color:#fff3ed;font-size:.75rem;box-shadow:inset 0 1px 3px #f9d8e14a}
+.ccbg-ipod :focus-visible{outline:2px solid #ffb5c9;outline-offset:2px}
+#paypal-button-slot{min-width:0;overflow-wrap:anywhere}
+#paypal-button-slot:not(:empty){max-width:100%}
