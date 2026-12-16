@@ -17,3 +17,18 @@ test("follows the complete paginated relation without asking Notion to write",as
  assert.deepEqual(await readRelation(f,a,{id:"x%7Cy",has_more:true}),[b,c]);
  assert.match(seen[1],/\/properties\/x%7Cy\?page_size=100&start_cursor=cursor$/);
 });
+
+test("uses the Verse Mapping notebook and ignores the retired Verse Map database",()=>{
+ const {build,VERSE_MAPPING_NOTEBOOK}=require("./cathedral-catalog.cjs");
+ const {catalog,relations}=build([
+  {id:VERSE_MAPPING_NOTEBOOK,database:"Notebooks",title:"Verse Mapping"},
+  {id:a,database:"Study Entries",title:"Notebook entry",notebookIds:[VERSE_MAPPING_NOTEBOOK]},
+  {id:b,database:"Study Entries",title:"Tagged entry",type:"Verse Map"},
+  {id:c,database:"Verse Map",title:"Retired entry"}
+ ]);
+ assert.equal(catalog.studies.find(x=>x.id===a).notebook,"Verse Mapping");
+ assert.equal(catalog.studies.filter(x=>x.entryKind==="verse-map").length,2);
+ assert.ok(!catalog.studies.some(x=>x.id===c));
+ assert.deepEqual(relations.entries[a],[VERSE_MAPPING_NOTEBOOK]);
+ assert.deepEqual(relations.entries[VERSE_MAPPING_NOTEBOOK],[a]);
+});

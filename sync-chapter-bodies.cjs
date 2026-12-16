@@ -3,8 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { readBody } = require("./sync-study-content.cjs");
 const {copyMedia}=require("./cathedral-media.cjs");
-const {SOURCES,APPENDED}=require("./cathedral-catalog.cjs");
-const ALLOWED=new Set([...Object.values(SOURCES),...APPENDED].map(x=>x[0]));
+const {SOURCES}=require("./cathedral-catalog.cjs");
+const ALLOWED=new Set(Object.values(SOURCES).map(x=>x[0]));
 
 const INCLUDED = new Set(["chapter database", "the book vault", "bible study & sermon notes", "theme passages", "word studies", "related topics jar", "verse map"]);
 // Verified Bible/theology study pages without a Notion folder assignment.

@@ -16,9 +16,6 @@ const SOURCES={
  "068f832016a2821eaacb81a1e5df7fb4":["9ddf832016a283ae914687cba3b977d8","CCBG Artwork Library","artwork"],
  "3eef832016a28027a9a7f81e634c3ce2":["3eef832016a280df8223000b4dac1a67","My Journey Scrapbook","scrapbook"]
 };
-const APPENDED=[
- ["4d4f832016a2827f90bc07bb82b40c5a","Verse Map","verse-map"]
-];
 const hash=s=>String(s||"").toLowerCase().replace(/-/g,"");
 const local=id=>"./study.html?id="+encodeURIComponent(id);
 const ID=/^[0-9a-f]{32}$/;
@@ -27,7 +24,8 @@ function bookKey(s){return String(s||"").toLowerCase().trim().replace(/^\d+\s*[-
 const bookNames=new Map(canon.map((x,i)=>[bookKey(x),[x,i+1]]));
 function clean(s){return String(s||"").replace(/✦/g,"").replace(/https?:\/\/(?:[\w-]+\.)*notion\.(?:site|so|com)\b[^\s<>"'\])}]*/gi,"").trim()}
 const PRAYER_NOTEBOOK="425f832016a28078b065edd5544736c2";
-const allSources=[...Object.values(SOURCES),...APPENDED];
+const VERSE_MAPPING_NOTEBOOK="434f832016a2802f9b05f0459c0639c4";
+const allSources=Object.values(SOURCES);
 const sourceByName=new Map(allSources.map(x=>[x[1].toLowerCase(),x]));
 function normalKind(kind,type,subject){
  const text=[type,subject].join(" ").toLowerCase();
@@ -35,7 +33,7 @@ function normalKind(kind,type,subject){
   if(/\b(prayer|prayers)\b/.test(text))return "prayer";
   if(/\b(sermon|sermons)\b/.test(text))return "sermon";
   if(/\b(lesson|assignment|lecture|course|kjbc|wsww)\b/.test(text))return "lesson";
-  if(/\bverse map/.test(text))return "verse-map";
+  if(/\bverse[\s-]+map/.test(text))return "verse-map";
   if(/\bword stud/.test(text))return "word-study";
  }
  return kind;
@@ -47,16 +45,16 @@ function build(input,knownLinks={}) {
   const spec=row.source||sourceByName.get(clean(row.database).toLowerCase()); if(!spec)continue;
   const [sourceId,database,kind]=spec;
   const inPrayerNotebook=kind==="study"&&(row.notebookIds||[]).some(id=>hash(id)===PRAYER_NOTEBOOK);
-  const r={id:row.id,title:clean(row.title),database,sourceId,entryKind:inPrayerNotebook?"prayer":normalKind(kind,row.type,row.subject),
-   type:clean(row.type)||database,reviewed:row.reviewed===true,reviewStatus:row.reviewed===true?"Reviewed":clean(row.reviewStatus)||"In Progress",date:clean(row.date),summary:typeof row.summary==="string"?clean(row.summary):"",folder:clean(row.folder)||database,binder:clean(row.binder)||database,notebook:inPrayerNotebook?"My Prayer Journal":clean(row.notebook),tags:Array.isArray(row.tags)?row.tags.map(clean).filter(Boolean):[],url:local(row.id),scripture:typeof row.scripture==="string"?clean(row.scripture):""};
+  const inVerseMapping=kind==="study"&&(row.notebookIds||[]).some(id=>hash(id)===VERSE_MAPPING_NOTEBOOK);
+  const r={id:row.id,title:clean(row.title),database,sourceId,entryKind:inPrayerNotebook?"prayer":inVerseMapping?"verse-map":normalKind(kind,row.type,row.subject),
+   type:clean(row.type)||database,reviewed:row.reviewed===true,reviewStatus:row.reviewed===true?"Reviewed":clean(row.reviewStatus)||"In Progress",date:clean(row.date),summary:typeof row.summary==="string"?clean(row.summary):"",folder:clean(row.folder)||database,binder:clean(row.binder)||database,notebook:inPrayerNotebook?"My Prayer Journal":inVerseMapping?"Verse Mapping":clean(row.notebook),tags:Array.isArray(row.tags)?row.tags.map(clean).filter(Boolean):[],url:local(row.id),scripture:typeof row.scripture==="string"?clean(row.scripture):""};
   if(row.revision)r.revision=row.revision;
-  if(row.sourceOffline)r.sourceOffline=true;
   if(!r.title)continue;
   const m=r.title.match(/^(.+?)\s+(\d{1,3})$/);
   const b=bookNames.get(bookKey(kind==="chapter"?(row.book||m?.[1]):kind==="book"?r.title:row.book));
   if(b){r.book=b[0];r.bookOrder=b[1];if(kind==="chapter"&&m)r.chapter=Number(m[2]);}
   if(row.read&&r.book&&r.chapter)(chapters[r.book]??=[]).push({ch:r.chapter,url:r.url,...(r.date?{d:r.date}:{})});
-  index.set(hash(r.id),r);refs.set(hash(r.id),{ids:row.relations||[],scripture:row.scripture});
+  index.set(hash(r.id),r);refs.set(hash(r.id),{ids:[...(row.relations||[]),...(inVerseMapping?[VERSE_MAPPING_NOTEBOOK]:[])],scripture:row.scripture});
  }
  const connect=(a,b)=>{if(a===b||!index.has(a)||!index.has(b))return;(edges.get(a)||edges.set(a,new Set()).get(a)).add(b);(edges.get(b)||edges.set(b,new Set()).get(b)).add(a)};
  const books=new Map([...index].filter(([,v])=>v.entryKind==="book"&&v.book).map(([k,v])=>[v.book,k]));
@@ -81,4 +79,4 @@ function validate(catalog){
  const ch=catalog.studies.filter(r=>r.entryKind==="chapter"&&r.book&&r.chapter);
  if(new Set(ch.map(r=>r.book+" "+r.chapter)).size!==1189)throw Error("Incomplete chapter navigation; keeping the published export.");
 }
-module.exports={SOURCES,APPENDED,PRAYER_NOTEBOOK,hash,clean,build,validate};
+module.exports={SOURCES,PRAYER_NOTEBOOK,VERSE_MAPPING_NOTEBOOK,hash,clean,build,validate};

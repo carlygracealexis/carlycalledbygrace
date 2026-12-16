@@ -1,6 +1,6 @@
 "use strict";
 const fs=require("node:fs");
-const {SOURCES,APPENDED,hash,clean,build,validate}=require("./cathedral-catalog.cjs");
+const {SOURCES,hash,clean,build,validate}=require("./cathedral-catalog.cjs");
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function client(token){
  let next=0;
@@ -82,23 +82,11 @@ async function processSource(api,source,db){
 async function main(){
  if(!process.env.NOTION_TOKEN)throw Error("Missing Notion read access.");
  const api=client(process.env.NOTION_TOKEN), rows=[];
- const previous=JSON.parse(fs.readFileSync("studies.json","utf8"));
- const oldLinks=JSON.parse(fs.readFileSync("study-notes/study-relations.json","utf8")).entries||{};
- const carryLinks={};
  for(const [db,source] of Object.entries(SOURCES)) {
   try{rows.push(...await processSource(api,source,db))}
   catch(e){throw Error(source[1]+": "+e.message)}
  }
- for(const source of APPENDED){
-  try{rows.push(...await processSource(api,source,null))}
-  catch(e){
-   if(e.status!==404)throw Error(source[1]+": "+e.message);
-   const kept=previous.studies.filter(r=>r.sourceId===source[0]);
-   for(const r of kept){rows.push({...r,source,sourceOffline:true});if(oldLinks[r.id])carryLinks[r.id]=oldLinks[r.id];}
-   console.warn("::warning::"+source[1]+" is not shared with the website connection; preserved "+kept.length+" existing entries.");
-  }
- }
- const {catalog,relations}=build(rows,carryLinks);validate(catalog);
+ const {catalog,relations}=build(rows);validate(catalog);
  fs.mkdirSync("study-notes",{recursive:true});
  for(const [file,data] of [["studies.json",catalog],["study-notes/study-relations.json",relations]])fs.writeFileSync(file,JSON.stringify(data)+"\n");
  console.log("Verified "+catalog.count+" entries and "+Object.keys(relations.entries).length+" connected entries.");
