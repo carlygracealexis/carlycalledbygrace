@@ -6,7 +6,7 @@ const SOURCES={
  "38ef832016a28339838681af9dd04dd5":["615f832016a28314874f0706b8a3e482","Notebooks","notebook"],
  "ee4f832016a2833797c801ad3ad73929":["cf4f832016a282ecb7f187b66eb08d1f","Prayers of the Bible","biblical-prayer"],
  "8f7f832016a28238be5c011b39b62aa1":["77ff832016a2825cba8a874d6524a15c","Prayer Request Board","prayer-request"],
- "24bf832016a283fd98b201a5248f49f0":["3faf832016a2829d9065078134870302","Character Collection","character"],
+ "24bf832016a283fd98b201a5248f49f0":["3faf832016a2829d906507813487023c","Character Collection","character"],
  "132f832016a282bfa65801f6182ecd60":["1baf832016a2825c9ab087f9f44c4ddc","Place IDs","place"],
  "ef7f832016a2836abab801913fb98c3b":["e3ef832016a283f089838733fa217302","Biblical Themes","theme"],
  "d05f0508a1be42e7becf0d6fa145b84b":["866214e7cc0e4b9fbfa9b66299a05bfd","Theme Passages","theme-passage"],
