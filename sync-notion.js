@@ -1,304 +1,95 @@
-const fs = require("fs");
-const {relationSpecs,readRelation,makeIndex}=require("./study-related.cjs");
-
-const TOKEN = process.env.NOTION_TOKEN;
-const parseDatabaseIds = (value) => [...new Set((value || "")
-  .split(",")
-  .map((raw) => {
-    const clean = raw.trim().split("?")[0];
-    const match = clean.match(/([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
-    return match ? match[1].replace(/-/g, "") : "";
-  })
-  .filter(Boolean).map((id) => id.toLowerCase()))];
-const DB_IDS = parseDatabaseIds(process.env.NOTION_DB_IDS);
-const hubSources = new Set();
-const normalizeId = (id) => typeof id === "string" ? id.replace(/-/g, "").toLowerCase() : "";
-
-if (!TOKEN || !DB_IDS.length) {
-  console.error("Missing NOTION_TOKEN or NOTION_DB_IDS secret.");
-  process.exit(1);
-}
-
-const HEADERS = {
-  Authorization: "Bearer " + TOKEN,
-  "Notion-Version": "2025-09-03",
-  "Content-Type": "application/json",
-};
-
-const relationTitleCache = new Map();
-
-async function notionFetch(path, options = {}) {
-  const apiBase = "https://" + "api" + "." + "notion" + "." + "com" + "/v1";
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(apiBase + path, { ...options, headers: HEADERS });
-    if (res.ok) return res.json();
-    if (res.status !== 429 || attempt >= 3) {
-      throw new Error("Notion API returned HTTP " + res.status);
-    }
-    const retryAfter = Number(res.headers.get("retry-after"));
-    const seconds = retryAfter > 0 ? Math.min(retryAfter, 60) : 2 ** attempt;
-    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+"use strict";
+const fs=require("node:fs");
+const {SOURCES,APPENDED,hash,clean,build,validate}=require("./cathedral-catalog.cjs");
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function client(token){
+ let next=0;
+ return async function api(path,body){
+  for(let i=0;i<6;i++){
+   const now=Date.now(), time=Math.max(now,next);next=time+360;await wait(time-now);
+   const res=await fetch("https://api.notion.com/v1"+path,{method:body?"POST":"GET",redirect:"error",signal:AbortSignal.timeout(45000),
+    headers:{Authorization:"Bearer "+token,"Notion-Version":"2025-09-03","Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+   if(res.ok)return res.json();
+   if(res.status!==429&&res.status<500||i===5){const e=new Error("Notion HTTP "+res.status);e.status=res.status;throw e}
+   await wait(Math.max(1200*2**i,1000*(Number(res.headers.get("retry-after"))||0)));
   }
+ };
 }
-
-async function resolveRelationTitles(ids) {
-  const names = [];
-  for (const id of ids.slice(0, 6)) {
-    if (relationTitleCache.has(id)) {
-      names.push(relationTitleCache.get(id));
-      continue;
-    }
-    try {
-      const page = await notionFetch("/pages/" + id);
-      if (page.archived || page.in_trash ||
-          !hubSources.has(normalizeId(page.parent?.data_source_id))) continue;
-      const props = page.properties || {};
-      const titleProp = Object.values(props).find((p) => p.type === "title");
-      const title =
-        (titleProp?.title || []).map((t) => t.plain_text).join("").trim() || "";
-      if (title) {
-        relationTitleCache.set(id, title);
-        names.push(title);
-      }
-    } catch (_) {}
-  }
-  return names;
+const flatten=p=>Array.isArray(p)?p.map(x=>x?.plain_text||x?.text?.content||"").join(""):"";
+function value(p){
+ if(!p)return "";
+ switch(p.type){
+  case "title":case "rich_text":return flatten(p[p.type]);
+  case "select":case "status":return p[p.type]?.name||"";
+  case "multi_select":return p.multi_select.map(x=>x.name);
+  case "relation":return p.relation.map(x=>x.id);
+  case "date":return p.date?.start||"";
+  case "checkbox":return p.checkbox;
+  case "number":return p.number??"";
+  default:return "";
+ }
 }
-
-function chapterBookKey(label) {
-  const normalized = label.toLowerCase();
-  if (normalized === "psalm") return "psalms";
-  if (normalized === "song of songs") return "song of solomon";
-  return normalized;
+const normalized=s=>clean(s).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+function propsOf(page){
+ const props=Object.entries(page.properties||{});
+ return (names,types)=>{for(const name of names){const p=props.find(([k,v])=>normalized(k)===normalized(name)&&(!types||types.includes(v.type)))?.[1];const x=value(p);if(x!==""&&(!Array.isArray(x)||x.length))return x;}return ""};
 }
-
-function plainText(arr) {
-  return (arr || []).map((t) => t.plain_text).join("").trim();
-}
-
-function getPropValue(props, candidates) {
-  for (const name of candidates) {
-    const key = Object.keys(props).find(
-      (k) => k.toLowerCase().trim() === name.toLowerCase()
-    );
-    if (!key) continue;
-    const p = props[key];
-    if (!p) continue;
-    if (p.type === "title") return plainText(p.title);
-    if (p.type === "rich_text") return plainText(p.rich_text);
-    if (p.type === "select") return p.select?.name || "";
-    if (p.type === "status") return p.status?.name || "";
-    if (p.type === "multi_select") return p.multi_select.map((s) => s.name);
-    if (p.type === "number") return p.number ?? "";
-    if (p.type === "date") return p.date?.start || "";
-    if (p.type === "url") return p.url || "";
-    if (p.type === "checkbox") return Boolean(p.checkbox);
-    if (p.type === "relation") return p.relation.map((r) => r.id);
-  }
-  return "";
-}
-
-async function discoverDatabase(dbId) {
-  const dbMeta = await notionFetch("/databases/" + dbId);
-  const dbTitle = plainText(dbMeta.title) || "Study Database";
-  if (!Array.isArray(dbMeta.data_sources) || dbMeta.data_sources.length === 0) {
-    throw new Error("No Notion data sources were reported.");
-  }
-  const sources = [];
-  for (const descriptor of dbMeta.data_sources) {
-    const id = normalizeId(descriptor.id);
-    if (!/^[a-f0-9]{32}$/.test(id)) throw new Error("Invalid Notion data source.");
-    const source = await notionFetch("/data_sources/" + id);
-    if (normalizeId(source.parent?.database_id) !== dbId) {
-      throw new Error("A data source belongs to a different database.");
-    }
-    const reviewedMatches = Object.entries(source.properties || {}).filter(
-      ([name]) => name.trim().toLowerCase() === "reviewed"
-    );
-    if (reviewedMatches.length === 0 && dbMeta.data_sources.length > 1) {
-      const probe = await notionFetch("/data_sources/" + id + "/query", {
-        method: "POST",
-        body: JSON.stringify({ page_size: 1 }),
-      });
-      if (!Array.isArray(probe.results) || probe.results.length || probe.has_more) {
-        throw new Error("A nonempty data source is missing Reviewed. Nothing was published.");
-      }
-      // Notion can leave an empty placeholder source alongside the actual study table.
-      continue;
-    }
-    if (reviewedMatches.length !== 1 ||
-        reviewedMatches[0][1]?.type !== "checkbox" || !reviewedMatches[0][1]?.id) {
-      throw new Error("Each active data source must have one Reviewed checkbox. Nothing was published.");
-    }
-    sources.push({ id, reviewedProperty: reviewedMatches[0][1] });
-  }
-  if (sources.length === 0) throw new Error("No data source has a valid Reviewed checkbox.");
-  return { dbTitle, sources };
-}
-
-async function queryAllPages({ id, reviewedProperty }) {
-  const results = [];
+async function allRelations(api,page){
+ const ids=[];
+ for(const p of Object.values(page.properties||{})){
+  if(p.type!=="relation")continue;
+  ids.push(...p.relation.map(x=>x.id));
+  if(!p.has_more)continue;
   let cursor;
-  const seenCursors = new Set();
-  do {
-    const body = { page_size: 100 };
-    if (cursor) body.start_cursor = cursor;
-    const data = await notionFetch("/data_sources/" + id + "/query", {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
-    if (!Array.isArray(data.results)) throw new Error("Unexpected Notion query response.");
-    for (const page of data.results) {
-      if (page.archived || page.in_trash) continue;
-      if (page.object !== "page" || normalizeId(page.parent?.data_source_id) !== id) {
-        throw new Error("Unexpected Notion query row.");
-      }
-      const status = Object.values(page.properties || {}).find((prop) =>
-        prop.id === reviewedProperty.id && prop.type === "checkbox" && typeof prop.checkbox === "boolean"
-      );
-      if (!status) throw new Error("A returned row has no valid Reviewed value.");
-      results.push({ page, reviewed: status.checkbox });
-    }
-    cursor = data.has_more ? data.next_cursor : undefined;
-    if (data.has_more && (!cursor || seenCursors.has(cursor))) {
-      throw new Error("Invalid Notion pagination cursor.");
-    }
-    seenCursors.add(cursor);
-  } while (cursor);
-  return results;
+  do{
+   const r=await api("/pages/"+page.id+"/properties/"+encodeURIComponent(p.id)+"?page_size=100"+(cursor?"&start_cursor="+encodeURIComponent(cursor):""));
+   if(!Array.isArray(r.results)) throw Error("Unexpected Notion relation response.");
+   ids.push(...r.results.map(x=>x.relation?.id).filter(Boolean));cursor=r.has_more?r.next_cursor:null;
+  }while(cursor);
+ }
+ return [...new Set(ids)];
 }
-
-(async () => {
-  const studies = [];
-  const relationRows = new Map();
-  const chapterProgress = Object.create(null);
-  const seenPageIds = new Set();
-
-  const databases = [];
-  for (const [index, dbId] of DB_IDS.entries()) {
-    const label = "Database " + (index + 1) + "/" + DB_IDS.length;
-    try {
-      const database = await discoverDatabase(dbId);
-      for (const source of database.sources) hubSources.add(source.id);
-      databases.push({ ...database, label });
-        } catch (error) {
-      if (String(error.message).includes("404")) {
-        console.warn("Skipping deleted/unshared database:", label);
-        continue;
-      }
-      throw new Error(label + " metadata: " + error.message);
-    }
-  }
-
-  for (const { label, dbTitle, sources } of databases) {
-    const pages = [];
-    try {
-      for (const source of sources) {
-        for (const record of await queryAllPages(source)) pages.push(record);
-      }
-        } catch (error) {
-      if (String(error.message).includes("404")) {
-        console.warn("Skipping deleted/unshared query:", label);
-        continue;
-      }
-      throw new Error(label + " query: " + error.message);
-    }
-
-    console.log(label + ": " + pages.length + " page(s), " + pages.filter((entry) => entry.reviewed).length + " reviewed");
-
-
-    for (const { page, reviewed } of pages) {
-      const props = page.properties || {};
-      const titleProp = Object.values(props).find((p) => p.type === "title");
-      const title = plainText(titleProp?.title);
-      if (!title || !page.id || seenPageIds.has(page.id)) continue;
-      seenPageIds.add(page.id);
-
-      let folder = getPropValue(props, ["Folder", "Category", "Realm"]);
-      let binder = getPropValue(props, ["Binder", "Section", "Group"]);
-      let notebook = getPropValue(props, ["Notebook", "Collection"]);
-      let book = getPropValue(props, ["Book", "Bible Book", "The Book Vault"]);
-      const cleanDbName = dbTitle.replace(/^✦\s*/, "").trim();
-      const isChapter = /^Chapter Database$/i.test(cleanDbName);
-      const isStudy = /^(NOTES DATABASE|Devotions & Sermon Notes|Word Studies|Verse map|Praying the Word)$/i.test(cleanDbName);
-      const scripture = getPropValue(props, ["Scripture", "Verse", "Passage", "Reference"]);
-      let chapter = getPropValue(props, ["Chapter", "Chapter #", "Chapters"]);
-      const linkedChapters = isStudy
-        ? getPropValue(props, ["✦ Chapter Database", "Chapter Database"])
-        : "";
-      let chapterBooks = [];
-
-      if (Array.isArray(folder)) folder = (await resolveRelationTitles(folder))[0] || "";
-      if (Array.isArray(binder)) binder = (await resolveRelationTitles(binder))[0] || "";
-      if (Array.isArray(notebook)) notebook = (await resolveRelationTitles(notebook))[0] || "";
-      if (Array.isArray(book)) book = (await resolveRelationTitles(book))[0] || "";
-      if (Array.isArray(chapter)) chapter = (await resolveRelationTitles(chapter)).join(", ");
-
-      if (isChapter) {
-        const bookLabel = getPropValue(props, ["Book of the Bible"]);
-        const trackedBook = typeof bookLabel === "string" && bookLabel.replace(/^\d{1,2}\s*[-–.]\s*/, "").trim();
-        const match = /^(.*?)\s+(\d{1,3})$/.exec(title);
-        const sameBook = match && trackedBook && chapterBookKey(match[1]) === chapterBookKey(trackedBook);
-        if (sameBook && Number(match[2]) > 0 && Number(match[2]) <= 150) {
-          book = trackedBook;
-          chapter = match[2];
-          if (getPropValue(props, ["Chapter Read"]) === true) {
-            const readDate = getPropValue(props, ["Date"]);
-            const row = { ch: Number(chapter), url: page.url, ...(readDate ? { d: readDate } : {}) };
-            (chapterProgress[book] ||= new Map()).set(row.ch, row);
-          }
-        }
-      } else if (Array.isArray(linkedChapters)) {
-        const titles = await resolveRelationTitles(linkedChapters);
-        chapterBooks = [...new Set(titles.map((value) => /^(.*?)\s+\d{1,3}$/.exec(value)?.[1]).filter(Boolean))];
-      }
-      const cardRefs = {};
-      for (const {kind,property} of relationSpecs(props)) {
-        (cardRefs[kind] ||= []).push(...await readRelation(notionFetch,page.id,property));
-      }
-      if(Object.values(cardRefs).some(ids=>ids.length))relationRows.set(page.id,cardRefs);
-      const rawTags = getPropValue(props, ["Tags", "Topics", "Theme", "Themes"]);
-      const tags = Array.isArray(rawTags) ? rawTags : rawTags ? [rawTags] : [];
-
-      studies.push({
-        id: page.id,
-        title,
-        database: cleanDbName,
-        reviewed,
-        reviewStatus: reviewed ? "Reviewed" : "In Progress",
-        type: getPropValue(props, ["Type", "Study Type"]) || cleanDbName,
-        folder: folder || cleanDbName,
-        binder: binder || cleanDbName,
-        notebook: notebook || "",
-        book: String(book || ""),
-        chapter: String(chapter || ""),
-        scripture: scripture || "",
-        entryKind: isChapter ? "chapter" : isStudy ? "study" : "catalog",
-        ...(chapterBooks.length ? { studyBooks: chapterBooks } : {}),
-        summary: getPropValue(props, ["Summary", "Overview", "Takeaway", "Description"]) || "",
-        tags,
-        date:
-          getPropValue(props, ["Date", "Study Date", "Created"]) ||
-          (page.last_edited_time || "").slice(0, 10),
-        url: page.url,
-      });
-    }
-  }
-
-  studies.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-
-  const output = {
-    updatedAt: new Date().toISOString(),
-    count: studies.length,
-    databases: [...new Set(databases.map(({dbTitle}) => dbTitle.replace(/^✦\s*/, "").trim()).filter(Boolean))],
-    chapters: Object.fromEntries(Object.entries(chapterProgress).map(([book, rows]) =>
-      [book, [...rows.values()].sort((a,b) => a.ch-b.ch)])),
-    studies,
-  };
-
-  const links=makeIndex(studies,relationRows);
-  fs.writeFileSync("study-notes/study-relations.json",JSON.stringify(links)+"\n");
-  console.log("Verified connected People or Places on " + Object.keys(links.entries).length + " entries.");
-  fs.writeFileSync("studies.json", JSON.stringify(output, null, 2));
-  console.log("Saved " + studies.length + " total items to studies.json.");
-})();
+async function processSource(api,source,db){
+ const [sourceId,name,kind]=source;
+ const metadata=await api("/data_sources/"+sourceId);
+ if(hash(metadata.id)!==sourceId||(db&&hash(metadata.parent?.database_id)!==db))throw Error("Database identity does not match: "+name);
+ const out=[];let cursor;
+ do{
+  const r=await api("/data_sources/"+sourceId+"/query",{page_size:100,...(cursor?{start_cursor:cursor}:{})});
+  if(!Array.isArray(r.results))throw Error("Unexpected Notion catalog response.");
+  for(const page of r.results){
+   if(page.archived||page.in_trash)continue;
+   if(page.object!=="page"||hash(page.parent?.data_source_id)!==sourceId)throw Error("Unexpected row in "+name);
+   const prop=propsOf(page);
+   const scriptureNames=["Scripture","Verse","Passage","Reference"];
+   const scripture=prop(scriptureNames,["rich_text","title","select"])||prop(scriptureNames,["relation"]);
+   const title=value(Object.values(page.properties||{}).find(p=>p.type==="title"));
+   const reviewed=prop(["Reviewed"])===true;
+   if(!title)continue;
+   out.push({source,id:page.id,title,reviewed,reviewStatus:reviewed?"Reviewed":prop(["Status","Study Status"],["status","select"])||"In Progress",type:prop(["Entry Type","Type","Study Type"],["select","status","rich_text"]),subject:prop(["Subject","Source"],["select","multi_select","rich_text"]),
+    scripture,book:prop(["Book of the Bible","Bible Book","Book"],["select","rich_text"]),read:prop(["Chapter Read"])===true,
+    date:prop(["Date","Study Date","Date Posted","Created"],["date"])||(page.last_edited_time||"").slice(0,10),
+    summary:prop(["Summary","Overview","Takeaway","Description"],["rich_text","title"]),tags:prop(["Tags","Topics","Theme","Themes"],["multi_select"])||[],
+    folder:prop(["Folder","Category","Realm"],["select","rich_text"]),binder:prop(["Section","Binder","Group"],["select","rich_text"]),
+    notebook:prop(["Notebook","Collection"],["select","rich_text"]),revision:page.last_edited_time,
+    relations:await allRelations(api,page)});
+   }
+   cursor=r.has_more?r.next_cursor:null;
+ }while(cursor);
+ console.log(name+": "+out.length+" entries");
+ return out;
+}
+async function main(){
+ if(!process.env.NOTION_TOKEN)throw Error("Missing Notion read access.");
+ const api=client(process.env.NOTION_TOKEN), rows=[];
+ for(const [db,source] of Object.entries(SOURCES))rows.push(...await processSource(api,source,db));
+ for(const source of APPENDED)rows.push(...await processSource(api,source,null));
+ const {catalog,relations}=build(rows);validate(catalog);
+ const previous=JSON.parse(fs.readFileSync("studies.json","utf8"));
+ if(previous.studies.some(r=>r.database==="My Prayer Journal"||r.entryKind==="prayer"&&r.sourceId===APPENDED[0][0])&&!catalog.studies.some(r=>r.sourceId===APPENDED[0][0]))throw Error("Existing journal could not be verified; keeping previous export.");
+ fs.mkdirSync("study-notes",{recursive:true});
+ for(const [file,data] of [["studies.json",catalog],["study-notes/study-relations.json",relations]])fs.writeFileSync(file,JSON.stringify(data)+"\n");
+ console.log("Verified "+catalog.count+" entries and "+Object.keys(relations.entries).length+" connected entries.");
+}
+if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
+module.exports={client,processSource};
