@@ -8,7 +8,7 @@
  const buy = find("#ipod-buy"), play = find(".ipod-play"), menu = find(".ipod-menu");
  const checkout = window.CCBG_IPOD_SANDBOX?.(root);
  const audio = new Audio();
- audio.preload = "none";
+ audio.preload = "metadata";
  audio.setAttribute("controlsList", "nodownload");
  audio.disableRemotePlayback = true;
  const tracks = (window.CCBG_IPOD_TRACKS || []).filter(track =>
@@ -32,7 +32,7 @@
   const duration = audio.duration;
   const ready = Number.isFinite(duration) && duration > 0;
   elapsed.textContent = format(audio.currentTime);
-  length.textContent = format(duration);
+  length.textContent = ready ? format(duration) : "–:–";
   seek.disabled = !ready;
   if (!dragging) seek.value = ready ? Math.round(audio.currentTime / duration * 1000) : 0;
   seek.setAttribute("aria-valuetext", format(audio.currentTime) + " of " + format(duration));
@@ -77,7 +77,7 @@
    audio.pause();
    current = next; dragging = false;
    audio.src = tracks[next].preview;
-   elapsed.textContent = "0:00"; length.textContent = "0:00";
+   elapsed.textContent = "0:00"; length.textContent = "–:–";
    seek.value = 0; seek.disabled = true;
   }
   reflect();
@@ -118,7 +118,8 @@
  root.addEventListener("contextmenu", event => {
   if (event.target.closest(".ipod-lcd, .ipod-wheel")) event.preventDefault();
  });
- reflect();
+ if (tracks.length) choose(0, false);
+ else reflect();
  if (!tracks.length) {
   status.textContent = "Check back for new music.";
   root.querySelectorAll(".ipod-wheel button").forEach(button => { button.disabled = true; });

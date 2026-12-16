@@ -1,14 +1,23 @@
-# Homepage music previews
+# CCBG music previews
 
-Only upload **short preview clips** here. The browser can save any audio served from GitHub Pages even though the player has no download control. Keep paid full-length files off this public repository/site and deliver them separately.
+This public folder is for exported previews only. Keep the full tracks, uploaded source samples, and API secrets out of GitHub. The browser can save anything served by GitHub Pages, even without a Download button.
 
-- `audio/sample-01.mp3`: I Broke the Cycle
-- `audio/sample-02.mp3`: In the Void
-- `audio/sample-03.mp3`: No Other Name
+- Break the Jar: `break-the-jar-preview-60.mp3`
+- I Broke the Cycle: `sample-01.mp3`
+- In the Void: `sample-02.mp3`
+- No Other Name: `sample-03.mp3`
 
-Replace those files with your own preview cuts, or add `audio/sample-04.mp3` and copy a row in `gothic-ipod-tracks.js`. Use matching lowercase names.
+## Use your own samples
 
-For a per-track Buy / Download link, fill in that track's `PAYPAL_URL` in `gothic-ipod-tracks.js`. For a hosted **PayPal Business** button, paste PayPal's generated HTML/script into the `paypal-button-slot` div in `index.html`. That embed is a separate fixed button for the PayPal product you configured; selecting a different song only changes the per-track link. If PayPal separates its SDK snippet and button snippet, put the SDK in the head once and the button snippet in the slot per PayPal's instructions. Never paste a PayPal client secret or API credentials into GitHub. Test in PayPal Sandbox before using a live link. Checkout does not itself grant access to an audio file on this site.
+Send the sample in chat, with the track title and (if wanted) a start and end relative to that sample, for example: **Break the Jar, 0:35–1:25**. When no times are given, a longer sample uses its last 60 seconds. A sample already 60 seconds or shorter stays its full length; an MP3 is copied unchanged. Custom excerpts must be within the sample and at most 60 seconds. The original is never overwritten. Only the resulting preview is published. The player reads the actual file duration.
 
+For local export, install FFmpeg and Python 3. Run this with an owner-supplied sample stored outside the repository and a new output name:
 
-The Break the Jar preview is `audio/break-the-jar-preview.mp3`. The public player currently uses a separate PayPal Sandbox SDK checkout for SKU CCBG-MUS-0001. This uses a public Sandbox client ID, test money, and no digital delivery. Per-track links are limited to Sandbox hosts. The separate hosted-button slot is retained for future integration but empty. Do not enable live payments without server-side verification, private delivery, and launch approval.
+```sh
+python scripts/export-music-preview.py "/path/outside/repo/my-sample.mp3" "audio/my-preview.mp3"
+python scripts/export-music-preview.py "/path/outside/repo/my-sample.mp3" "audio/my-custom-preview.mp3" --start 0:35 --end 1:25
+```
+
+Point the track’s `preview` field in `gothic-ipod-tracks.js` to the exported MP3. Use a new public filename when changing an existing cut to avoid stale browser caches. Never add a public link to a full track.
+
+The existing PayPal Sandbox checkout for Break the Jar uses test money only, with no download delivery. The separate hosted-button slot is reserved for future integration. Do not enable live payments without server-side verification, private delivery, and launch approval.
