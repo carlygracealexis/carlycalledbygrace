@@ -17,7 +17,6 @@ const SOURCES={
  "3eef832016a28027a9a7f81e634c3ce2":["3eef832016a280df8223000b4dac1a67","My Journey Scrapbook","scrapbook"]
 };
 const APPENDED=[
- ["2f5f832016a283f48072878571bd65d0","My Prayer Journal","prayer"],
  ["4d4f832016a2827f90bc07bb82b40c5a","Verse Map","verse-map"]
 ];
 const hash=s=>String(s||"").toLowerCase().replace(/-/g,"");
@@ -27,6 +26,7 @@ const canon="Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1 S
 function bookKey(s){return String(s||"").toLowerCase().trim().replace(/^\d+\s*[-–.]\s*/,"").replace(/^(\d)(?:st|nd|rd|th)\s+/,"$1 ").replace(/^psalm$/,"psalms").replace(/^song of songs$/,"song of solomon")}
 const bookNames=new Map(canon.map((x,i)=>[bookKey(x),[x,i+1]]));
 function clean(s){return String(s||"").replace(/✦/g,"").replace(/https?:\/\/(?:[\w-]+\.)*notion\.(?:site|so|com)\b[^\s<>"'\])}]*/gi,"").trim()}
+const PRAYER_NOTEBOOK="425f832016a28078b065edd5544736c2";
 const allSources=[...Object.values(SOURCES),...APPENDED];
 const sourceByName=new Map(allSources.map(x=>[x[1].toLowerCase(),x]));
 function normalKind(kind,type,subject){
@@ -45,8 +45,10 @@ function build(input,knownLinks={}) {
  for(const row of input){
   if(!ID.test(hash(row.id)))continue;
   const spec=row.source||sourceByName.get(clean(row.database).toLowerCase()); if(!spec)continue;
-  const [sourceId,database,kind]=spec, r={id:row.id,title:clean(row.title),database,sourceId,entryKind:normalKind(kind,row.type,row.subject),
-   type:clean(row.type)||database,reviewed:row.reviewed===true,reviewStatus:row.reviewed===true?"Reviewed":clean(row.reviewStatus)||"In Progress",date:clean(row.date),summary:typeof row.summary==="string"?clean(row.summary):"",folder:clean(row.folder)||database,binder:clean(row.binder)||database,notebook:clean(row.notebook),tags:Array.isArray(row.tags)?row.tags.map(clean).filter(Boolean):[],url:local(row.id),scripture:typeof row.scripture==="string"?clean(row.scripture):""};
+  const [sourceId,database,kind]=spec;
+  const inPrayerNotebook=kind==="study"&&(row.notebookIds||[]).some(id=>hash(id)===PRAYER_NOTEBOOK);
+  const r={id:row.id,title:clean(row.title),database,sourceId,entryKind:inPrayerNotebook?"prayer":normalKind(kind,row.type,row.subject),
+   type:clean(row.type)||database,reviewed:row.reviewed===true,reviewStatus:row.reviewed===true?"Reviewed":clean(row.reviewStatus)||"In Progress",date:clean(row.date),summary:typeof row.summary==="string"?clean(row.summary):"",folder:clean(row.folder)||database,binder:clean(row.binder)||database,notebook:inPrayerNotebook?"My Prayer Journal":clean(row.notebook),tags:Array.isArray(row.tags)?row.tags.map(clean).filter(Boolean):[],url:local(row.id),scripture:typeof row.scripture==="string"?clean(row.scripture):""};
   if(row.revision)r.revision=row.revision;
   if(row.sourceOffline)r.sourceOffline=true;
   if(!r.title)continue;
@@ -79,4 +81,4 @@ function validate(catalog){
  const ch=catalog.studies.filter(r=>r.entryKind==="chapter"&&r.book&&r.chapter);
  if(new Set(ch.map(r=>r.book+" "+r.chapter)).size!==1189)throw Error("Incomplete chapter navigation; keeping the published export.");
 }
-module.exports={SOURCES,APPENDED,hash,clean,build,validate};
+module.exports={SOURCES,APPENDED,PRAYER_NOTEBOOK,hash,clean,build,validate};

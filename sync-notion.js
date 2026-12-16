@@ -71,7 +71,7 @@ async function processSource(api,source,db){
     date:prop(["Date","Study Date","Date Posted","Created"],["date"])||(page.last_edited_time||"").slice(0,10),
     summary:prop(["Summary","Overview","Takeaway","Description"],["rich_text","title"]),tags:prop(["Tags","Topics","Theme","Themes"],["multi_select"])||[],
     folder:prop(["Folder","Category","Realm"],["select","rich_text"]),binder:prop(["Section","Binder","Group"],["select","rich_text"]),
-    notebook:prop(["Notebook","Collection"],["select","rich_text"]),revision:page.last_edited_time,
+    notebook:prop(["Notebook","Collection"],["select","rich_text"]),notebookIds:prop(["Notebook"],["relation"])||[],revision:page.last_edited_time,
     relations:await allRelations(api,page)});
    }
    cursor=r.has_more?r.next_cursor:null;
