@@ -2,6 +2,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { readBody } = require("./sync-study-content.cjs");
+const {copyMedia}=require("./cathedral-media.cjs");
+const {SOURCES,APPENDED}=require("./cathedral-catalog.cjs");
+const ALLOWED=new Set([...Object.values(SOURCES),...APPENDED].map(x=>x[0]));
 
 const INCLUDED = new Set(["chapter database", "the book vault", "bible study & sermon notes", "theme passages", "word studies", "related topics jar", "verse map"]);
 // Verified Bible/theology study pages without a Notion folder assignment.
@@ -31,6 +34,7 @@ function select(rows) {
   const out = new Map();
   for (const row of rows ?? []) {
     if (!row || !ID.test(row.id)) continue;
+    if(row.sourceId){if(ALLOWED.has(row.sourceId))out.set(row.id,row);continue}
     const source = NORMALIZE(row.database);
     if (!INCLUDED.has(source) && !(source === "notes database" && (NORMALIZE(row.folder) === "bible" || STUDY_NOTEBOOKS.has(NORMALIZE(row.notebook)) || LEGACY_STUDIES.has(row.id)))) continue;
     out.set(row.id, row);
@@ -41,7 +45,7 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 function notionReader(token) {
   let allowedAt = 0;
   return async path => {
-    if (!/^\/blocks\/[a-f0-9]{32}\/children\?/.test(path)) throw Error("Only chapter block reads are allowed");
+    if (!/^(?:\/blocks\/[a-f0-9]{32}\/children\?|\/pages\/[a-f0-9]{32}$)/.test(path)) throw Error("Only chapter block reads are allowed");
     for (let attempt=0;attempt<4;attempt++) {
       await wait(Math.max(0,allowedAt-Date.now()));
       allowedAt = Date.now()+380;
@@ -58,7 +62,7 @@ function notionReader(token) {
   };
 }
 function hasContent(nodes) {
-  return nodes.some(b => b.cells?.some(c=>c.some(p=>p.text?.trim())) ||
+  return nodes.some(b => b.type==="image" || b.cells?.some(c=>c.some(p=>p.text?.trim())) ||
     (!b.type.startsWith("heading_") && b.text?.some(p=>p.text?.trim())) ||
     (b.children && hasContent(b.children)));
 }
@@ -97,9 +101,16 @@ async function main() {
   if (pilot) for (const [id,data] of Object.entries(cache)) if(rows.has(id))next[id]=data;
   for (const id of targets) {
     try {
-      const body=await readBody(read,id,{maxBlocks:4500,maxRequests:160,includeSchedule:false});
+      const revision=rows.get(id).revision;
+      if(revision && cache[id]?.revision===revision){next[id]=cache[id];readable++;continue;}
+      const body=await readBody(read,id,{maxBlocks:4500,maxRequests:160,includeSchedule:false,copyMedia});
+      const page=await read("/pages/"+id.replace(/-/g,""));
+      const media=[page.cover,...Object.entries(page.properties||{}).filter(([name,p])=>p.type==="files"&&/cover|portrait|image|photo|profile pic|artwork/i.test(name)).flatMap(([,p])=>p.files)].filter(Boolean);
+      const images=[];
+      for(const o of media){const u=o.file?.url||o.external?.url;if(u){let src="";try{src=await copyMedia(u)}catch{}if(src&&!images.some(x=>x.src===src))images.push({type:"image",src,caption:[]});}}
+      body.blocks.unshift(...images);
       const status=rows.get(id).reviewed===true?"Reviewed":rows.get(id).reviewed===false?"In Progress":"Synced from Notion";
-      if(hasContent(body.blocks)){next[id]={...body,status};readable++;}
+      if(hasContent(body.blocks)){next[id]={...body,status,...(revision?{revision}:{})};readable++;}
       else if (PRIORITY.includes(id)) throw Error("An example chapter was unexpectedly empty.");
       else empty++;
     } catch {

@@ -1,0 +1,80 @@
+"use strict";
+const $=s=>document.querySelector(s), params=new URLSearchParams(location.search);
+const idFormat=/^[0-9a-f-]{36}$/i;
+const clean=s=>String(s||"").replace(/✦/g,"").trim();
+const groups={
+ books:["The Book Vault",["book"]], chapters:["Chapter Collection",["chapter"]], characters:["Character Collection",["character"]],
+ research:["Topics & Research",["theme","theme-passage","word-study","verse-map","nation","place","resource"]],
+ prayer:["Prayer Journal",["prayer","prayer-request","biblical-prayer"]],
+ classroom:["The Classroom",["lesson","sermon"]],
+ library:["The Library",["book","chapter","character","place","nation","artwork","scrapbook","resource"]],
+ "study-hall":["The Study Hall",["study","theme","theme-passage","word-study","verse-map","lesson","sermon","artwork","scrapbook"]]
+};
+const key=s=>String(s||"").replace(/-/g,"").toLowerCase();
+const titleCase=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s/:—–-])\p{L}/gu,x=>x.toUpperCase()):s;
+function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
+function link(label,url){const a=el("a",label,"cat-pill");a.href=url;return a}
+let rows=[], byId=new Map(), relations={}, limit=60;
+const select=$("#collection"), input=$("#q");
+const routeView=params.get("view")||"", routeCollection=params.get("collection")||"";
+function path(id){const p=new URLSearchParams();if(routeView)p.set("view",routeView);if(select.value)p.set("collection",select.value);if(input.value)p.set("q",input.value);if(id)p.set("id",id);return "./study.html"+(p.size?"?"+p:"")}
+function textParts(parent,parts){for(const p of parts||[]){if(typeof p.text!=="string")continue;let n=document.createTextNode(p.text);for(const m of p.marks||[]){const tag={bold:"strong",italic:"em",strikethrough:"s",underline:"u",code:"code"}[m];if(tag){const w=el(tag);w.append(n);n=w}}const target=byId.get(key(p.target));if(target){const a=el("a");a.href=path(target.id);a.append(n);n=a}parent.append(n)}}
+function render(parent,blocks){
+ let list=null, listTag="";
+ for(const x of blocks||[]){
+  const t=x.type;
+  if(t==="bulleted_list_item"||t==="numbered_list_item"){const tag=t==="bulleted_list_item"?"ul":"ol";if(!list||tag!==listTag){list=el(tag);listTag=tag;parent.append(list)}const li=el("li");textParts(li,x.text);render(li,x.children);list.append(li);continue}
+  list=null;
+  if(t==="column"||t==="column_list"){render(parent,x.children);continue}
+  if(t==="divider"){parent.append(el("hr"));continue}
+  if(t==="image"){if(/^\.\/study-notes\/media\/[a-f0-9]{32,64}\.(?:png|jpe?g|gif|webp|avif)$/i.test(x.src)){const f=el("figure"),img=el("img");img.src=x.src;img.loading="lazy";img.alt=(x.caption||[]).map(y=>y.text).join("");f.append(img);if(img.alt){const c=el("figcaption");textParts(c,x.caption);f.append(c)}parent.append(f)}continue}
+  if(t==="table"){const wrap=el("div",null,"cat-scroll"),table=el("table");(x.children||[]).forEach((row,i)=>{const tr=el("tr");(row.cells||[]).forEach((cell,j)=>{const c=el((!i&&x.header)||(!j&&x.rowHeader)?"th":"td");textParts(c,cell);tr.append(c)});table.append(tr)});wrap.append(table);parent.append(wrap);continue}
+  const tags={heading_1:"h2",heading_2:"h3",heading_3:"h4",callout:"aside",quote:"blockquote",code:"pre",toggle:"details"};
+  const n=el(tags[t]||"p",null,t==="callout"?"cat-callout":"");
+  if(t==="toggle"){const s=el("summary");textParts(s,x.text);n.append(s)}else if(t.startsWith("heading_")){n.textContent=titleCase((x.text||[]).map(p=>p.text).join(""))}else if(t==="equation"){n.textContent=x.expression||""}else{if(t==="to_do")n.append(x.checked?"☑ ":"☐ ");textParts(n,x.text)}
+  parent.append(n);if(x.children?.length){if(["p","pre","h2","h3","h4"].includes(n.tagName.toLowerCase()))render(parent,x.children);else render(n,x.children)}
+ }
+}
+const order=x=>[x.bookOrder??999,Number(x.chapter)||0];
+function matching(){
+ const terms=input.value.toLowerCase().trim().split(/\s+/).filter(Boolean), view=groups[routeView];
+ return rows.filter(r=>(!view||view[1].includes(r.entryKind))&&(!select.value||clean(r.database)===select.value)&& terms.every(q=>[r.title,r.book,r.scripture,r.summary,r.database,r.type,r.notebook,...(r.tags||[])].join(" ").toLowerCase().includes(q)));
+}
+function showResults(){
+ const m=matching(), root=$("#results");root.replaceChildren();
+ if(!input.value&&(routeView==="books"||routeView==="chapters"))m.sort((a,b)=>order(a)[0]-order(b)[0]||order(a)[1]-order(b)[1]||a.title.localeCompare(b.title));
+ $("#count").textContent=m.length?m.length.toLocaleString()+" entries":"No entries match these filters.";
+ for(const r of m.slice(0,limit)){const li=el("li"),a=link(r.title,path(r.id));a.className="";a.append(el("div",[clean(r.database),r.reviewStatus].filter(Boolean).join(" · "),"cat-meta"));li.append(a);root.append(li)}
+ $("#more").hidden=m.length<=limit;
+}
+async function read(r){
+ $("#browse").hidden=true;const panel=$("#reader");panel.hidden=false;
+ panel.append(link("Back to Results",path()),el("h1",titleCase(r.title)));
+ document.title=r.title+" | Carly Called by Grace";
+ panel.append(el("p",[clean(r.database),r.reviewStatus,r.scripture].filter(Boolean).join(" · "),"cat-meta"));
+ const write=el("div");panel.append(write);
+ try{
+  const res=await fetch("./study-notes/synced-bodies/"+r.id.slice(-2)+"/"+r.id+".json");
+  if(!res.ok)throw Error();const j=await res.json();if(key(j.id)!==key(r.id))throw Error();
+  if(j.body?.blocks?.length)render(write,j.body.blocks);
+ }catch{}
+ if(!write.textContent.trim()&&!write.querySelector("img")){
+  if(key(r.id)==="f92f832016a283b990a4812e2ff8971b"){
+   try{const res=await fetch("./study-notes/genesis-6.json");if(res.ok){const d=await res.json();for(const b of d.blocks||[]){if(b.kind==="table")render(write,[{type:"table",header:true,children:b.rows.map(row=>({cells:row.map(text=>[{text}])}))}]);else if(typeof b.text==="string")write.append(el(b.kind==="heading"?"h2":"p",b.kind==="heading"?titleCase(b.text):b.text));}}}catch{}
+  }
+  if(!write.textContent.trim())write.append(el("p",r.summary||"There are no study notes here yet."));
+ }
+ const obj=relations[r.id]||{}, ids=Array.isArray(obj)?obj.map(v=>typeof v==="string"?v:v.id):Object.values(obj).flat().map(v=>typeof v==="string"?v:v?.id);
+ const related=[...new Set(ids.map(key))].map(k=>byId.get(k)).filter(Boolean);
+ if(related.length){panel.append(el("h2","Connected Entries"));const clusters=new Map();for(const v of related){const k=clean(v.database);if(!clusters.has(k))clusters.set(k,[]);clusters.get(k).push(v)}for(const [name,entries] of clusters){panel.append(el("h3",titleCase(name)));const pills=el("div",null,"cat-pills");entries.sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true}));for(const v of entries)pills.append(link(v.title,path(v.id)));panel.append(pills)}}
+}
+(async()=>{try{
+ const [data,refs]=await Promise.all([fetch("./studies.json").then(r=>{if(!r.ok)throw Error();return r.json()}),fetch("./study-notes/study-relations.json").then(r=>r.ok?r.json():{}).catch(()=>({}))]);
+ rows=data.studies.filter(r=>idFormat.test(r.id));byId=new Map(rows.map(r=>[key(r.id),r]));relations=refs.entries||{};
+ $("#view-title").textContent=groups[routeView]?.[0]||"The Study Library";
+ select.add(new Option("All collections",""));for(const name of [...new Set(rows.filter(r=>!groups[routeView]||groups[routeView][1].includes(r.entryKind)).map(r=>clean(r.database)))].sort())select.add(new Option(name,name));
+ select.value=[...select.options].some(o=>o.value===routeCollection)?routeCollection:"";input.value=params.get("q")||"";
+ const item=byId.get(key(params.get("id")));if(item)await read(item);else showResults();
+ for(const [node,event] of [[input,"input"],[select,"change"]])node.addEventListener(event,()=>{limit=60;history.replaceState(null,"",path());showResults()});
+ $("#more").onclick=()=>{limit+=60;showResults()};
+ }catch{$("#count").textContent="The library couldn’t load. Please try refreshing.";}})();

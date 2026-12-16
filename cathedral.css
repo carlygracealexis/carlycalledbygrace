@@ -1,0 +1,44 @@
+@font-face{font-family:Gothic;src:url('./fonts/UnifrakturMaguntia-Regular.ttf');font-display:swap}
+@font-face{font-family:Elite;src:url('./fonts/SpecialElite-Regular.ttf');font-display:swap}
+@font-face{font-family:Stats;src:url('./fonts/SyneMono-Regular.ttf');font-display:swap}
+:root{color-scheme:dark;--ink:#f4deda;--rose:#f9d8e1;--paper:#121011;--panel:#191716;--velvet:#3a0e18;--ruby:#85222f;--iron:#4a4245;--gold:#8c6b3f}
+body.cathedral{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 Elite,Georgia,serif}
+.cathedral h1,.cathedral h2,.cathedral h3,.cathedral h4{font-family:Gothic,Georgia,serif;letter-spacing:.01em;text-transform:none;color:var(--rose)}
+.cathedral a{color:var(--rose)}.cathedral :focus-visible{outline:2px solid #f4deda;outline-offset:4px}
+.cat-shell{max-width:1160px;margin:auto;padding:18px;box-sizing:border-box}
+.cat-banner{display:block;width:100%;height:auto;border:1px solid var(--gold);border-radius:8px}
+.cat-pills{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.cathedral .cat-pill,.cathedral button.cat-pill{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;border:1px solid #a27d55;border-radius:999px;padding:7px 15px;background:linear-gradient(#571b29,#2c1019);color:var(--rose);font:1rem/1.2 Elite,Georgia,serif;text-decoration:none;text-align:center;cursor:pointer}
+.cathedral .cat-pill:hover{background:#85222f}
+.cat-box{border:1px solid var(--iron);border-radius:12px;background:var(--panel);padding:clamp(14px,3vw,25px);min-width:0;margin:14px 0}
+.cat-box h2,.cat-box h3{margin:0 0 8px;font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.15}
+.cat-welcome{background:linear-gradient(115deg,var(--velvet),#23131a);border-color:var(--ruby)}
+.cat-portals,.cat-widgets{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.cat-widgets{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cat-portals a{border-top:3px solid var(--accent);text-decoration:none}
+.cat-portals small,.cat-stats,.cat-meta{font-family:Stats,monospace}
+.cat-portals a:hover{background:#292226}
+.cat-frame{display:block;width:100%;height:290px;border:1px solid var(--iron);border-radius:10px;box-sizing:border-box;background:var(--paper)}
+.cat-character{display:flex;gap:14px;align-items:center}
+.cat-portrait{width:94px;height:108px;flex:none;border:2px solid var(--gold);border-radius:45% 45% 8px 8px;background:url('./cover-homepage-ccbg.png') 20% 27%/425% auto no-repeat}
+.cat-bottom{width:100%;margin:12px 0}
+.cat-filter{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.cat-filter label{display:grid;gap:3px}.cat-filter input,.cat-filter select{min-height:44px;background:var(--paper);color:var(--ink);border:1px solid var(--gold);border-radius:6px;padding:0 10px;font:inherit;box-sizing:border-box;width:100%}
+.cat-results{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:10px}
+.cat-results a{display:block;height:100%;box-sizing:border-box;background:var(--panel);border:1px solid var(--iron);padding:10px 14px;border-radius:8px;text-decoration:none;overflow-wrap:anywhere}
+.cat-results a:hover{border-color:var(--gold)}
+.cat-reader{max-width:85ch;margin-inline:auto;overflow-wrap:anywhere}
+.cat-reader h1{font-size:clamp(2.35rem,6vw,3.5rem);line-height:1;margin:.3em 0}.cat-reader p{margin:0 0 .9em}.cat-reader h2,.cat-reader h3,.cat-reader h4{margin:1em 0 .35em}
+.cat-callout,.cat-reader blockquote{padding:12px 16px;background:#3a0e18;border-left:4px solid var(--ruby);border-radius:5px;margin:10px 0}
+.cat-reader figure{margin:12px 0}.cat-reader img{display:block;max-width:100%;height:auto}.cat-scroll{overflow:auto}
+.cat-reader td,.cat-reader th{border:1px solid var(--iron);padding:7px}.cat-reader table{border-collapse:collapse}.cat-reader pre{white-space:pre-wrap}
+@media(max-width:700px){.cat-portals,.cat-widgets,.cat-filter{grid-template-columns:1fr}.cat-shell{padding:12px}.cat-portals .cat-box,.cat-widgets .cat-box{margin:0}.cat-pills>*{flex:1 1 136px}}
+#r-home{max-width:1160px;margin:auto}#r-home .cat-welcome h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;margin:0 0 12px}
+.cathedral .tabs a.on,.cathedral .btn.primary,.cathedral .seg button.on{background:#85222f;color:#f9d8e1;border-color:#8c6b3f}
+.cathedral .panel,.cathedral .window-bar{background:#191716;border-color:#4a4245}
+.cathedral .panel-head{background:#3a0e18;color:#f4deda;border-color:#4a4245}
+.cathedral .stat-line,.cathedral .stats,.cathedral .tag{font-family:Stats,monospace}
+.cathedral .quest-list,.cathedral .quest-list li,.cathedral .quest-list button{min-width:0;max-width:100%;box-sizing:border-box}
+.cathedral .q-title{min-width:0;overflow-wrap:anywhere}
+@media(max-width:700px){.cathedral .quest-list button{grid-template-columns:minmax(0,1fr);white-space:normal}.cathedral .q-date{white-space:normal}}
+.cat-emblem{width:1.35em;height:1.35em;object-fit:contain;vertical-align:middle;margin-right:.25em}
