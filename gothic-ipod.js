@@ -6,6 +6,7 @@
  const list = find("#ipod-list"), name = find("#ipod-track"), status = find("#ipod-status");
  const seek = find("#ipod-seek"), elapsed = find("#ipod-elapsed"), length = find("#ipod-duration");
  const buy = find("#ipod-buy"), play = find(".ipod-play"), menu = find(".ipod-menu");
+ const checkout = window.CCBG_IPOD_SANDBOX?.(root);
  const audio = new Audio();
  audio.preload = "none";
  audio.setAttribute("controlsList", "nodownload");
@@ -22,8 +23,9 @@
   try {
    const url = new URL(value);
    const host = url.hostname.toLowerCase();
+   // While live payments are disabled, direct payment links must also be Sandbox-only.
    return url.protocol === "https:" && !url.username && !url.password && !url.port &&
-    (host === "paypal.com" || host.endsWith(".paypal.com") || host === "paypal.me" || host === "www.paypal.me") ? url.href : "";
+    (host === "sandbox.paypal.com" || host === "www.sandbox.paypal.com") ? url.href : "";
   } catch { return ""; }
  }
  function refreshTime() {
@@ -42,7 +44,9 @@
    if (index === selected) button.setAttribute("aria-current", "true");
    else button.removeAttribute("aria-current");
   }
-  const url = payment(track && track.PAYPAL_URL);
+  const testing = checkout?.select(track) ?? false;
+  buy.hidden = testing;
+  const url = testing ? "" : payment(track && track.PAYPAL_URL);
   if (url) {
    buy.href = url; buy.removeAttribute("aria-disabled");
    buy.setAttribute("aria-label", "Buy / Download " + track.title + " with PayPal (opens new tab)");

@@ -387,6 +387,7 @@ body > .announcement a { color: #f9d8e1 !important; }
    <link rel="stylesheet" href="./cathedral.css">
    <link rel="stylesheet" href="./gothic-ipod.css">
    <script defer src="./gothic-ipod-tracks.js"></script>
+   <script defer src="./gothic-ipod-sandbox.js"></script>
    <script defer src="./gothic-ipod.js"></script>
 </head>
  <body class="cathedral">
@@ -416,12 +417,13 @@ body > .announcement a { color: #f9d8e1 !important; }
 <section class="ccbg-ipod" id="music-player" aria-labelledby="ipod-title">
  <h2 id="ipod-title">The Music Player</h2>
  <div class="ipod-lcd">
-  <div class="ipod-top"><span>CCBG Music</span><span>Preview Edition</span></div>
+  <div class="ipod-top"><span>CCBG Music</span><span class="ipod-test-badge">Sandbox / Test Mode</span></div>
   <p id="ipod-track" class="ipod-track">Choose a Track</p>
   <input id="ipod-seek" type="range" min="0" max="1000" value="0" aria-label="Seek through preview" disabled>
   <div class="ipod-time"><span id="ipod-elapsed">0:00</span><span id="ipod-duration">0:00</span></div>
   <ol id="ipod-list" class="ipod-list" aria-label="Track list"></ol>
   <p id="ipod-status" class="ipod-status" role="status">Select a track to hear a short preview.</p>
+  <button class="ipod-buy" id="ipod-buy-test" type="button" aria-controls="ipod-test-checkout" aria-expanded="false" hidden>Buy · $1.99 (Test)</button>
   <a id="ipod-buy" class="ipod-buy" target="_blank" rel="noopener noreferrer" role="link" aria-disabled="true">Buy / Download</a>
  </div>
  <div class="ipod-wheel" role="group" aria-label="Playback controls">
@@ -431,6 +433,14 @@ body > .announcement a { color: #f9d8e1 !important; }
   <button class="ipod-play" type="button" aria-label="Play preview">&gt;||</button>
   <button class="ipod-select" type="button" aria-label="Select highlighted track">Select</button>
  </div>
+ <section id="ipod-test-checkout" aria-labelledby="ipod-test-heading" hidden>
+  <h3 id="ipod-test-heading">Sandbox Checkout</h3>
+  <p>Break the Jar · $1.99 USD</p>
+  <p>Simulated payment only. Use a PayPal Sandbox Personal account. No download is delivered.</p>
+  <div id="paypal-sandbox-buttons"></div>
+  <p id="paypal-sandbox-status" role="status"></p>
+  <button id="paypal-sandbox-close" type="button">Close Checkout</button>
+ </section>
  <div id="paypal-button-slot" aria-label="PayPal Business checkout">
   <!-- PASTE PAYPAL BUSINESS BUTTON CODE HERE (trusted PayPal-generated HTML/script only). -->
  </div>

@@ -21,3 +21,10 @@
 .ccbg-ipod :focus-visible{outline:2px solid #ffb5c9;outline-offset:2px}
 #paypal-button-slot{min-width:0;overflow-wrap:anywhere}
 #paypal-button-slot:not(:empty){max-width:100%}
+
+.ipod-test-badge{border:1px solid #b4667d;border-radius:.35rem;padding:.15rem .3rem;color:#fff2f5;background:#632035;text-align:center}
+.ccbg-ipod button.ipod-buy{font-size:.9rem;cursor:pointer}
+#ipod-test-checkout{margin:.8rem 0 0;padding:.8rem;border:1px solid #85222f;border-radius:.6rem;background:#240d15;color:#f4deda}
+#ipod-test-checkout h3{margin:0 0 .35rem;text-transform:none;color:#f9d8e1}
+#ipod-test-checkout p{margin:.35rem 0 .6rem;line-height:1.35}
+#paypal-sandbox-close{min-height:44px;border:1px solid #ba6a7d;border-radius:.4rem;background:transparent;color:#f4deda;padding:.35rem .65rem;font:.87rem "SyneMono",monospace;cursor:pointer}
