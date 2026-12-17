@@ -1,6 +1,7 @@
 "use strict";
 const fs=require("node:fs");
 const path=require("node:path");
+const {spawnSync}=require("node:child_process");
 const https=require("node:https");
 const dns=require("node:dns/promises");
 const {BlockList,isIP}=require("node:net");
@@ -50,14 +51,19 @@ async function download(u,external,signal,redirects=0){
  }
  return Buffer.concat(chunks);
 }
-async function copyMedia(url,{external=false}={}){
+async function copyMedia(url,{external=false,cover=false}={}){
  try{
-  const b=await download(new URL(url),external,AbortSignal.timeout(20000));
-  const ext=b&&imageType(b);if(!ext)return "";
+  let b=await download(new URL(url),external,AbortSignal.timeout(20000));
+  let ext=b&&imageType(b);if(!ext)return "";
+  if(cover){
+   const resized=spawnSync("python3",[path.join(__dirname,"cathedral-cover.py")],{input:b,timeout:15000,maxBuffer:2*1024*1024});
+   if(resized.status!==0||imageType(resized.stdout)!=="webp")return "";
+   b=resized.stdout;ext="webp";
+  }
   const name=createHash("sha256").update(b).digest("hex")+"."+ext;
-  const dir=path.join("study-notes","media");fs.mkdirSync(dir,{recursive:true});const file=path.join(dir,name);
+  const dir=cover?"notion-assets":path.join("study-notes","media");fs.mkdirSync(dir,{recursive:true});const file=path.join(dir,name);
   try{fs.writeFileSync(file,b,{flag:"wx",mode:0o644})}catch(e){if(e.code!=="EEXIST")throw e}
-  return "./study-notes/media/"+name;
+  return "./"+dir.split(path.sep).join("/")+"/"+name;
  }catch{return ""}
 }
 module.exports={copyMedia,imageType,publicIPv4};

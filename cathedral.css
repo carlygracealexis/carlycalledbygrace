@@ -46,3 +46,28 @@ body.cathedral{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 E
 .cat-reader .cat-body-art{margin:0;border:0;padding:0;background:transparent}
 .cat-reader .cat-body-art img{max-width:100%;height:auto;display:block;margin:16px auto;background:transparent}
 .cat-reader .cat-body-art figcaption{text-align:center}
+
+/* Shared Library gallery: the same cards for results, notebooks and relations. */
+.cat-results{grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:14px}
+.cat-results li{min-width:0}
+.cat-results .cat-gallery-card{display:flex;flex-direction:column;padding:0;overflow:hidden;min-width:0}
+.cat-gallery-card:focus-visible{outline-offset:2px}
+.cat-card-cover,.cat-entry-banner{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(140deg,#27151a,#121011 66%,#30191e);border:1px solid #8c6b3f}
+.cat-card-cover{aspect-ratio:16/9;border-width:0 0 1px}
+.cat-card-cover img,.cat-entry-banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cat-cover-fallback{position:absolute;inset:11%;display:grid;place-items:center;border:1px solid #8c6b3f;border-radius:48% 48% 8px 8px / 64% 64% 8px 8px;color:#d6aa79;font:1.4rem Georgia,serif;background:radial-gradient(ellipse,#85222f38,transparent 66%)}
+.cat-cover-fallback[hidden]{display:none}
+.cat-entry-banner{height:clamp(110px,25vw,265px);border-radius:10px;margin:16px 0}
+.cat-card-info{display:grid;align-content:start;gap:8px;padding:12px}
+.cat-card-title{font-family:Gothic,Georgia,serif;color:var(--rose);font-size:1.45rem;line-height:1.15;font-weight:400}
+.cat-card-tags{display:flex;gap:5px;flex-wrap:wrap}
+.cat-card-tags span{border:1px solid #75525a;border-radius:5px;background:#351b24;color:#f4deda;padding:1px 6px;font: .77rem/1.4 Stats,monospace;overflow-wrap:anywhere}
+.cat-card-date{display:block;color:#e2babd;font:.8rem/1.4 Stats,monospace}
+.cat-reader-meta{display:grid;gap:6px;margin-bottom:14px}
+.cat-gallery-section{min-width:0}
+.cat-gallery-section > .cat-pill{margin:0 0 10px}
+.cat-reader .cat-callout{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:14px 16px;background:#3a0e18;border:1px solid #85222f;border-left-width:4px;color:#f4deda;border-radius:8px;margin:12px 0}
+.cat-reader .cat-callout-icon{line-height:1.5;color:#f4deda}
+.cat-reader .cat-callout-icon img{width:1.3rem;height:1.3rem;object-fit:contain}
+.cat-reader .cat-callout-content{min-width:0}
+.cat-reader .cat-callout-content > :last-child{margin-bottom:0}

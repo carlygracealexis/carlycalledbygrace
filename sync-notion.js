@@ -1,6 +1,7 @@
 "use strict";
 const fs=require("node:fs");
 const {SOURCES,hash,clean,build,validate}=require("./cathedral-catalog.cjs");
+const {copyMedia}=require("./cathedral-media.cjs");
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function client(token){
  let next=0;
@@ -49,7 +50,22 @@ async function allRelations(api,page){
  }
  return [...new Set(ids)];
 }
-async function processSource(api,source,db){
+const coverPath=/^\.\/notion-assets\/[0-9a-f]{64}\.webp$/;
+function coverImporter(cached,copy=copyMedia,exists=fs.existsSync){
+ const inFlight=new Map();
+ return async page=>{
+  const item=page.cover, source=item?.type==="file"||item?.type==="external"?item[item.type]?.url:"";
+  if(typeof source!=="string"||!source)return {};
+  const prior=cached.get(hash(page.id));
+  const local=coverPath.test(prior?.cover||"")&&exists(prior.cover)?prior.cover:"";
+  if(local&&prior.coverRevision===page.last_edited_time)return {cover:local,coverRevision:prior.coverRevision};
+  const k=item.type==="file"?source.split("?")[0]:source;
+  if(!inFlight.has(k))inFlight.set(k,Promise.resolve().then(()=>copy(source,{external:item.type==="external",cover:true})).catch(()=>""));
+  const cover=await inFlight.get(k);
+  return coverPath.test(cover||"")?{cover,coverRevision:page.last_edited_time}:local?{cover:local,coverRevision:prior.coverRevision}:{};
+ };
+}
+async function processSource(api,source,db,copyCover=async()=>({})){
  const [sourceId,name,kind]=source;
  const metadata=await api("/data_sources/"+sourceId);
  if(hash(metadata.id)!==sourceId||(db&&hash(metadata.parent?.database_id)!==db))throw Error("Database identity does not match: "+name);
@@ -71,25 +87,35 @@ async function processSource(api,source,db){
     date:prop(["Date","Study Date","Date Posted","Created"],["date"])||(page.last_edited_time||"").slice(0,10),
     summary:prop(["Summary","Overview","Takeaway","Description"],["rich_text","title"]),tags:prop(["Tags","Topics","Theme","Themes"],["multi_select"])||[],
     folder:prop(["Folder","Category","Realm"],["select","rich_text"]),binder:prop(["Section","Binder","Group"],["select","rich_text"]),
-    notebook:prop(["Notebook","Collection"],["select","rich_text"]),notebookIds:prop(["Notebook"],["relation"])||[],revision:page.last_edited_time,
-    relations:await allRelations(api,page)});
+    notebook:prop(["Notebook","Collection"],["select","rich_text"]),notebookIds:prop(["Notebook","Notebooks"],["relation"])||[],revision:page.last_edited_time,
+    categories:Object.entries(page.properties||{}).filter(([name,p])=>["select","multi_select"].includes(p.type)&&/^(?:(?:prayer|journal|study) )?(?:category|categories|type|testament|subject|topics?)$/.test(normalized(name))).flatMap(([,p])=>value(p)).filter(Boolean),
+    relations:await allRelations(api,page), coverTask:()=>copyCover(page)});
    }
    cursor=r.has_more?r.next_cursor:null;
  }while(cursor);
- console.log(name+": "+out.length+" entries");
+ let next=0;
+ await Promise.all(Array.from({length:Math.min(6,out.length)},async()=>{
+  while(next<out.length){const row=out[next++];Object.assign(row,await row.coverTask());delete row.coverTask;}
+ }));
+ console.log(name+": "+out.length+" entries; "+out.filter(x=>x.cover).length+" local covers");
  return out;
 }
 async function main(){
  if(!process.env.NOTION_TOKEN)throw Error("Missing Notion read access.");
  const api=client(process.env.NOTION_TOKEN), rows=[];
+ let previous=[];
+ if(fs.existsSync("studies.json"))previous=JSON.parse(fs.readFileSync("studies.json","utf8")).studies||[];
+ const copyCover=coverImporter(new Map(previous.map(row=>[hash(row.id),row])));
  for(const [db,source] of Object.entries(SOURCES)) {
-  try{rows.push(...await processSource(api,source,db))}
+  try{rows.push(...await processSource(api,source,db,copyCover))}
   catch(e){throw Error(source[1]+": "+e.message)}
  }
  const {catalog,relations}=build(rows);validate(catalog);
  fs.mkdirSync("study-notes",{recursive:true});
+ fs.mkdirSync("notion-assets",{recursive:true});
+ fs.closeSync(fs.openSync("notion-assets/.gitkeep","a"));
  for(const [file,data] of [["studies.json",catalog],["study-notes/study-relations.json",relations]])fs.writeFileSync(file,JSON.stringify(data)+"\n");
  console.log("Verified "+catalog.count+" entries and "+Object.keys(relations.entries).length+" connected entries.");
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={client,processSource};
+module.exports={client,processSource,coverImporter};

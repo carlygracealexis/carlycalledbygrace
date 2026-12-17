@@ -159,7 +159,15 @@ async function readBody(fetchNotion,id,{maxBlocks=3500,maxRequests=350,maxDepth=
         if (!textTypes.has(type) && !containers.has(type)) {omit(type);continue}
         const node={type};
         if(color(a.color))node.color=a.color;
-        if(!copyMedia && type==="callout" && a.icon?.type==="emoji" && typeof a.icon.emoji==="string" && /^[^\x00-\x1f<>]{1,24}$/u.test(a.icon.emoji))node.icon=a.icon.emoji;
+        if(type==="callout" && a.icon?.type==="emoji" && typeof a.icon.emoji==="string" && /^[^\x00-\x1f<>]{1,24}$/u.test(a.icon.emoji))node.icon=a.icon.emoji;
+        if(type==="callout" && !node.icon && copyMedia){
+          const icon=a.icon, kind=icon?.type;
+          const url=["file","external","custom_emoji"].includes(kind)?icon[kind]?.url:null;
+          if(typeof url==="string"){
+            let src="";try{src=await copyMedia(url,{external:kind!=="file"});}catch{}
+            if(/^\.\/study-notes\/media\/[a-f0-9]{64}\.(?:png|jpg|gif|webp|avif)$/i.test(src))node.iconSrc=src;
+          }
+        }
         if(textTypes.has(type)) node.text=rich(a.rich_text);
         if(type==="to_do") node.checked=a.checked===true;
         if(type==="table"){node.header=a.has_column_header===true;node.rowHeader=a.has_row_header===true;}

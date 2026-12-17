@@ -85,6 +85,10 @@ function needsImageRefresh(body) {
   }
   return broken(body.blocks);
 }
+function needsCalloutRefresh(body){
+  function hasCallout(nodes){return (nodes||[]).some(n=>n.type==="callout"||hasCallout(n.children));}
+  return body?.calloutIcons!==1&&hasCallout(body?.blocks);
+}
 function loadCached(ids) {
   const entries={};
   for(const id of ids) {
@@ -122,16 +126,16 @@ async function main() {
     try {
       if(rows.get(id).sourceOffline){if(cache[id])next[id]=cache[id];continue;}
       const revision=rows.get(id).revision;
-      if(revision && cache[id]?.revision===revision && !needsImageRefresh(cache[id])){next[id]=cache[id];readable++;continue;}
+      if(revision && cache[id]?.revision===revision && !needsImageRefresh(cache[id]) && !needsCalloutRefresh(cache[id])){next[id]=cache[id];readable++;continue;}
       const body=await readBody(read,id,{maxBlocks:4500,maxRequests:160,includeSchedule:false,copyMedia,previousImages:priorImages(cache[id])});
       missingImages+=Number(body.omitted?.image)||0;
       const page=await read("/pages/"+id.replace(/-/g,""));
-      const media=[page.cover,...Object.entries(page.properties||{}).filter(([name,p])=>p.type==="files"&&/cover|portrait|image|photo|profile pic|artwork/i.test(name)).flatMap(([,p])=>p.files)].filter(Boolean);
+      const media=[rows.get(id).cover?null:page.cover,...Object.entries(page.properties||{}).filter(([name,p])=>p.type==="files"&&/cover|portrait|image|photo|profile pic|artwork/i.test(name)).flatMap(([,p])=>p.files)].filter(Boolean);
       const images=[];
       for(const o of media){const u=o.file?.url||o.external?.url;if(u){let src="";try{src=await copyMedia(u)}catch{}if(src&&!images.some(x=>x.src===src))images.push({type:"image",src,caption:[]});}}
       body.blocks.unshift(...images);
       const status=rows.get(id).reviewed===true?"Reviewed":rows.get(id).reviewed===false?"In Progress":"Synced from Notion";
-      if(hasContent(body.blocks)){next[id]={...body,status,...(revision?{revision}:{})};readable++;}
+      if(hasContent(body.blocks)){next[id]={...body,calloutIcons:1,status,...(revision?{revision}:{})};readable++;}
       else if (PRIORITY.includes(id)) throw Error("An example chapter was unexpectedly empty.");
       else empty++;
     } catch {
@@ -147,4 +151,4 @@ async function main() {
   if (failed) console.log("::warning::Some study pages could not be read. Previously published text was retained where available.");
 }
 if(require.main===module)main().catch(error=>{ console.error(error.message);process.exitCode=1; });
-module.exports={select,hasContent,loadCached,needsImageRefresh};
+module.exports={select,hasContent,loadCached,needsImageRefresh,needsCalloutRefresh};

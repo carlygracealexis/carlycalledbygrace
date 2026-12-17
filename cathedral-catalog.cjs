@@ -49,14 +49,24 @@ function build(input,knownLinks={}) {
   const r={id:row.id,title:clean(row.title),database,sourceId,entryKind:inPrayerNotebook?"prayer":inVerseMapping?"verse-map":normalKind(kind,row.type,row.subject),
    type:clean(row.type)||database,reviewed:row.reviewed===true,reviewStatus:row.reviewed===true?"Reviewed":clean(row.reviewStatus)||"In Progress",date:clean(row.date),summary:typeof row.summary==="string"?clean(row.summary):"",folder:clean(row.folder)||database,binder:clean(row.binder)||database,notebook:inPrayerNotebook?"My Prayer Journal":inVerseMapping?"Verse Mapping":clean(row.notebook),tags:Array.isArray(row.tags)?row.tags.map(clean).filter(Boolean):[],url:local(row.id),scripture:typeof row.scripture==="string"?clean(row.scripture):""};
   if(row.revision)r.revision=row.revision;
+  if(/^\.\/notion-assets\/[0-9a-f]{64}\.webp$/.test(row.cover||"")){
+   r.cover=row.cover;if(row.coverRevision)r.coverRevision=row.coverRevision;
+  }
+  const categories=Array.isArray(row.categories)?row.categories.map(clean).filter(Boolean):[];
+  if(categories.length)r.categories=[...new Set(categories)];
+  if(Array.isArray(row.notebookIds)){
+   const ids=row.notebookIds.map(hash).filter(id=>ID.test(id));
+   if(ids.length)r.notebookIds=[...new Set(ids)];
+  }
   if(!r.title)continue;
   const m=r.title.match(/^(.+?)\s+(\d{1,3})$/);
   const b=bookNames.get(bookKey(kind==="chapter"?(row.book||m?.[1]):kind==="book"?r.title:row.book));
-  if(b){r.book=b[0];r.bookOrder=b[1];if(kind==="chapter"&&m)r.chapter=Number(m[2]);}
+  if(b){r.book=b[0];r.bookOrder=b[1];r.testament=b[1]<=39?"Old Testament":"New Testament";if(kind==="chapter"&&m)r.chapter=Number(m[2]);}
   if(row.read&&r.book&&r.chapter)(chapters[r.book]??=[]).push({ch:r.chapter,url:r.url,...(r.date?{d:r.date}:{})});
-  index.set(hash(r.id),r);refs.set(hash(r.id),{ids:[...(row.relations||[]),...(inVerseMapping?[VERSE_MAPPING_NOTEBOOK]:[])],scripture:row.scripture});
+  index.set(hash(r.id),r);refs.set(hash(r.id),{ids:[...(row.relations||[]),...(row.notebookIds||[]),...(inVerseMapping?[VERSE_MAPPING_NOTEBOOK]:[])],scripture:row.scripture});
  }
  const connect=(a,b)=>{if(a===b||!index.has(a)||!index.has(b))return;(edges.get(a)||edges.set(a,new Set()).get(a)).add(b);(edges.get(b)||edges.set(b,new Set()).get(b)).add(a)};
+ for(const r of index.values())if(r.notebookIds)r.notebookIds=r.notebookIds.filter(id=>index.get(id)?.entryKind==="notebook");
  const books=new Map([...index].filter(([,v])=>v.entryKind==="book"&&v.book).map(([k,v])=>[v.book,k]));
  for(const [id,r] of index){
   const x=refs.get(id);
@@ -68,6 +78,7 @@ function build(input,knownLinks={}) {
    for(const v of x.scripture)connect(id,hash(v));
   }
  }
+ for(const r of index.values())if(r.notebookIds?.length&&!r.notebook)r.notebook=r.notebookIds.map(id=>index.get(id).title).join(", ");
  const studies=[...index.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title));
  for(const v of Object.values(chapters))v.sort((a,b)=>a.ch-b.ch);
  return {catalog:{updatedAt:new Date().toISOString(),count:studies.length,databases:[...new Set(studies.map(x=>x.database))],chapters,studies},
