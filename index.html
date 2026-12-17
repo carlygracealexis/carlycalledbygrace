@@ -392,7 +392,10 @@ body > .announcement a { color: #f9d8e1 !important; }
     .cat-dashboard-column > .cat-box, .cat-dashboard-column > .ccbg-ipod { margin: 0; }
     .cat-dashboard-column > .ccbg-ipod { width: 100%; min-width: 0; }
     .cat-dashboard .ipod-top { flex-wrap: wrap; align-items: center; }
+    .cat-votd-embed { position: relative; min-height: 540px; }
     .cat-dashboard .cat-votd-frame { height: 540px; overflow: hidden; }
+    .cat-votd-loading { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; border: 1px solid var(--iron); border-radius: 10px; background: var(--panel); font: .9rem Stats, monospace; pointer-events: none; }
+    .cat-votd-embed.is-loaded .cat-votd-loading, .cat-verse-fallback[open] + .cat-votd-embed { display: none; }
     .cat-verse-fallback { margin: 0 0 10px; font: .9rem/1.4 Stats, monospace; }
     .cat-verse-fallback summary { cursor: pointer; }
     .cat-verse-fallback blockquote { margin: .65rem 0 .35rem; }
@@ -430,7 +433,10 @@ body > .announcement a { color: #f9d8e1 !important; }
 <section class="cat-box" aria-labelledby="home-votd-title">
 <h2 id="home-votd-title">Verse of the Day</h2>
 <details class="cat-verse-fallback"><summary>Widget blank? Read a verse here</summary><blockquote id="verseText"></blockquote><cite id="verseRef"></cite> <button id="verseNext" type="button">Next Verse</button></details>
-<iframe class="cat-frame cat-votd-frame" title="Verse of the Day" height="540" scrolling="no" src="https://carlys-widgets.lovable.app/votd" loading="eager" referrerpolicy="no-referrer"></iframe>
+<div class="cat-votd-embed">
+<p class="cat-votd-loading">Loading the verse widget…</p>
+<iframe class="cat-frame cat-votd-frame" title="Verse of the Day" height="540" scrolling="no" src="https://carlys-widgets.lovable.app/votd" loading="eager" referrerpolicy="no-referrer" onload="this.parentElement.classList.add('is-loaded')"></iframe>
+</div>
 </section>
 <section class="ccbg-ipod" id="music-player" aria-labelledby="ipod-title">
  <h2 id="ipod-title">The Music Player</h2>
