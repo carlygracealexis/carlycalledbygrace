@@ -386,6 +386,17 @@ body > .announcement a { color: #f9d8e1 !important; }
 </style>
    <link rel="stylesheet" href="./cathedral.css">
    <link rel="stylesheet" href="./gothic-ipod.css">
+   <style>
+    .cat-dashboard { align-items: start; }
+    .cat-dashboard-column { display: grid; align-content: start; gap: 14px; min-width: 0; }
+    .cat-dashboard-column > .cat-box, .cat-dashboard-column > .ccbg-ipod { margin: 0; }
+    .cat-dashboard-column > .ccbg-ipod { width: 100%; min-width: 0; }
+    .cat-dashboard .ipod-top { flex-wrap: wrap; align-items: center; }
+    .cat-dashboard .cat-votd-frame { height: 540px; overflow: hidden; }
+    .cat-verse-fallback { margin: 0 0 10px; font: .9rem/1.4 Stats, monospace; }
+    .cat-verse-fallback summary { cursor: pointer; }
+    .cat-verse-fallback blockquote { margin: .65rem 0 .35rem; }
+   </style>
    <script defer src="./gothic-ipod-tracks.js?v=preview-batch-20261216"></script>
    <script defer src="./gothic-ipod-sandbox.js"></script>
    <script defer src="./gothic-ipod.js?v=preview60"></script>
@@ -414,6 +425,13 @@ body > .announcement a { color: #f9d8e1 !important; }
 <nav class="cat-pills" aria-label="Study collections"><a class="cat-pill" href="./study.html?view=books">Books of the Bible</a><a class="cat-pill" href="./study.html?view=chapters">Chapter Collection</a><a class="cat-pill" href="./study.html?view=characters">Character Collection</a><a class="cat-pill" href="./study.html?view=research">Topics &amp; Research</a><a class="cat-pill" href="./study.html?view=prayer">Prayer Journal</a></nav>
 <section class="cat-box cat-welcome"><h1><img class="cat-emblem" src="./stickers/icon-caged-rose.png" alt="">Welcome to My Walk Through of the Bible</h1><p>This is my live workspace where I study, research, and pray in public. You are looking at my real, day-to-day thoughts, rabbit holes, and hard questions. I hope seeing my brain process God’s Word helps you navigate your own journey!</p><a class="cat-pill" href="./study.html?id=f92f8320-16a2-83b9-90a4-812e2ff8971b">Read a Bible Study</a></section>
 <nav class="cat-portals" aria-label="Bible Hub corridors"><a class="cat-box" style="--accent:#90c1e9" href="./study.html?view=classroom"><h2>The Classroom</h2><small>Lessons, lectures and sermon notes</small></a><a class="cat-box" style="--accent:#65c9b1" href="./study.html?view=library"><h2>The Library</h2><small>Books, chapters and biblical profiles</small></a><a class="cat-box" style="--accent:#dc718e" href="./study.html?view=study-hall"><h2>The Study Hall</h2><small>Studies, themes and word studies</small></a></nav>
+<div class="cat-widgets cat-dashboard">
+<div class="cat-dashboard-column">
+<section class="cat-box" aria-labelledby="home-votd-title">
+<h2 id="home-votd-title">Verse of the Day</h2>
+<details class="cat-verse-fallback"><summary>Widget blank? Read a verse here</summary><blockquote id="verseText"></blockquote><cite id="verseRef"></cite> <button id="verseNext" type="button">Next Verse</button></details>
+<iframe class="cat-frame cat-votd-frame" title="Verse of the Day" height="540" scrolling="no" src="https://carlys-widgets.lovable.app/votd" loading="eager" referrerpolicy="no-referrer"></iframe>
+</section>
 <section class="ccbg-ipod" id="music-player" aria-labelledby="ipod-title">
  <h2 id="ipod-title">The Music Player</h2>
  <div class="ipod-lcd">
@@ -445,9 +463,8 @@ body > .announcement a { color: #f9d8e1 !important; }
   <!-- PASTE PAYPAL BUSINESS BUTTON CODE HERE (trusted PayPal-generated HTML/script only). -->
  </div>
 </section>
-<div class="cat-widgets">
-<section class="cat-box"><h2>Verse of the Day</h2><iframe class="cat-frame" title="Verse of the Day" height="540" scrolling="no" style="height: 540px; overflow: hidden;" src="https://carlys-widgets.lovable.app/votd" loading="lazy" referrerpolicy="no-referrer"></iframe><div hidden><blockquote id="verseText"></blockquote><cite id="verseRef"></cite><button id="verseNext" type="button">Next Verse</button></div></section>
-<div><section class="cat-box"><h2>Scripture Reading Journey</h2><iframe class="cat-frame" title="Scripture Reading Journey" height="780" scrolling="no" style="height: 780px; overflow: hidden;" src="https://carlys-widgets.lovable.app/?widget=reading-display" loading="lazy" referrerpolicy="no-referrer"></iframe></section>
+</div>
+<div class="cat-dashboard-column"><section class="cat-box"><h2>Scripture Reading Journey</h2><iframe class="cat-frame" title="Scripture Reading Journey" height="780" scrolling="no" style="height: 780px; overflow: hidden;" src="https://carlys-widgets.lovable.app/?widget=reading-display" loading="lazy" referrerpolicy="no-referrer"></iframe></section>
 <section class="cat-box"><h2>Character ID</h2>       <div class="cat-character">
         <div class="cat-portrait" role="img" aria-label="Carly’s portrait from the cathedral cover"></div>
         <div>
