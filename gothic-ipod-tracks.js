@@ -2,7 +2,7 @@
    Set PAYPAL_URL to your PayPal Business payment link for that track.
    Upload only the exported preview files. See audio/README.md for custom cuts. */
 window.CCBG_IPOD_TRACKS = [
- {title:"Break the Jar", preview:"./audio/break-the-jar-preview-60.mp3", sku:"CCBG-MUS-0001", PAYPAL_URL:""},
+ {title:"Break the Jar", preview:"./audio/break-the-jar-preview-60.mp3", sku:"CCBG-MUS-0001", priceCents:199, PAYPAL_URL:""},
  {title:"Devil Knows Scripture", preview:"./audio/devil-knows-scripture-preview.mp3", PAYPAL_URL:""},
  {title:"Girl Who Kept Receipts", preview:"./audio/girl-who-kept-receipts-preview.mp3", PAYPAL_URL:""},
  {title:"Hammer Falls", preview:"./audio/hammer-falls-preview.mp3", PAYPAL_URL:""},

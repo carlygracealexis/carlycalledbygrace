@@ -1,0 +1,8 @@
+{
+  "functions": [{
+    "source": "shop-backend/functions",
+    "codebase": "digital-shop",
+    "runtime": "nodejs22",
+    "ignore": ["node_modules", ".git", "*.local", ".env*", "test"]
+  }]
+}

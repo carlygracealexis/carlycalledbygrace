@@ -386,8 +386,9 @@ body > .announcement a { color: #f9d8e1 !important; }
 </style>
    <link rel="stylesheet" href="./cathedral.css">
    <link rel="stylesheet" href="./gothic-ipod.css">
-   <script defer src="./gothic-ipod-tracks.js?v=preview-batch-20261216"></script>
-   <script defer src="./gothic-ipod-sandbox.js"></script>
+   <script defer src="./gothic-ipod-tracks.js?v=shop-stage"></script>
+   <script defer src="./gothic-ipod-delivery.js"></script>
+   <script defer src="./gothic-ipod-sandbox.js?v=shop-stage"></script>
    <script defer src="./gothic-ipod.js?v=preview60"></script>
 </head>
  <body class="cathedral">
@@ -435,8 +436,8 @@ body > .announcement a { color: #f9d8e1 !important; }
  </div>
  <section id="ipod-test-checkout" aria-labelledby="ipod-test-heading" hidden>
   <h3 id="ipod-test-heading">Sandbox Checkout</h3>
-  <p>Break the Jar · $1.99 USD</p>
-  <p>Simulated payment only. Use a PayPal Sandbox Personal account. No download is delivered.</p>
+  <p id="ipod-test-product">Break the Jar · $1.99 USD</p>
+  <p id="ipod-test-instructions">Simulated payment only. Use a PayPal Sandbox Personal account. No download is delivered.</p>
   <div id="paypal-sandbox-buttons"></div>
   <p id="paypal-sandbox-status" role="status"></p>
   <button id="paypal-sandbox-close" type="button">Close Checkout</button>
