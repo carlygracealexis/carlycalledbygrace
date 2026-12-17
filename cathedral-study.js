@@ -93,6 +93,47 @@ function showResults(){
  appendCards(root,m.slice(0,limit));
  $("#more").hidden=m.length<=limit;
 }
+const headingLevel=b=>/^heading_[123]$/.test(b?.type||"")?Number(b.type.at(-1)):0;
+const headingKey=b=>clean((b.text||[]).map(x=>x.text).join("")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+function withoutGalleryPlaceholders(blocks,title){
+ const reserved=new Set(["notebook entries","connected entries",headingKey({text:[{text:title}]})]);
+ function meaningful(b){
+  return (b.text||[]).some(x=>x.text?.trim())||!!(b.expression||b.src||b.cells?.length)||b.children?.some(meaningful);
+ }
+ return blocks.flatMap((b,i)=>{
+  const level=headingLevel(b),label=headingKey(b);
+  if(level&&reserved.has(label)&&!b.children?.some(meaningful)){
+   if(i===0&&label===headingKey({text:[{text:title}]}))return [];
+   let end=i+1;while(end<blocks.length&&(!headingLevel(blocks[end])||headingLevel(blocks[end])>level))end++;
+   if(!blocks.slice(i+1,end).some(meaningful))return [];
+  }
+  return [b.children?.length?{...b,children:withoutGalleryPlaceholders(b.children,"")}:b];
+ });
+}
+async function sameCover(cover,legacy){
+ let timeout;
+ try{
+  if(!localCover.test(cover||"")||!localArt.test(legacy||""))return false;
+  const load=src=>{const img=new Image();img.src=src;return img.decode().then(()=>img);};
+  const [a,b]=await Promise.race([Promise.all([load(cover),load(legacy)]),new Promise((_,fail)=>{timeout=setTimeout(fail,8000);})]);
+  if(Math.abs(Math.log((a.naturalWidth/a.naturalHeight)/(b.naturalWidth/b.naturalHeight)))>.012)return false;
+  const canvas=el("canvas");canvas.width=canvas.height=32;
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  ctx.imageSmoothingQuality="high";
+  const pixels=img=>{
+   let src=img,w=img.naturalWidth,h=img.naturalHeight;
+   while(Math.max(w,h)>64){
+    const stage=el("canvas");w=Math.max(1,Math.round(w/2));h=Math.max(1,Math.round(h/2));
+    stage.width=w;stage.height=h;stage.getContext("2d").drawImage(src,0,0,w,h);src=stage;
+   }
+   ctx.clearRect(0,0,32,32);ctx.drawImage(src,0,0,32,32);return ctx.getImageData(0,0,32,32).data;
+  };
+  const x=pixels(a),y=pixels(b);
+  let sum=0, large=0;
+  for(let i=0;i<x.length;i++){const delta=Math.abs(x[i]-y[i]);sum+=delta;if(delta>18)large++;}
+  return sum/x.length<6.5&&large/x.length<.08;
+ }catch{return false;}finally{clearTimeout(timeout);}
+}
 async function read(r){
  $("#browse").hidden=true;const panel=$("#reader");panel.hidden=false;
  panel.append(link("Back to Results",path()),coverFrame(r,true),el("h1",titleCase(r.title)));
@@ -102,9 +143,19 @@ async function read(r){
  try{
   const res=await fetch("./study-notes/synced-bodies/"+r.id.slice(-2)+"/"+r.id+".json",{cache:"no-cache"});
   if(!res.ok)throw Error();const j=await res.json();if(key(j.id)!==key(r.id))throw Error();
-  if(j.body?.blocks?.length)render(write,j.body.blocks);
+  if(j.body?.blocks?.length){
+   let blocks=j.body.blocks;
+   // Old exports also put the Notion cover before the real body blocks.
+   // Only consider that generated prefix; never remove an authored image block.
+   const first=blocks[0];
+   if(first?.type==="image"&&!first.blockId&&!first.caption?.length&&localCover.test(r.cover||"")&&localArt.test(first.src||"")){
+    const slot=el("div");slot.dataset.coverCheck="";write.append(slot);blocks=blocks.slice(1);
+    void sameCover(r.cover,first.src).then(match=>{if(match)slot.remove();else {delete slot.dataset.coverCheck;render(slot,[first]);}});
+   }
+   render(write,withoutGalleryPlaceholders(blocks,r.title));
+  }
  }catch{}
- if(!write.textContent.trim()&&!write.querySelector("img")){
+ if(!write.textContent.trim()&&!write.querySelector("img")&&!write.childElementCount){
   if(key(r.id)==="f92f832016a283b990a4812e2ff8971b"){
    try{const res=await fetch("./study-notes/genesis-6.json");if(res.ok){const d=await res.json();for(const b of d.blocks||[]){if(b.kind==="table")render(write,[{type:"table",header:true,children:b.rows.map(row=>({cells:row.map(text=>[{text}])}))}]);else if(typeof b.text==="string")write.append(el(b.kind==="heading"?"h2":"p",b.kind==="heading"?titleCase(b.text):b.text));}}}catch{}
   }
