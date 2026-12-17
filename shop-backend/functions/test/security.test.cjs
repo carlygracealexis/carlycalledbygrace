@@ -10,7 +10,7 @@ const SKU="CCBG-MUS-0001", ORDER="0SB2310230432384C", CAP="4VV012984X880724H";
 const CLAIM=randomBytes(32).toString("base64url");
 const req=()=>({sku:SKU,attempt:randomUUID(),claim:CLAIM,value:"0.01",asset:"private-music/anything.mp3"});
 const valid={orderId:ORDER,claim:CLAIM};
-function st(){
+function st(products){
  const map=new Map(),observed={captureCalls:0,asset:null};
  let now=1_750_000_000_000,order;
  const paypal={
@@ -30,10 +30,10 @@ function st(){
  }};
  const assets={metadata:async()=>({generation:"1234",size:64,contentType:"audio/wav",hasPublicToken:false}),
   open:(path,gen)=>{observed.asset=[path,gen];return Readable.from(Buffer.alloc(64));}};
- const shop=makeShop({paypal,state,assets,now:()=>now});
+ const shop=makeShop({paypal,state,assets,now:()=>now,products});
  function paid(){
    order.status="COMPLETED";
-   order.purchase_units[0].payments={captures:[{id:CAP,status:"COMPLETED",amount:{value:"1.99",currency_code:"USD"},final_capture:true}]};
+   order.purchase_units[0].payments={captures:[{id:CAP,status:"COMPLETED",amount:(({value,currency_code})=>({value,currency_code}))(order.purchase_units[0].amount),final_capture:true}]};
  }
  return {shop, observed,map,assets,approve:()=>{order.status="APPROVED";},paid,getOrder:()=>order,
    advance:(ms)=>{now+=ms;}};
@@ -48,7 +48,7 @@ test("server chooses SKU, exact price and sandbox-only object; verified order st
  assert.equal(r.status,"COMPLETED");assert.equal(r.mode,"sandbox");
  assert.equal(x.observed.captureCalls,1);
  const d=await x.shop.download(valid);
- assert.deepEqual(x.observed.asset,["private-shop-test/CCBG-MUS-0001/download-test.wav","1234"]);
+ assert.deepEqual(x.observed.asset,["private-shop-test/shared/download-test.wav","1234"]);
  assert.equal(d.size,64);assert.match(d.name,/Sandbox Download Test\.wav$/);
  assert.equal((await x.shop.capture(valid)).expiresAt,r.expiresAt);
  assert.equal(x.observed.captureCalls,1);
@@ -116,4 +116,26 @@ test("HTTP boundary blocks untrusted origins, methods, oversized bodies and repe
  assert.equal((await request(SITE,"OPTIONS")).statusCode,204);
  assert.deepEqual((await request(SITE)).data,{orderId:ORDER});
  assert.equal((await request(SITE)).statusCode,429);
+});
+test("a second catalog entry supplies the price to both player and PayPal, using the same private test fixture",async()=>{
+ const {runInNewContext}=require("node:vm");
+ const {readFileSync}=require("node:fs");
+ const {resolve}=require("node:path");
+ const {script}=require("../public-catalog.cjs");
+ const next="CCBG-MUS-0002";
+ const catalog={...require("../products.json"),[next]:{title:"Synthetic second product",artist:"Test artist",priceCents:349,currency:"USD",preview:"./audio/synthetic-preview.mp3",privateObject:"private-music/never-export.mp3"}};
+ const window={}; const output=script(catalog);
+ assert.doesNotMatch(output,/private-music|privateObject/);
+ runInNewContext(output,{window});
+ runInNewContext(readFileSync(resolve(__dirname,"../../../gothic-ipod-tracks.js"),"utf8"),{window});
+ assert.equal(window.CCBG_IPOD_TRACKS.length,13);
+ assert.equal(window.CCBG_IPOD_TRACKS.find(track=>track.sku===next)?.priceCents,349);
+ assert.equal(window.CCBG_IPOD_TRACKS.find(track=>track.sku===SKU)?.priceCents,199);
+ const x=st(catalog);
+ await x.shop.create({...req(),sku:next});
+ assert.equal(x.getOrder().purchase_units[0].items[0].sku,next);
+ assert.equal(x.getOrder().purchase_units[0].amount.value,"3.49");
+ x.approve();await x.shop.capture(valid);
+ assert.match((await x.shop.download(valid)).name,/^Synthetic second product/);
+ assert.deepEqual(x.observed.asset,["private-shop-test/shared/download-test.wav","1234"]);
 });

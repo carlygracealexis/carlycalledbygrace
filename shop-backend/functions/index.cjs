@@ -34,7 +34,7 @@ const state={
   }
 };
 function assetPath(path){
-  if(!/^private-shop-test\/CCBG-MUS-[0-9]{4}\/download-test\.wav$/.test(path))throw new ShopError(403,"DOWNLOAD_NOT_AUTHORIZED");
+  if(path!=="private-shop-test/shared/download-test.wav")throw new ShopError(403,"DOWNLOAD_NOT_AUTHORIZED");
   return path;
 }
 const assets={

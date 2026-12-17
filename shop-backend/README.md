@@ -20,4 +20,9 @@ The function has no always-on instances, allows one maximum instance, and applie
 
 ## Add a product
 
-Use one row in `functions/products.json` for each SKU (title, artist, and price in cents). Upload its final audio under `private-music/<SKU>/<filename>.mp3` privately, without generating public URLs, and place a short synthetic WAV at `private-shop-test/<SKU>/download-test.wav` for Sandbox delivery. Existing prefix permissions cover new SKUs; no custom IAM or payment code is needed per track. The homepage can keep using public preview MP3s independently. With the Sandbox delivery flag enabled, add SKU and priceCents to that track row and the same button flow is reused. Only Break the Jar is currently configured.
+For the owner, the handoff is the title, price, and a sample for the public player, plus a private master upload when needed. The operator can handle the rest in one catalog row:
+
+1. Put the exported short sample in `audio/<slug>-preview.mp3`. Do not commit full recordings. Keep the master in private Storage under `private-music/<SKU>/<filename>.mp3` without a public token.
+2. Add one SKU row to `functions/products.json` with title, artist, price in integer cents, USD, and the preview path. Run `node shop-backend/functions/public-catalog.cjs` from the repository root to build the public metadata. The player matches existing previews by path and appends new ones automatically. Commit the generated file alongside the catalog after running the tests. Deploy the updated Sandbox backend before publishing a changed price. No per-song PayPal button, IAM change, or test WAV is needed. Every Sandbox SKU uses the same private synthetic fixture.
+
+A local regression test adds a second synthetic SKU at $3.49 without publishing it. During deployment acceptance, confirm a second temporary Sandbox-only SKU and actual file saves on desktop and phone, including retry and expiry. Do not call this production-ready until there is a way for verified buyers to recover a paid download after reload or expiry; the current claim is held in the page only.

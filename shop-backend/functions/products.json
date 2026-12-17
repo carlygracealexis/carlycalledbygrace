@@ -4,6 +4,6 @@
     "artist": "CarlyGraceAlexis",
     "priceCents": 199,
     "currency": "USD",
-    "paidFileName": "Break the Jar.mp3"
+    "preview": "./audio/break-the-jar-preview-60.mp3"
   }
 }

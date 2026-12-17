@@ -18,7 +18,7 @@ fi
 for role in roles/storage.objectViewer roles/storage.objectCreator; do
  gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$ACCOUNT" --role="$role" --condition="title=ccbg-sandbox-state,expression=resource.name.startsWith('${resource}shop-state/sandbox/')"
 done
-gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$ACCOUNT" --role=roles/storage.objectViewer --condition="title=ccbg-sandbox-fixtures,expression=resource.name.startsWith('${resource}private-shop-test/')"
+gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$ACCOUNT" --role=roles/storage.objectViewer --condition="title=ccbg-sandbox-fixtures,expression=resource.name == '${resource}private-shop-test/shared/download-test.wav'"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -28,7 +28,7 @@ with wave.open(sys.argv[1], "wb") as f:
     f.setparams((1,2,16000,0,"NONE","not compressed"))
     f.writeframes(b"".join(struct.pack("<h", int(2600*math.sin(2*math.pi*440*i/16000)*min(1,i/800,(16000-i)/800))) for i in range(16000)))
 PY
-file="gs://$BUCKET/private-shop-test/CCBG-MUS-0001/download-test.wav"
+file="gs://$BUCKET/private-shop-test/shared/download-test.wav"
 if ! gcloud storage objects describe "$file" >/dev/null 2>&1; then
  gcloud storage cp "$tmp/test.wav" "$file" --content-type=audio/wav --if-generation-match=0
 fi

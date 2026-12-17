@@ -1,8 +1,8 @@
 (() => {
  "use strict";
- const PRODUCT = Object.freeze({
-  sku: "CCBG-MUS-0001", title: "Break the Jar", artist: "CarlyGraceAlexis", currency: "USD", amount: "1.99"
- });
+ const first = (window.CCBG_SHOP_PRODUCTS || []).find(product => product.sku === "CCBG-MUS-0001");
+ if (!first) return;
+ const PRODUCT = Object.freeze({...first, amount:(first.priceCents/100).toFixed(2)});
  // PayPal Sandbox public client ID. Never place an API secret here.
  const CLIENT_ID = "AXpnOuIWPj18v3zR7M4Iiz8Ua7QdKpHBKW7gAw_IVUXJ3SsQYKNv87_jRYjMSZ1fRFt08YT4l83gmval";
  const SDK = "https://www.sandbox.paypal.com/sdk/js";

@@ -22,13 +22,14 @@ function verifiedClaim(raw, expected){
   return validClaim(raw)&&typeof expected==="string"&&/^[a-f0-9]{64}$/.test(expected)&&
     timingSafeEqual(Buffer.from(hash(raw),"hex"),Buffer.from(expected,"hex"));
 }
-function productFor(sku){
+const TEST_ASSET="private-shop-test/shared/download-test.wav";
+function productFor(sku,catalog){
   if(!validSKU(sku)||!Object.hasOwn(catalog,sku))fail(404,"PRODUCT_UNAVAILABLE");
   const p=catalog[sku];
   if(!Number.isSafeInteger(p.priceCents)||p.priceCents<1||p.currency!=="USD")fail(503,"PRODUCT_UNAVAILABLE");
   // Never authorize a real /private-music object with a simulated payment.
   return {sku,title:p.title,artist:p.artist,currency:p.currency,value:(p.priceCents/100).toFixed(2),
-    asset:"private-shop-test/"+sku+"/download-test.wav"};
+    asset:TEST_ASSET};
 }
 function orderPayload(p, ref){
   return {
@@ -60,10 +61,10 @@ function verifyCapture(order,saved){
     fail(502,"PAYMENT_NOT_VERIFIED");
   return c[0].id;
 }
-function makeShop({paypal,state,assets,now=Date.now}){
+function makeShop({paypal,state,assets,now=Date.now,products=catalog}){
   async function create({sku,attempt,claim}){
     if(!validClaim(claim)||typeof attempt!=="string"||!UUID.test(attempt))fail(400,"INVALID_REQUEST");
-    const p=productFor(sku),claimHash=hash(claim);
+    const p=productFor(sku,products),claimHash=hash(claim);
     const asset=await assets.metadata(p.asset);
     if(!asset?.generation||asset.contentType!=="audio/wav"||!Number.isSafeInteger(asset.size)||asset.size<1||asset.size>1048576||asset.hasPublicToken)
       fail(503,"TEST_FILE_UNAVAILABLE");
@@ -113,7 +114,7 @@ function makeShop({paypal,state,assets,now=Date.now}){
     const paid=await state.get("paid",orderId);
     if(!paid||!validOrder(paid.captureId))fail(403,"DOWNLOAD_NOT_AUTHORIZED");
     if(!Number.isFinite(paid.expiresAt)||paid.expiresAt<=now())fail(410,"DOWNLOAD_EXPIRED");
-    if(saved.asset!==productFor(saved.sku).asset)fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    if(saved.asset!==TEST_ASSET)fail(403,"DOWNLOAD_NOT_AUTHORIZED");
     return {stream:assets.open(saved.asset,saved.generation),size:saved.size,
       name:saved.title.replace(/[^a-z0-9 -]/gi,"")+" - Sandbox Download Test.wav"};
   }
