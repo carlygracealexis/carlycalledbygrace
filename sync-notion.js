@@ -53,16 +53,27 @@ async function allRelations(api,page){
 const coverPath=/^\.\/notion-assets\/[0-9a-f]{64}\.webp$/;
 function coverImporter(cached,copy=copyMedia,exists=fs.existsSync){
  const inFlight=new Map();
- return async page=>{
-  const item=page.cover, source=item?.type==="file"||item?.type==="external"?item[item.type]?.url:"";
-  if(typeof source!=="string"||!source)return {};
-  const prior=cached.get(hash(page.id));
-  const local=coverPath.test(prior?.cover||"")&&exists(prior.cover)?prior.cover:"";
-  if(local&&prior.coverRevision===page.last_edited_time)return {cover:local,coverRevision:prior.coverRevision};
-  const k=item.type==="file"?source.split("?")[0]:source;
-  if(!inFlight.has(k))inFlight.set(k,Promise.resolve().then(()=>copy(source,{external:item.type==="external",cover:true})).catch(()=>""));
-  const cover=await inFlight.get(k);
-  return coverPath.test(cover||"")?{cover,coverRevision:page.last_edited_time}:local?{cover:local,coverRevision:prior.coverRevision}:{};
+ async function importAssets(page,items,field){
+  const candidates=items.map(item=>({type:item?.type,url:item?.[item?.type]?.url}))
+   .filter(({type,url})=>["file","external"].includes(type)&&typeof url==="string"&&url);
+  if(!candidates.length)return {};
+  const prior=cached.get(hash(page.id)), revision=field+"Revision";
+  const path=prior?.[field];
+  const local=coverPath.test(path||"")&&exists(path)?path:"";
+  if(local&&prior[revision]===page.last_edited_time)return {[field]:local,[revision]:prior[revision]};
+  for(const {type,url} of candidates){
+   const k=type+"|"+(type==="file"?url.split("?")[0]:url);
+   if(!inFlight.has(k))inFlight.set(k,Promise.resolve().then(()=>copy(url,{external:type==="external",cover:true})).catch(()=>""));
+   const src=await inFlight.get(k);
+   if(coverPath.test(src||""))return {[field]:src,[revision]:page.last_edited_time};
+  }
+  return local?{[field]:local,[revision]:prior[revision]}:{};
+ }
+ return async (page,kind)=>{
+  const cover=await importAssets(page,[page.cover],"cover");
+  if(cover.cover||kind!=="character")return cover;
+  const portrait=Object.entries(page.properties||{}).find(([name,p])=>normalized(name)==="profile pic"&&p.type==="files")?.[1];
+  return importAssets(page,Array.isArray(portrait?.files)?portrait.files:[],"thumbnail");
  };
 }
 async function processSource(api,source,db,copyCover=async()=>({})){
@@ -89,7 +100,7 @@ async function processSource(api,source,db,copyCover=async()=>({})){
     folder:prop(["Folder","Category","Realm"],["select","rich_text"]),binder:prop(["Section","Binder","Group"],["select","rich_text"]),
     notebook:prop(["Notebook","Collection"],["select","rich_text"]),notebookIds:prop(["Notebook","Notebooks"],["relation"])||[],revision:page.last_edited_time,
     categories:Object.entries(page.properties||{}).filter(([name,p])=>["select","multi_select"].includes(p.type)&&/^(?:(?:prayer|journal|study) )?(?:category|categories|type|testament|subject|topics?)$/.test(normalized(name))).flatMap(([,p])=>value(p)).filter(Boolean),
-    relations:await allRelations(api,page), coverTask:()=>copyCover(page)});
+    relations:await allRelations(api,page), coverTask:()=>copyCover(page,kind)});
    }
    cursor=r.has_more?r.next_cursor:null;
  }while(cursor);

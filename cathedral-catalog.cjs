@@ -52,6 +52,9 @@ function build(input,knownLinks={}) {
   if(/^\.\/notion-assets\/[0-9a-f]{64}\.webp$/.test(row.cover||"")){
    r.cover=row.cover;if(row.coverRevision)r.coverRevision=row.coverRevision;
   }
+  if(kind==="character"&&/^\.\/notion-assets\/[0-9a-f]{64}\.webp$/.test(row.thumbnail||"")){
+   r.thumbnail=row.thumbnail;if(row.thumbnailRevision)r.thumbnailRevision=row.thumbnailRevision;
+  }
   const categories=Array.isArray(row.categories)?row.categories.map(clean).filter(Boolean):[];
   if(categories.length)r.categories=[...new Set(categories)];
   if(Array.isArray(row.notebookIds)){

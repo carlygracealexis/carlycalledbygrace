@@ -23,10 +23,11 @@ const localArt=/^\.\/study-notes\/media\/[a-f0-9]{32,64}\.(?:png|jpe?g|gif|webp|
 function coverFrame(r,banner=false){
  const frame=el("div",null,banner?"cat-entry-banner":"cat-card-cover");
  const fallback=el("span","✦","cat-cover-fallback");fallback.setAttribute("aria-hidden","true");frame.append(fallback);
- if(localCover.test(r.cover||"")){
+ const src=localCover.test(r.cover||"")?r.cover:(!banner&&r.entryKind==="character"&&localCover.test(r.thumbnail||"")?r.thumbnail:"");
+ if(src){
   const img=el("img");img.alt="";img.decoding="async";img.loading=banner?"eager":"lazy";
   img.addEventListener("load",()=>{fallback.hidden=true},{once:true});
-  img.addEventListener("error",()=>img.remove(),{once:true});img.src=r.cover;frame.append(img);
+  img.addEventListener("error",()=>img.remove(),{once:true});img.src=src;frame.append(img);
  }
  return frame;
 }

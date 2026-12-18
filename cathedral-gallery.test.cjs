@@ -45,3 +45,22 @@ test("production body export preserves emoji and mirrored file icons, and old ca
  assert.equal(needsCalloutRefresh(body),true);
  assert.equal(needsCalloutRefresh({...body,calloutIcons:1}),false);
 });
+
+test("only the named Character Profile Pic field provides a separate card thumbnail",async()=>{
+ const calls=[], loader=coverImporter(new Map(),async(url)=>{calls.push(url);return url.endsWith("/image")?image:""},()=>true);
+ const p={id:"1".repeat(32),last_edited_time:"1",properties:{
+  "Cover Image":{type:"files",files:[{type:"external",external:{url:"https://example.invalid/do-not-use"}}]},
+  "✦ Profile Pic ✦":{type:"files",files:[
+   {type:"external",external:{url:"https://example.invalid/not-image"}},
+   {type:"external",external:{url:"https://example.invalid/image"}}
+  ]}
+ }};
+ assert.deepEqual(await loader(p,"study"),{});
+ assert.deepEqual(await loader(p,"character"),{thumbnail:image,thumbnailRevision:"1"});
+ assert.deepEqual(calls,["https://example.invalid/not-image","https://example.invalid/image"]);
+ const {catalog}=build([{...p,title:"Example Character",database:"Character Collection",thumbnail:image},{id:"2".repeat(32),title:"Unrelated",database:"Study Entries",thumbnail:image}]);
+ const rows=new Map(catalog.studies.map(r=>[r.title,r]));
+ assert.equal(rows.get("Example Character").thumbnail,image);
+ assert.equal(rows.get("Example Character").cover,undefined);
+ assert.equal(rows.get("Unrelated").thumbnail,undefined);
+});
