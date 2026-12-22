@@ -2,7 +2,8 @@
    Set PAYPAL_URL to your PayPal Business payment link for that track.
    Upload only the exported preview files. See audio/README.md for custom cuts. */
 (() => {
-const products = window.CCBG_SHOP_PRODUCTS || [];
+const securePilot = new URLSearchParams(window.location?.search||"").get("shopTest")==="2";
+const products = (window.CCBG_SHOP_PRODUCTS || []).filter(p=>!p.sandboxOnly || securePilot);
 
 const previews = [
  {title:"Break the Jar", preview:"./audio/break-the-jar-preview-60.mp3", PAYPAL_URL:""},
@@ -23,3 +24,4 @@ const listed = new Set(previews.map(p => p.preview));
 window.CCBG_IPOD_TRACKS = previews.map(p => ({...p,...byPreview.get(p.preview)}))
  .concat(products.filter(p => !listed.has(p.preview)));
 })();
+

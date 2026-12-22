@@ -7,5 +7,14 @@ window.CCBG_SHOP_PRODUCTS = [
     "priceCents": 199,
     "currency": "USD",
     "preview": "./audio/break-the-jar-preview-60.mp3"
+  },
+  {
+    "sku": "CCBG-MUS-0002",
+    "title": "Devil Knows Scripture",
+    "artist": "CarlyGraceAlexis",
+    "priceCents": 349,
+    "currency": "USD",
+    "preview": "./audio/devil-knows-scripture-preview.mp3",
+    "sandboxOnly": true
   }
 ];
