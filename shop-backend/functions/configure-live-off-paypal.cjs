@@ -1,5 +1,4 @@
 "use strict";
-const {randomBytes}=require("node:crypto");
 const {checkProduction}=require("./production-preflight.cjs");
 const BASE="https://api-m.paypal.com";
 const URL="https://us-central1-ccbg-digital-shop.cloudfunctions.net/shopLive/webhook";
@@ -11,13 +10,13 @@ function configFromEnv(env=process.env){
   serviceAccount:"shop-live-runtime@ccbg-digital-shop.iam.gserviceaccount.com",secretName:"PAYPAL_LIVE_CLIENT_SECRET",apiBase:BASE,
   clientId:env.CCBG_PAYPAL_LIVE_CLIENT_ID,merchantId:env.CCBG_PAYPAL_LIVE_MERCHANT_ID,liveSalesEnabled:false};
 }
-async function configureOff(config,secret,{fetcher=fetch,register=false}={}){
+async function configureOff(config,secret,{fetcher=fetch,register=false,now=Date.now}={}){
  if(!checkProduction(config).readyForCredentialCheck||typeof secret!=="string"||secret.length<32)fail("Invalid disabled live configuration.");
  async function request(path,method,headers,body){
   let response;
   try{response=await fetcher(BASE+path,{method,headers,...(body===undefined?{}:{body}),redirect:"error",signal:AbortSignal.timeout(12000)})}
   catch{fail("PayPal connection unavailable; live checkout remains disabled.")}
-  if(!response.ok)fail("PayPal "+method+" capability check returned HTTP "+response.status+"; live checkout remains disabled.");
+  if(!response.ok){const error=Error("PayPal "+method+" capability check returned HTTP "+response.status+"; live checkout remains disabled.");error.status=response.status;throw error;}
   try{return await response.json()}catch{fail("Unexpected PayPal response; live checkout remains disabled.")}
  }
  const oauth=await request("/v1/oauth2/token","POST",{
@@ -25,13 +24,22 @@ async function configureOff(config,secret,{fetcher=fetch,register=false}={}){
  },"grant_type=client_credentials");
  if(typeof oauth?.access_token!=="string"||!oauth.access_token)fail("Live OAuth verification failed.");
  const headers={Authorization:"Bearer "+oauth.access_token,Accept:"application/json","Content-Type":"application/json"};
- // Query exactly one random, synthetic transaction ID. Never query the merchant's real transactions or print data.
- const synthetic="Z"+randomBytes(8).toString("hex").toUpperCase();
- const disputes=await request("/v1/customer/disputes?disputed_transaction_id="+synthetic+"&page_size=1","GET",headers);
- // Require the same empty, non-paginated shape that the production fulfillment verifier expects.
- if(!Array.isArray(disputes?.items)||disputes.items.length!==0||!Array.isArray(disputes.links)||disputes.links.some(l=>l.rel==="next"))
-  fail("Disputes access accepted but response shape was not an empty filtered result. No records displayed; review before activation.");
- const status={oauthAccepted:true,disputesFilteredQueryAccepted:true,liveSalesEnabled:false,merchantOwnershipVerified:false};
+ // PayPal validates real transaction IDs; a synthetic ID can legitimately return 400.
+ // Use a bounded recent creation-time query only to prove read capability.
+ // If that optional filter is rejected, retry one bounded page, not an unbounded listing.
+ const after=new Date(now()-5*60*1000).toISOString();
+ let disputes,probe="recent-filter";
+ try{disputes=await request("/v1/customer/disputes?"+new URLSearchParams({create_time_after:after,page_size:"1"}),"GET",headers)}
+ catch(e){if(e.status!==400)throw e;probe="bounded-fallback";disputes=await request("/v1/customer/disputes?page_size=1","GET",headers)}
+ // The published dispute_search schema permits optional items/links; never expose or traverse records.
+ // A successful bounded response establishes permissions ONLY, never clean entitlement.
+ if(!disputes||typeof disputes!=="object"||Array.isArray(disputes)||
+  Object.keys(disputes).some(k=>!["items","links"].includes(k))||
+  (Object.hasOwn(disputes,"items")&&(!Array.isArray(disputes.items)||disputes.items.length>1))||
+  (Object.hasOwn(disputes,"links")&&!Array.isArray(disputes.links)))
+  fail("Disputes access accepted but response schema was unexpected. No records displayed; review before activation.");
+ const status={oauthAccepted:true,disputesFilteredQueryAccepted:true,disputesProbe:probe,
+  runtimeExactDisputeQueryVerified:false,liveSalesEnabled:false,merchantOwnershipVerified:false};
  if(!register)return status;
  const list=await request("/v1/notifications/webhooks","GET",headers);
  if(!Array.isArray(list?.webhooks)||list.links?.some(l=>l.rel==="next"))fail("Webhook list incomplete; refusing to create duplicate.");

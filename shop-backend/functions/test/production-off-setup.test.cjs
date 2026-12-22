@@ -16,16 +16,30 @@ function fake({existing=[],disputes={items:[],links:[]},details=webhook}={}){
 }
 test("OFF capability check is OAuth and single filtered synthetic Disputes query only; no output token or transactions",async()=>{
  const x=fake(),r=await configureOff(C,"S".repeat(50),{fetcher:x.fetcher});
- assert.deepEqual(r,{oauthAccepted:true,disputesFilteredQueryAccepted:true,liveSalesEnabled:false,merchantOwnershipVerified:false});
+ assert.deepEqual(r,{oauthAccepted:true,disputesFilteredQueryAccepted:true,disputesProbe:"recent-filter",runtimeExactDisputeQueryVerified:false,liveSalesEnabled:false,merchantOwnershipVerified:false});
  assert.equal(x.calls.length,2);assert.equal(x.calls[0].o.method,"POST");assert.equal(x.calls[1].o.method,"GET");
- const q=new globalThis.URL(x.calls[1].u).searchParams;assert.match(q.get("disputed_transaction_id"),/^Z[A-F0-9]{16}$/);assert.equal(q.get("page_size"),"1");
+ const q=new globalThis.URL(x.calls[1].u).searchParams;assert.equal(q.has("disputed_transaction_id"),false);assert.ok(Date.parse(q.get("create_time_after"))<=Date.now());assert.equal(q.get("page_size"),"1");
  assert.ok(x.calls.every(c=>c.o.redirect==="error"&&c.u.startsWith("https://api-m.paypal.com/")));
 });
-test("never registers using enabled config, unknown dispute schema or nonempty filtered results",async()=>{
- for(const [c,disputes] of [[{...C,liveSalesEnabled:true},undefined],[C,{items:[{doNotDisplay:"account-data"}],links:[]}],[C,{items:[],links:[{rel:"next"}]}],[C,{}]]){
+test("never registers using enabled config or malformed/unbounded dispute response",async()=>{
+ for(const [c,disputes] of [[{...C,liveSalesEnabled:true},undefined],[C,{items:[{},{}],links:[]}],[C,{unexpected:"private"}]]){
   const x=fake({disputes});await assert.rejects(configureOff(c,"S".repeat(50),{fetcher:x.fetcher,register:true}));
   assert.ok(x.calls.every(r=>!r.u.includes("notifications")));
  }
+});
+test("400 on recent filter retries one bounded page; never outputs items or treats them as clear",async()=>{
+ const calls=[];
+ const fetcher=async(u,o)=>{calls.push({u,o});if(u.includes("oauth2"))return{ok:true,json:async()=>({access_token:"fake"})};
+  if(u.includes("create_time_after"))return{ok:false,status:400};
+  return{ok:true,json:async()=>({items:[{private:"not-returned"}],links:[{rel:"next",href:"not-followed"}]})};
+ };
+ const r=await configureOff(C,"S".repeat(50),{fetcher});
+ assert.equal(r.disputesProbe,"bounded-fallback");assert.equal(r.runtimeExactDisputeQueryVerified,false);
+ assert.equal(calls.length,3);assert.ok(calls[2].u.endsWith("?page_size=1"));assert.ok(!JSON.stringify(r).includes("private"));
+});
+test("403 on Disputes capability stops without fallback",async()=>{
+ let count=0;await assert.rejects(configureOff(C,"S".repeat(50),{fetcher:async u=>{count++;return u.includes("oauth2")?{ok:true,json:async()=>({access_token:"fake"})}:{ok:false,status:403}}}));
+ assert.equal(count,2);
 });
 test("registers exact listener once and verifies all specific subscriptions; preserves unrelated URL",async()=>{
  const x=fake({existing:[{id:"SOMEOTHER12345",url:"https://other.example.test/webhook",event_types:[]} ]});

@@ -163,3 +163,12 @@ test("production config response only reveals public client ID after both gates"
   const x=fixture(override);assert.deepEqual(x.shop.config(),{mode:"production",enabled:false});assert.equal(x.obs.creates,0);
  }
 });
+test("exact real capture dispute filter recognizes documented empty representations; unknown body or 400 is never clearance",async()=>{
+ const validLink={rel:"self",href:"https://api-m.paypal.com/v1/customer/disputes",method:"GET"};
+ for(const [body,expected] of [[{items:[],links:[]},true],[{links:[validLink]},true],[{},false],[{items:[],links:[{rel:"next",href:"https://api-m.paypal.com/v1/customer/disputes?page=2"}]},false],[{items:[{status:"OPEN"}],links:[validLink]},false],[{links:[{rel:"self",href:"https://example.test/disputes"}]},false]]){
+  const paths=[];const pp=livePayPal({...config,liveSalesEnabled:false},"S".repeat(50),{fetcher:async u=>{paths.push(u);return json(u.includes("oauth2")?{access_token:"fake",expires_in:300}:body)}});
+  assert.equal(await pp.noDisputes(CAP),expected);assert.ok(paths[1].endsWith("?disputed_transaction_id="+CAP));
+ }
+ let calls=0;const pp=livePayPal({...config,liveSalesEnabled:false},"S".repeat(50),{fetcher:async u=>{calls++;return u.includes("oauth2")?json({access_token:"fake",expires_in:300}):{ok:false,status:400}}});
+ await assert.rejects(pp.noDisputes(CAP));assert.equal(calls,2);
+});

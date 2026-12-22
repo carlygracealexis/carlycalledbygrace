@@ -47,7 +47,14 @@ function livePayPal(config,secret,options){
   async noDisputes(id){
    const r=await api("/v1/customer/disputes?disputed_transaction_id="+path(id));
    // Unknown responses or more pages are not interpreted as clearance.
-   return Array.isArray(r.items)&&r.items.length===0&&Array.isArray(r.links)&&!r.links.some(l=>l.rel==="next");
+   if(!r||typeof r!=="object"||Array.isArray(r)||Object.keys(r).some(k=>!["items","links"].includes(k))||
+      !Array.isArray(r.links)||r.links.some(l=>!l||typeof l.rel!=="string"||l.rel==="next"))return false;
+   if(Object.hasOwn(r,"items"))return Array.isArray(r.items)&&r.items.length===0;
+   // Official dispute_search permits omitted items (minItems=1). Accept the
+   // documented links-only empty representation only with a valid self/first
+   // live PayPal disputes link; a bare {}, API error, pagination or 400 denies.
+   return r.links.some(l=>["self","first"].includes(l.rel)&&typeof l.href==="string"&&
+     /^https:\/\/api(?:-m)?\.paypal\.com\/v1\/customer\/disputes(?:\?[^#]*)?$/.test(l.href));
   },
   async verifyWebhook(headers,event,raw){
    const webhookId=config.webhookId;
