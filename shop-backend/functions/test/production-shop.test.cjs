@@ -156,3 +156,10 @@ test("live storage state is confined to exact bucket and live paths",async()=>{
  await assert.rejects(state.get("sandbox",ORDER));await assert.rejects(state.get("orders","../evil"));
  assert.deepEqual(seen,["shop-state/live/orders/"+ORDER+".json"]);
 });
+
+test("production config response only reveals public client ID after both gates",()=>{
+ const enabled=fixture();assert.deepEqual(enabled.shop.config(),{mode:"production",enabled:true,approved:true,clientId:config.clientId,currency:"USD"});
+ for(const override of [{liveSalesEnabled:false},{launchApproved:false}]){
+  const x=fixture(override);assert.deepEqual(x.shop.config(),{mode:"production",enabled:false});assert.equal(x.obs.creates,0);
+ }
+});

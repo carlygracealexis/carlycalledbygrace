@@ -119,7 +119,7 @@ function makeProductionShop({config,paypal,state,assets,receipt,keys,keyId,produ
   const info=await assets.signProduction(saved.asset,now()+FIVE);
   await unblocked(saved,paid.captureId);
   if(typeof info?.url!=="string"||!Number.isFinite(info.expiresAt)||info.expiresAt<=now()||info.expiresAt>now()+FIVE)denied();
-  return {status:"COMPLETED",mode:"production",downloadUrl:info.url,expiresAt:info.expiresAt};
+  return {status:"COMPLETED",mode:"production",sku:saved.sku,downloadUrl:info.url,expiresAt:info.expiresAt};
  }
  async function recover({orderId,recoverySecret}){
   const saved=await getSaved(orderId);if(!matches(recoverySecret,saved.recoveryHash))denied();
@@ -169,6 +169,7 @@ function makeProductionShop({config,paypal,state,assets,receipt,keys,keyId,produ
   }
   return {accepted:true};
  }
- return {create,capture,recover,download,webhook};
+ const getConfig=()=>active()?{mode:"production",enabled:true,approved:true,clientId:config.clientId,currency:"USD"}:{mode:"production",enabled:false};
+ return {create,capture,recover,download,webhook,config:getConfig};
 }
 module.exports={makeProductionShop};

@@ -1,5 +1,6 @@
 (() => {
  "use strict";
+ if(!["1","2"].includes(new URLSearchParams(location.search).get("shopTest")))return;
  const API="https://us-central1-ccbg-digital-shop.cloudfunctions.net/shopSandbox";
  const STORE="ccbg-shop-sandbox-receipts-v1", form=document.querySelector("#recover"), code=document.querySelector("#code");
  const status=document.querySelector("#status"), download=document.querySelector("#download");

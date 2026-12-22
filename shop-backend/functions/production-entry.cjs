@@ -28,7 +28,7 @@ function makeProductionHandler(shop,{clock=Date.now,limit=30}={}){
   if(!isWebhook){
    if(req.get("Origin")!==SITE)return res.status(403).json({error:"ORIGIN_NOT_ALLOWED"});
    res.set("Access-Control-Allow-Origin",SITE);res.set("Vary","Origin");res.set("Access-Control-Allow-Headers","Content-Type");res.set("Access-Control-Allow-Methods","POST, OPTIONS");
-   if(!["/create","/capture","/recover","/download"].includes(route))return res.status(404).json({error:"NOT_FOUND"});
+   if(!["/create","/capture","/recover","/download","/config"].includes(route))return res.status(404).json({error:"NOT_FOUND"});
    if(req.method==="OPTIONS")return res.status(204).end();
   }
   if(req.method!=="POST")return res.status(405).json({error:"METHOD_NOT_ALLOWED"});
