@@ -127,7 +127,9 @@ ENV
 deploy(){
  local phase="$1" source="$2" webhook="${3:-}"
  cp "$SRC/$source" "$WORK/functions/index.cjs";write_env "$phase" "$webhook"
- (cd "$WORK" && firebase deploy --config firebase.json --project "$PROJECT" --only functions:digital-shop-live --non-interactive)
+ jq -e '.functions|length==1 and .[0].codebase=="digital-shop-live" and .[0].source=="functions"' "$WORK/firebase.json" >/dev/null
+ (cd "$WORK/functions" && node -e 'const e=require("./index.cjs");if(Object.keys(e).length!==1||!e.shopLive?.__endpoint?.httpsTrigger||e.shopLive.__endpoint.platform!=="gcfv2")throw Error("Expected only shopLive gen2 HTTPS export");console.log("Verified isolated shopLive export")')
+ (cd "$WORK" && firebase deploy --config firebase.json --project "$PROJECT" --only functions:digital-shop-live:shopLive --non-interactive)
  gcloud functions describe shopLive --v2 --region "$REGION" --project "$PROJECT" --format=json |
   jq -e --arg s "$SA" --arg p "$phase" --arg off "$OFF" --arg w "$webhook" '.serviceConfig.serviceAccountEmail==$s and
    (.serviceConfig.environmentVariables| .CCBG_LIVE_SETUP==$off and .CCBG_LIVE_PHASE==$p and
