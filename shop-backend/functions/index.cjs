@@ -10,6 +10,7 @@ const PROJECT="ccbg-digital-shop";
 const BUCKET="ccbg-digital-shop.firebasestorage.app";
 const SANDBOX_CLIENT_ID="AXpnOuIWPj18v3zR7M4Iiz8Ua7QdKpHBKW7gAw_IVUXJ3SsQYKNv87_jRYjMSZ1fRFt08YT4l83gmval";
 const apiSecret=defineSecret("PAYPAL_SANDBOX_CLIENT_SECRET");
+const mailSecret=defineSecret("CCBG_RESEND_API_KEY");
 const bucket=new Storage({projectId:PROJECT}).bucket(BUCKET);
 const kindPath=(kind,id)=>bucket.file("shop-state/sandbox/"+kind+"/"+id+".json");
 const state={
@@ -51,15 +52,19 @@ const assets={
 let handler;
 exports.shopSandbox=onRequest({
   region:"us-central1",serviceAccount:"shop-runtime@ccbg-digital-shop.iam.gserviceaccount.com",
-  secrets:[apiSecret],minInstances:0,maxInstances:1,concurrency:8,timeoutSeconds:60,memory:"256MiB",invoker:"public"
+  secrets:[apiSecret,mailSecret],minInstances:0,maxInstances:1,concurrency:8,timeoutSeconds:60,memory:"256MiB",invoker:"public"
 },(req,res)=>{
   const active=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
   if(active!==PROJECT)return res.status(503).json({error:"PROJECT_NOT_ENABLED"});
   if(!handler){
     const paypal=paypalSandbox(SANDBOX_CLIENT_ID,apiSecret.value());
-    // Sender remains off until owner authorizes the sender domain, secure key
-    // and one explicit Sandbox inbox. No missing email secret is bound.
-    const confirmEmail=makeConfirmation({state,paypal,verifyCapture,enabled:false,mode:"sandbox"});
+    // Sandbox receipts go only to the operator's explicitly configured test
+    // inbox, not to an address supplied by a visitor or the Sandbox buyer.
+    const enabled=process.env.CCBG_SANDBOX_EMAIL_ENABLED==="true";
+    const confirmEmail=makeConfirmation({state,paypal,verifyCapture,enabled,mode:"sandbox",
+      fromEmail:"receipts@mail.carlycalledbygrace.com",
+      sandboxTo:process.env.CCBG_SANDBOX_RECEIPT_TO,
+      apiKey:enabled?mailSecret.value():undefined});
     handler=makeHandler(makeShop({paypal,state,assets,confirmEmail}));
   }
   return handler(req,res);

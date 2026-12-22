@@ -24,6 +24,7 @@ function payerEmail(order) {
   if(wallet.account_id&&order.payer?.payer_id&&wallet.account_id!==order.payer.payer_id)return null;
   return direct||legacy||null;
 }
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function content(mode,saved,to,fromEmail,recoverySecret) {
   const sandbox=mode==="sandbox";
   const title=String(saved.title??"").replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,160);
@@ -36,9 +37,10 @@ function content(mode,saved,to,fromEmail,recoverySecret) {
     text:[
       sandbox?"Sandbox only: no real payment and no paid music was sent.":"Thank you for your purchase!",
       "",title,"Amount: $"+saved.value+" "+saved.currency,"Order: "+saved.orderId,"",
-      "If you closed the checkout page or the download expired, open your private recovery link and choose Get a new download. You will not be charged again.",
+      "Download my purchase: open the private link below, then choose "+(sandbox?"Recover test download":"Download my purchase")+". You will not be charged again.",
       url.href,"","Keep this email private. Anyone with the recovery link may be able to retrieve the same purchase."
-    ].join("\n")
+    ].join("\n"),
+    html:'<!doctype html><html><body style="margin:0;background:#121011;color:#f4deda;font-family:Georgia,serif"><div style="max-width:560px;margin:auto;padding:24px"><div style="background:#191716;border:1px solid #85222f;padding:24px;border-radius:8px"><h1 style="color:#f9d8e1">Carly Called By Grace</h1><p>'+esc(sandbox?"Sandbox test receipt — no real payment.":"Thank you for your purchase!")+'</p><h2 style="color:#f9d8e1">'+esc(title)+'</h2><p>Amount: $'+esc(saved.value)+' '+esc(saved.currency)+'<br>Order: '+esc(saved.orderId)+'</p><p><a href="'+esc(url.href)+'" style="display:inline-block;padding:14px 20px;background:#85222f;color:#fff;text-decoration:none;border-radius:5px;font-weight:bold">Download My Purchase</a></p><p>Open this private link whenever you need a new download. You will not be charged again.</p><p style="font-size:13px">Keep this receipt private. Anyone with its private link may be able to retrieve your purchase.</p></div></div></body></html>'
   };
 }
 

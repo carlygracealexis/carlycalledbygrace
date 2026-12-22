@@ -125,3 +125,13 @@ test("a pending PayPal result never sends even to the sandbox test inbox",async(
   assert.equal(await m.confirm(m.receipt),"not-authorized");
   assert.equal(m.requests.length,0);
 });
+
+test("receipt contains a private Download My Purchase button and escaped title",async()=>{
+ const m=make();m.receipt.saved.title='<img src=x onerror=alert(1)> & title';
+ assert.equal(await m.confirm(m.receipt),"sent");
+ const email=JSON.parse(m.requests[0].opts.body);
+ assert.ok(email.html.includes("Download My Purchase"));
+ assert.ok(email.html.includes("&lt;img src=x onerror=alert(1)&gt; &amp; title"));
+ assert.ok(!email.html.includes("<img"));
+ assert.ok(email.html.includes("shop-recover.html?shopTest=1#"+id+"."+recoverySecret));
+});
