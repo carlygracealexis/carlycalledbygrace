@@ -108,6 +108,8 @@ gcloud iam service-accounts get-iam-policy "$SA" --project "$PROJECT" --format=j
 mkdir -p "$WORK/functions"
 for f in package.json package-lock.json products.json checkout.cjs confirmation-email.cjs delivery-assets.cjs production-preflight.cjs production-paypal.cjs production-checkout.cjs production-entry.cjs; do cp "$SRC/$f" "$WORK/functions/"; done
 jq -e '.main=="index.cjs"' "$WORK/functions/package.json" >/dev/null
+# Conventional entry file as a compatibility bridge; package.main stays pinned to index.cjs.
+printf '%s\n' 'module.exports = require("./index.cjs");' > "$WORK/functions/index.js"
 # Google Cloud directly deploys the exact shopLive resource. No Firebase CLI discovery.
 # Runtime source is only the reviewed package and CJS modules, never the environment file.
 cat > "$WORK/functions/.gcloudignore" <<'IGNORE'

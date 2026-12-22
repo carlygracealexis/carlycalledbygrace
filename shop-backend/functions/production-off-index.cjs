@@ -7,11 +7,30 @@ const PROJECT="ccbg-digital-shop",BUCKET="ccbg-digital-shop.firebasestorage.app"
 const runtime="shop-live-runtime@ccbg-digital-shop.iam.gserviceaccount.com";
 const paypalSecret=defineSecret("PAYPAL_LIVE_CLIENT_SECRET"),resendSecret=defineSecret("CCBG_RESEND_API_KEY"),recovery=defineSecret("CCBG_LIVE_RECOVERY_KEY_V1");
 let handler;
+// Direct GCF may omit Firebase's project env vars. Resolve the actual local
+// metadata project once on cold start; no external egress, fail closed.
+let verifiedMetadataProject;
+function projectMatches(){
+ const declared=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
+ if(declared)return declared===PROJECT;
+ if(verifiedMetadataProject===true)return true;
+ return fetch("http://metadata.google.internal/computeMetadata/v1/project/project-id",{
+  headers:{"Metadata-Flavor":"Google"},redirect:"error",signal:AbortSignal.timeout(1500)
+ }).then(async r=>{
+  const ok=r.ok&&r.headers.get("Metadata-Flavor")==="Google"&&(await r.text()).trim()===PROJECT;
+  if(ok)verifiedMetadataProject=true;
+  return ok;
+ }).catch(()=>false);
+}
 // This revision contains no smoke route or enable switch. Even misconfigured environment flags fail closed.
 exports.shopLive=onRequest({region:"us-central1",serviceAccount:runtime,secrets:[paypalSecret,resendSecret,recovery],
  minInstances:0,maxInstances:1,concurrency:8,timeoutSeconds:60,memory:"256MiB",invoker:"public"},(req,res)=>{
+ const matched=projectMatches();
+ return typeof matched==="boolean"?handle(req,res,matched):matched.then(ok=>handle(req,res,ok));
+});
+function handle(req,res,projectOk){
  res.set("Cache-Control","private, no-store, max-age=0");res.set("X-Content-Type-Options","nosniff");res.set("Referrer-Policy","no-referrer");
- if((process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT)!==PROJECT||
+ if(!projectOk||
    process.env.CCBG_LIVE_SETUP!=="ccbg-off-v1"||process.env.CCBG_LIVE_PHASE!=="disabled"||
    process.env.CCBG_LIVE_SALES_ENABLED!=="false"||process.env.CCBG_LAUNCH_APPROVED!=="false")
   return res.status(503).json({error:"LIVE_SALES_DISABLED"});
@@ -36,4 +55,4 @@ exports.shopLive=onRequest({region:"us-central1",serviceAccount:runtime,secrets:
   catch{return res.status(503).json({error:"LIVE_CONFIGURATION_INVALID"})}
  }
  return handler(req,res);
-});
+}

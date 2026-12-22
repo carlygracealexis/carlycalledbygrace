@@ -8,11 +8,26 @@ const fixtures=[
  {sku:"CCBG-MUS-9998",title:"CCBG Synthetic MP3",kind:"track"},
  {sku:"CCBG-MUS-9999",title:"CCBG Synthetic ZIP",kind:"collection"}
 ];
+// Direct GCF may omit Firebase's project env vars. Resolve the actual local
+// metadata project once on cold start; no external egress, fail closed.
+let verifiedMetadataProject;
+function projectMatches(){
+ const declared=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
+ if(declared)return declared===PROJECT;
+ if(verifiedMetadataProject===true)return true;
+ return fetch("http://metadata.google.internal/computeMetadata/v1/project/project-id",{
+  headers:{"Metadata-Flavor":"Google"},redirect:"error",signal:AbortSignal.timeout(1500)
+ }).then(async r=>{
+  const ok=r.ok&&r.headers.get("Metadata-Flavor")==="Google"&&(await r.text()).trim()===PROJECT;
+  if(ok)verifiedMetadataProject=true;
+  return ok;
+ }).catch(()=>false);
+}
 // The smoke revision is IAM-private and accepts only these immutable synthetic fixtures.
 exports.shopLive=onRequest({region:"us-central1",serviceAccount:runtime,minInstances:0,maxInstances:1,
  concurrency:1,timeoutSeconds:60,memory:"256MiB",invoker:"private"},async(req,res)=>{
  res.set("Cache-Control","private, no-store, max-age=0");res.set("Referrer-Policy","no-referrer");
- if((process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT)!==PROJECT||
+ if(!(await projectMatches())||
    process.env.CCBG_LIVE_SETUP!=="ccbg-off-v1"||process.env.CCBG_LIVE_PHASE!=="smoke"||
    process.env.CCBG_LIVE_SALES_ENABLED!=="false"||process.env.CCBG_LAUNCH_APPROVED!=="false")
   return res.status(503).json({error:"LIVE_SALES_DISABLED"});
