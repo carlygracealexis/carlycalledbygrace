@@ -183,7 +183,37 @@ if [[ "$SMOKE_PASSED" != 1 ]]; then
  done
  gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="$MEMBER" --role="$FIX_ROLE" --condition-from-file="$WORK/fixture-condition.json" --quiet >/dev/null
  FIX_GRANTED=1
- deploy smoke production-off-smoke.cjs ""
+ if [[ "$OLD_PHASE" == "smoke" ]]; then
+  # Reuse only the exact reviewed source from GCF's immutable deployment archive,
+  # never an unknown private revision. No extra build for the previous smoke failure.
+  jq -e --arg s "$SA" --arg c "$CCBG_PAYPAL_LIVE_CLIENT_ID" --arg m "$CCBG_PAYPAL_LIVE_MERCHANT_ID" '
+   .state=="ACTIVE" and .buildConfig.entryPoint=="shopLive" and
+   .buildConfig.runtime=="nodejs22" and .labels["firebase-functions-codebase"]=="digital-shop-live" and
+   .serviceConfig.serviceAccountEmail==$s and (.serviceConfig.secretEnvironmentVariables//[]|length)==0 and
+   (.serviceConfig.environmentVariables|.CCBG_PAYPAL_LIVE_CLIENT_ID==$c and .CCBG_PAYPAL_LIVE_MERCHANT_ID==$m and (.CCBG_PAYPAL_WEBHOOK_ID//"")=="")' "$WORK/existing.json" >/dev/null
+  source_archive=$(jq -er '(.buildConfig.sourceProvenance.resolvedStorageSource // .buildConfig.source.storageSource) |
+    select((.bucket|type)=="string" and (.object|type)=="string" and ((.generation|tostring)|test("^[1-9][0-9]+$"))) |
+    "gs://"+.bucket+"/"+.object+"#"+(.generation|tostring)' "$WORK/existing.json")
+  # GCF owns this source archive; copy its exact generation privately into the temporary directory.
+  gcloud storage cp "$source_archive" "$WORK/deployed-source.zip" --quiet >/dev/null 2>&1 ||
+    { echo "STOP: existing smoke deployment source cannot be independently verified. No redeploy.";exit 1; }
+  cp "$SRC/production-off-smoke.cjs" "$WORK/functions/index.cjs"
+  python3 - "$WORK/deployed-source.zip" "$WORK/functions" <<'PYTHON'
+import pathlib,sys,zipfile,hashlib
+try:
+    with zipfile.ZipFile(sys.argv[1]) as archive:
+        root=pathlib.Path(sys.argv[2])
+        expected={p.name for p in root.iterdir() if p.is_file() and p.name!=".gcloudignore"}
+        actual={i.filename for i in archive.infolist() if not i.is_dir()}
+        if actual != expected: raise ValueError()
+        if any(hashlib.sha256(archive.read(n)).digest()!=hashlib.sha256((root/n).read_bytes()).digest() for n in expected): raise ValueError()
+except Exception:
+    sys.exit("STOP: previous smoke source differs from the reviewed source. No redeploy.")
+print("Verified exact previous OFF smoke source; reusing it without rebuilding.")
+PYTHON
+ else
+  deploy smoke production-off-smoke.cjs ""
+ fi
  OPERATOR=$(gcloud auth list --filter=status:ACTIVE --format='value(account)')
  [[ "$OPERATOR" =~ ^[^[:space:]]+@[^[:space:]]+$ && "$OPERATOR" != *.gserviceaccount.com ]]
  SERVICE=$(gcloud functions describe shopLive --v2 --region "$REGION" --project "$PROJECT" --format='value(serviceConfig.service)')
