@@ -130,12 +130,13 @@ def verify(root,client_js):
                     import xml.etree.ElementTree as ET
                     raw=error.read(8193)
                     assert len(raw)<=8192
-                    root=ET.fromstring(raw)
-                    assert root.tag=="Error" and (root.findtext("Code")=="ExpiredToken" or "expired" in (root.findtext("Message") or "").lower())
+                    xml_root=ET.fromstring(raw)
+                    assert xml_root.tag=="Error" and (xml_root.findtext("Code")=="ExpiredToken" or "expired" in (xml_root.findtext("Message") or "").lower())
                 else:
                     assert HTTP in (401,403)
     print("PASS: private IAM, anonymous denial, exact generation, signed MP3/ZIP hashes, expired URL denial, actual browser validator.")
     # Private verification proof contains checksums only, no URLs, IDs, or buyer data.
+    stage("proof-record-write")
     (root/"smoke-passed.json").write_text(json.dumps({"version":"ccbg-off-v1","verified":True,"manifest":manifest}))
 if __name__=="__main__":
     try:
