@@ -32,7 +32,7 @@ gcloud storage buckets describe "gs://$BUCKET" --format=json |
 gcloud secrets versions access latest --secret=PAYPAL_LIVE_CLIENT_SECRET --project "$PROJECT" | node "$SRC/configure-live-off-paypal.cjs" check
 if [[ "$MODE" == "--check" ]]; then echo "Read-only checks passed; no resources changed.";exit 0; fi
 [[ "${CCBG_ACK_EXISTING_BLAZE_COSTS:-}" == "YES" ]] || { echo "STOP: approve existing metered Blaze usage first. No new subscriptions, but builds/storage/egress/secret access may incur charges. A five-dollar alert is not a spending cap.";exit 1; }
-for c in firebase npm curl; do command -v "$c" >/dev/null; done
+for c in npm curl; do command -v "$c" >/dev/null; done
 [[ -f "$SRC/package.json" && -f "$SRC/package-lock.json" && -f "$ROOT/ccbg-live-api.js" ]]
 node -e 'const c=require("./shop-backend/functions/products.json");if(c["CCBG-MUS-9998"]||c["CCBG-MUS-9999"])process.exit(1)'
 WORK=$(mktemp -d)
@@ -108,30 +108,50 @@ gcloud iam service-accounts get-iam-policy "$SA" --project "$PROJECT" --format=j
 mkdir -p "$WORK/functions"
 for f in package.json package-lock.json products.json checkout.cjs confirmation-email.cjs delivery-assets.cjs production-preflight.cjs production-paypal.cjs production-checkout.cjs production-entry.cjs; do cp "$SRC/$f" "$WORK/functions/"; done
 jq -e '.main=="index.cjs"' "$WORK/functions/package.json" >/dev/null
-cat > "$WORK/firebase.json" <<'JSON'
-{"functions":[{"source":"functions","codebase":"digital-shop-live","runtime":"nodejs22","ignore":["node_modules",".git","*.local",".env*","test"]}]}
-JSON
-(cd "$WORK/functions" && npm ci --omit=dev --no-audit --no-fund >/dev/null)
+# Google Cloud directly deploys the exact shopLive resource. No Firebase CLI discovery.
+# Runtime source is only the reviewed package and CJS modules, never the environment file.
+cat > "$WORK/functions/.gcloudignore" <<'IGNORE'
+.gcloudignore
+.git
+.gitignore
+node_modules/
+.env
+.env.*
+*.local
+test/
+IGNORE
+(cd "$WORK/functions" && npm ci --prefer-offline --omit=dev --no-audit --no-fund >/dev/null)
 write_env(){
  local phase="$1" webhook="${2:-}"
- cat > "$WORK/functions/.env.$PROJECT" <<ENV
-CCBG_LIVE_SETUP=$OFF
-CCBG_LIVE_PHASE=$phase
-CCBG_LIVE_SALES_ENABLED=false
-CCBG_LAUNCH_APPROVED=false
-CCBG_PAYPAL_LIVE_CLIENT_ID=$CCBG_PAYPAL_LIVE_CLIENT_ID
-CCBG_PAYPAL_LIVE_MERCHANT_ID=$CCBG_PAYPAL_LIVE_MERCHANT_ID
-CCBG_PAYPAL_WEBHOOK_ID=$webhook
-ENV
+ # JSON is valid YAML. Every value is a runtime string; no credentials or receipt keys.
+ jq -n --arg off "$OFF" --arg phase "$phase" --arg client "$CCBG_PAYPAL_LIVE_CLIENT_ID" --arg merchant "$CCBG_PAYPAL_LIVE_MERCHANT_ID" --arg webhook "$webhook" '{
+ CCBG_LIVE_SETUP:$off,CCBG_LIVE_PHASE:$phase,CCBG_LIVE_SALES_ENABLED:"false",CCBG_LAUNCH_APPROVED:"false",
+ CCBG_PAYPAL_LIVE_CLIENT_ID:$client,CCBG_PAYPAL_LIVE_MERCHANT_ID:$merchant,CCBG_PAYPAL_WEBHOOK_ID:$webhook
+ }' > "$WORK/live-env.yaml"
 }
 deploy(){
  local phase="$1" source="$2" webhook="${3:-}"
+ local concurrency
+ local -a access_args
+ case "$phase:$source" in
+  smoke:production-off-smoke.cjs)
+   [[ -z "$webhook" ]];concurrency=1;access_args=(--no-allow-unauthenticated --clear-secrets);;
+  disabled:production-off-index.cjs)
+   [[ -z "$webhook" || "$webhook" =~ ^[A-Z0-9]{10,32}$ ]];concurrency=8
+   access_args=(--allow-unauthenticated --set-secrets=PAYPAL_LIVE_CLIENT_SECRET=PAYPAL_LIVE_CLIENT_SECRET:latest,CCBG_RESEND_API_KEY=CCBG_RESEND_API_KEY:latest,CCBG_LIVE_RECOVERY_KEY_V1=CCBG_LIVE_RECOVERY_KEY_V1:latest);;
+  *) echo "STOP: unexpected OFF phase/source; no deploy.";return 1;;
+ esac
  cp "$SRC/$source" "$WORK/functions/index.cjs";write_env "$phase" "$webhook"
- jq -e '.functions|length==1 and .[0].codebase=="digital-shop-live" and .[0].source=="functions"' "$WORK/firebase.json" >/dev/null
- (cd "$WORK/functions" && node -e 'const e=require("./index.cjs");if(Object.keys(e).length!==1||!e.shopLive?.__endpoint?.httpsTrigger||e.shopLive.__endpoint.platform!=="gcfv2")throw Error("Expected only shopLive gen2 HTTPS export");console.log("Verified isolated shopLive export")')
- (cd "$WORK" && firebase deploy --config firebase.json --project "$PROJECT" --only functions:digital-shop-live:shopLive --non-interactive)
+ (cd "$WORK/functions" && node -e 'const e=require("./index.cjs");if(Object.keys(e).length!==1||typeof e.shopLive!=="function"||e.shopLive.__endpoint?.platform!=="gcfv2"||!e.shopLive.__endpoint.httpsTrigger)throw Error("Expected only shopLive gen2 HTTPS export");console.log("Verified isolated shopLive export")')
+ # The function name is fixed; no broad Firebase filter/force, no other deploy target.
+ # Source contains no .env or secrets; runtime Secret Manager references are bound only in hard-OFF phase.
+ gcloud functions deploy shopLive --gen2 --region "$REGION" --project "$PROJECT" \
+   --runtime=nodejs22 --source="$WORK/functions" --entry-point=shopLive --trigger-http \
+   --service-account="$SA" --min-instances=0 --max-instances=1 --memory=256Mi --cpu=1 --concurrency="$concurrency" --timeout=60s \
+   --serve-all-traffic-latest-revision --env-vars-file="$WORK/live-env.yaml" --ignore-file="$WORK/functions/.gcloudignore" \
+   --update-labels=firebase-functions-codebase=digital-shop-live "${access_args[@]}" --quiet
  gcloud functions describe shopLive --v2 --region "$REGION" --project "$PROJECT" --format=json |
-  jq -e --arg s "$SA" --arg p "$phase" --arg off "$OFF" --arg w "$webhook" '.serviceConfig.serviceAccountEmail==$s and
+  jq -e --arg s "$SA" --arg p "$phase" --arg off "$OFF" --arg w "$webhook" '.serviceConfig.serviceAccountEmail==$s and .buildConfig.entryPoint=="shopLive" and .labels["firebase-functions-codebase"]=="digital-shop-live" and
    (.serviceConfig.environmentVariables| .CCBG_LIVE_SETUP==$off and .CCBG_LIVE_PHASE==$p and
    .CCBG_LIVE_SALES_ENABLED=="false" and .CCBG_LAUNCH_APPROVED=="false" and (.CCBG_PAYPAL_WEBHOOK_ID//"")==$w)' >/dev/null
 }
