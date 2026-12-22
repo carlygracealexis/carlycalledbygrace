@@ -143,7 +143,7 @@ function makeProductionShop({config,paypal,state,assets,receipt,keys,keyId,produ
   if(await paypal.verifyWebhook(headers,event,raw)!==true)denied();
   const type=event.event_type,r=event.resource||{},orderId=type.startsWith("CHECKOUT.")?r.id:relatedOrder(r);
   const block=async(kind,id)=>{if(ID.test(id||""))await state.putOnce(kind,id,{blocked:true,at:now()})};
-  if(["PAYMENT.CAPTURE.REFUNDED","PAYMENT.CAPTURE.REVERSED","PAYMENT.CAPTURE.DENIED","CHECKOUT.PAYMENT-APPROVAL.REVERSED"].includes(type)){
+  if(["PAYMENT.CAPTURE.REFUNDED","PAYMENT.CAPTURE.REVERSED","PAYMENT.CAPTURE.DENIED","PAYMENT.CAPTURE.DECLINED","CHECKOUT.PAYMENT-APPROVAL.REVERSED"].includes(type)){
    await block("blocked-orders",orderId);
    const id=type==="PAYMENT.CAPTURE.REFUNDED"?relatedCapture(r):r.id;
    if(!type.startsWith("CHECKOUT."))await block("blocked-captures",id);
