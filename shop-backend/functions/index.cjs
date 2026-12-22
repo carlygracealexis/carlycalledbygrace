@@ -4,6 +4,7 @@ const {defineSecret}=require("firebase-functions/params");
 const {Storage}=require("@google-cloud/storage");
 const {makeShop,ShopError,verifyCapture}=require("./checkout.cjs");
 const {makeConfirmation}=require("./confirmation-email.cjs");
+const {deriveSandboxRecovery,makeSandboxWebhook}=require("./sandbox-webhook.cjs");
 const {paypalSandbox}=require("./paypal.cjs");
 const {makeHandler}=require("./http.cjs");
 const PROJECT="ccbg-digital-shop";
@@ -57,7 +58,8 @@ exports.shopSandbox=onRequest({
   const active=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
   if(active!==PROJECT)return res.status(503).json({error:"PROJECT_NOT_ENABLED"});
   if(!handler){
-    const paypal=paypalSandbox(SANDBOX_CLIENT_ID,apiSecret.value());
+    const webhookId=process.env.CCBG_SANDBOX_WEBHOOK_ID;
+    const paypal=paypalSandbox(SANDBOX_CLIENT_ID,apiSecret.value(),{webhookId});
     // Sandbox receipts go only to the operator's explicitly configured test
     // inbox, not to an address supplied by a visitor or the Sandbox buyer.
     const enabled=process.env.CCBG_SANDBOX_EMAIL_ENABLED==="true";
@@ -65,7 +67,13 @@ exports.shopSandbox=onRequest({
       fromEmail:"receipts@mail.carlycalledbygrace.com",
       sandboxTo:process.env.CCBG_SANDBOX_RECEIPT_TO,
       apiKey:enabled?mailSecret.value():undefined});
-    handler=makeHandler(makeShop({paypal,state,assets,confirmEmail}));
+    const ticketHash=process.env.CCBG_SANDBOX_WEBHOOK_TICKET_HASH;
+    const parityEnabled=enabled&&process.env.CCBG_SANDBOX_WEBHOOK_PARITY_ENABLED==="true"
+      &&/^[A-Z0-9]{10,32}$/.test(webhookId||"")&&/^[a-f0-9]{64}$/.test(ticketHash||"");
+    const deriveRecovery=parityEnabled?deriveSandboxRecovery(apiSecret.value()):undefined;
+    const parity=parityEnabled?{ticketHash,deriveRecovery}:null;
+    const webhook=parityEnabled?makeSandboxWebhook({paypal,state,confirmEmail,deriveRecovery}):undefined;
+    handler=makeHandler(makeShop({paypal,state,assets,confirmEmail,parity}),{webhook});
   }
   return handler(req,res);
 });

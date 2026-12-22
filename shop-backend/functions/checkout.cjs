@@ -66,26 +66,40 @@ function verifyCapture(order,saved){
     fail(502,"PAYMENT_NOT_VERIFIED");
   return c[0].id;
 }
-function makeShop({paypal,state,assets,now=Date.now,products=catalog,confirmEmail=async()=>"disabled"}){
-  async function create({sku,attempt,claim,recoverySecret}){
+function makeShop({paypal,state,assets,now=Date.now,products=catalog,confirmEmail=async()=>"disabled",parity=null}){
+  async function create({sku,attempt,claim,recoverySecret,receiptMode,parityTicket}){
     if(!validClaim(claim)||typeof attempt!=="string"||!UUID.test(attempt))fail(400,"INVALID_REQUEST");
     if(recoverySecret!==undefined&&(!validClaim(recoverySecret)||recoverySecret===claim))fail(400,"INVALID_REQUEST");
     const p=productFor(sku,products),claimHash=hash(claim);
-    const recoveryHash=recoverySecret===undefined?null:hash(recoverySecret);
+    const webhookMode=receiptMode==="webhook-parity";
+    if(receiptMode!==undefined&&!webhookMode)fail(400,"INVALID_REQUEST");
+    if(webhookMode){
+      if(!parity||sku!=="CCBG-MUS-0001"||recoverySecret!==undefined||!verifiedClaim(parityTicket,parity.ticketHash))fail(403,"WEBHOOK_TEST_NOT_AUTHORIZED");
+      // One ticket, one new test attempt. Retry same attempt only; other orders are not migrated.
+      const reserved=await state.putOnce("parity-tickets",parity.ticketHash,{attempt,claimHash,createdAt:now()});
+      if(reserved.attempt!==attempt||reserved.claimHash!==claimHash)fail(409,"WEBHOOK_TEST_ALREADY_USED");
+    }else if(parityTicket!==undefined)fail(400,"INVALID_REQUEST");
+    let recoveryHash=recoverySecret===undefined?null:hash(recoverySecret);
     const asset=await assets.metadata(p.asset);
     if(!asset?.generation||asset.contentType!==(p.kind==="collection"?"application/zip":"audio/wav")||!Number.isSafeInteger(asset.size)||asset.size<1||asset.size>1048576||asset.hasPublicToken)
       fail(503,"TEST_FILE_UNAVAILABLE");
-    const ref=hash(attempt+":"+claimHash+":"+sku+(recoveryHash?":"+recoveryHash:"")).slice(0,32);
+    const ref=hash(attempt+":"+claimHash+":"+sku+(recoveryHash?":"+recoveryHash:"")+(webhookMode?":webhook-parity":"")).slice(0,32);
     const made=await paypal.create(orderPayload(p,ref),"new-"+ref);
     if(!validOrder(made?.id))fail(502,"PAYMENT_UNAVAILABLE");
     const fresh=await paypal.get(made.id);
     const merchant=fresh.purchase_units?.[0]?.payee?.merchant_id;
     const saved={...p,ref,merchant,orderId:made.id,claimHash,recoveryHash,generation:asset.generation,size:asset.size,createdAt:now()};
+    if(webhookMode){
+      saved.receiptMode="webhook-parity";
+      const derived=parity.deriveRecovery(saved);
+      if(!validClaim(derived)||derived===claim)fail(503,"WEBHOOK_TEST_UNAVAILABLE");
+      recoveryHash=hash(derived);saved.recoveryHash=recoveryHash;
+    }
     verifyOrder(fresh,saved);
     const stored=await state.putOnce("orders",saved.orderId,saved);
     if(!verifiedClaim(claim,stored.claimHash)||stored.sku!==saved.sku||stored.ref!==ref||
       stored.currency!==saved.currency||stored.value!==saved.value||stored.merchant!==saved.merchant||
-      (stored.recoveryHash||null)!==recoveryHash)
+      (stored.recoveryHash||null)!==recoveryHash||stored.receiptMode!==saved.receiptMode)
       fail(409,"ORDER_CONFLICT");
     return {orderId:stored.orderId};
   }
@@ -97,7 +111,10 @@ function makeShop({paypal,state,assets,now=Date.now,products=catalog,confirmEmai
   }
   async function capture({orderId,claim,recoverySecret}){
     const saved=await owned(orderId,claim);
-    if(saved.recoveryHash&&!verifiedClaim(recoverySecret,saved.recoveryHash))fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    const webhookMode=saved.receiptMode==="webhook-parity";
+    if(webhookMode){
+      if(!parity||recoverySecret!==undefined||!verifiedClaim(parity.deriveRecovery(saved),saved.recoveryHash))fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    }else if(saved.recoveryHash&&!verifiedClaim(recoverySecret,saved.recoveryHash))fail(403,"DOWNLOAD_NOT_AUTHORIZED");
     let paid=await state.get("paid",orderId);
     if(!paid){
       if(now()-saved.createdAt>CHECKOUT_WINDOW)fail(410,"CHECKOUT_EXPIRED");
@@ -116,7 +133,9 @@ function makeShop({paypal,state,assets,now=Date.now,products=catalog,confirmEmai
       if(paid.captureId!==captureId)fail(502,"PAYMENT_NOT_VERIFIED");
     }
     if(!Number.isFinite(paid.expiresAt)||paid.expiresAt<=now())fail(410,"DOWNLOAD_EXPIRED");
-    const email=saved.recoveryHash?await confirmEmail({saved,paid,recoverySecret}).catch(()=>"retry"):"disabled";
+    // This designated test must prove that only the genuine completed-capture webhook
+    // initiated the email. Do not invoke confirmation or reveal the derived key here.
+    const email=webhookMode?"webhook-pending":saved.recoveryHash?await confirmEmail({saved,paid,recoverySecret}).catch(()=>"retry"):"disabled";
     return {status:"COMPLETED",expiresAt:paid.expiresAt,mode:"sandbox",email};
   }
   async function recover({orderId,recoverySecret,grantId,claim}){
@@ -149,7 +168,7 @@ function makeShop({paypal,state,assets,now=Date.now,products=catalog,confirmEmai
     if(grant.orderId!==orderId||grant.captureId!==captureId||!verifiedClaim(claim,grant.claimHash))
       fail(403,"DOWNLOAD_NOT_AUTHORIZED");
     if(!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now())fail(410,"DOWNLOAD_EXPIRED");
-    const email=await confirmEmail({saved,paid,recoverySecret}).catch(()=>"retry");
+    const email=saved.receiptMode==="webhook-parity"?"webhook-only":await confirmEmail({saved,paid,recoverySecret}).catch(()=>"retry");
     return {mode:"sandbox",status:"COMPLETED",expiresAt:grant.expiresAt,title:saved.title,email};
   }
   async function download({orderId,claim,grantId}){
@@ -177,6 +196,13 @@ function makeShop({paypal,state,assets,now=Date.now,products=catalog,confirmEmai
       contentType:collection?"application/zip":"audio/wav",
       name:saved.title.replace(/[^a-z0-9 -]/gi,"")+" - Sandbox Download Test."+ext};
   }
-  return {create,capture,recover,download};
+  async function parityStatus({orderId,claim}){
+    const saved=await owned(orderId,claim);
+    if(saved.receiptMode!=="webhook-parity")fail(403,"NOT_WEBHOOK_TEST");
+    const paid=await state.get("paid",orderId),proof=await state.get("webhook-proof",orderId);
+    const verified=!!(paid&&proof&&proof.captureId===paid.captureId&&proof.signatureVerified===true&&proof.receiptSent===true);
+    return {mode:"sandbox",paid:!!paid,webhookVerified:verified,receiptSent:verified};
+  }
+  return {create,capture,recover,download,parityStatus};
 }
 module.exports={makeShop,orderPayload,verifyOrder,verifyCapture,ShopError,randomUUID};

@@ -1,7 +1,7 @@
 "use strict";
 const {ShopError}=require("./checkout.cjs");
 const SANDBOX="https://api-m.sandbox.paypal.com";
-function paypalSandbox(clientId,secret,{fetcher=fetch,now=Date.now}={}){
+function paypalSandbox(clientId,secret,{fetcher=fetch,now=Date.now,webhookId}={}){
   let token,until=0;
   async function request(path, options){
     try{return await fetcher(SANDBOX+path,{...options,redirect:"error",signal:AbortSignal.timeout(12000)});}
@@ -34,7 +34,23 @@ function paypalSandbox(clientId,secret,{fetcher=fetch,now=Date.now}={}){
     if(!r.ok)throw new ShopError(503,"PAYPAL_CAPTURE_UNAVAILABLE");
     return r.json();
   }
-  return {getCapture,create:(p,r)=>orders("","POST",p,r),get:id=>orders("/"+encodeURIComponent(id),"GET"),
+  async function verifyWebhook(headers,event,raw){
+    if(!/^[A-Z0-9]{10,32}$/.test(webhookId||"")||typeof raw!=="string"||Buffer.byteLength(raw)>262144)return false;
+    try{if(JSON.stringify(JSON.parse(raw))!==JSON.stringify(event))return false}catch{return false}
+    const body={webhook_id:webhookId};
+    for(const name of ["auth_algo","cert_url","transmission_id","transmission_sig","transmission_time"]){
+      const value=headers["paypal-"+name.replace(/_/g,"-")];
+      if(typeof value!=="string"||!value||value.length>4096)return false;
+      body[name]=value;
+    }
+    if(body.auth_algo!=="SHA256withRSA"||!/^https:\/\/api(?:-m)?\.sandbox\.paypal\.com\/v1\/notifications\/certs\/[A-Za-z0-9-]{8,128}$/.test(body.cert_url))return false;
+    // Preserve exact event bytes for PayPal postback; never fetch attacker-supplied certificate URLs.
+    const payload=JSON.stringify(body).slice(0,-1)+',"webhook_event":'+raw+'}';
+    const r=await request("/v1/notifications/verify-webhook-signature",{method:"POST",headers:{Authorization:"Bearer "+await access(),"Content-Type":"application/json",Accept:"application/json"},body:payload});
+    if(!r.ok)throw new ShopError(503,"WEBHOOK_VERIFICATION_UNAVAILABLE");
+    return (await r.json()).verification_status==="SUCCESS";
+  }
+  return {getCapture,verifyWebhook,create:(p,r)=>orders("","POST",p,r),get:id=>orders("/"+encodeURIComponent(id),"GET"),
     capture:(id,r)=>orders("/"+encodeURIComponent(id)+"/capture","POST",{},r)};
 }
 module.exports={paypalSandbox,SANDBOX};
