@@ -60,8 +60,8 @@ function makeDeliveryAssets({bucket, mode, allowSandboxZip=false, legacyBreakThe
   const d=check(saved);
   return {stream:bucket.file(d.path,{generation:d.generation}).createReadStream(),size:d.size,name:d.name,contentType:d.contentType};
  }
- async function signProduction(saved, expiresAt){
-  if(mode!=="production"||!Number.isSafeInteger(expiresAt)||expiresAt<=now()||expiresAt>now()+WINDOW)fail();
+ async function revalidate(saved){
+  if(mode!=="production")fail();
   const d=check(saved);
   const file=bucket.file(d.path,{generation:d.generation});
   // Bind to the verified generation. Refuse to sign if the immutable record no
@@ -70,6 +70,11 @@ function makeDeliveryAssets({bucket, mode, allowSandboxZip=false, legacyBreakThe
   if(!meta||String(meta.generation)!==d.generation||Number(meta.size)!==d.size||
     meta.contentType!==d.contentType||!/^private,\s*no-store$/i.test(meta.cacheControl||"")||
     meta.metadata?.firebaseStorageDownloadTokens)fail();
+  return {file,descriptor:d};
+ }
+ async function signProduction(saved, expiresAt){
+  if(!Number.isSafeInteger(expiresAt)||expiresAt<=now()||expiresAt>now()+WINDOW)fail();
+  const {file,descriptor:d}=await revalidate(saved);
   const [url]=await file.getSignedUrl({
    version:"v4",action:"read",expires:expiresAt,
    responseDisposition:'attachment; filename="'+d.name+'"',
@@ -77,6 +82,6 @@ function makeDeliveryAssets({bucket, mode, allowSandboxZip=false, legacyBreakThe
   });
   return {url,expiresAt};
  }
- return {inspect,openSandbox,signProduction};
+ return {inspect,openSandbox,signProduction,revalidate};
 }
 module.exports={makeDeliveryAssets,AssetUnavailable};
