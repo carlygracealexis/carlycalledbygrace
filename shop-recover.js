@@ -5,7 +5,7 @@
  const status=document.querySelector("#status"), download=document.querySelector("#download");
  const backup=document.querySelector("#backup"), receipt=document.querySelector("#receipt");
  const regex=/^([A-Z0-9]{10,32})\.([A-Za-z0-9_-]{43})$/;
- let active, busy=false;
+ let active, busy=false, downloading=false, saveURL, cleanupTimer;
  const fragment=location.hash.slice(1);
  if(fragment)history.replaceState(null,"",location.pathname+location.search);
  if(!regex.test(fragment)&&fragment)status.textContent="That recovery code is invalid.";
@@ -39,19 +39,52 @@
   }catch{}
   document.querySelector("#saved").hidden=!ul.children.length;
  }
- const target=document.createElement("iframe");target.hidden=true;target.name="ccbg-recovery-"+crypto.randomUUID();target.title="Private test download";document.body.append(target);
- function deliver(){
-  if(!active||Date.now()>=active.expiry){download.hidden=true;status.textContent="This download expired. Recover again for a new 15-minute download.";return;}
-  const f=document.createElement("form");f.method="POST";f.action=API+"/download";f.target=target.name;f.hidden=true;
-  for(const [name,value] of Object.entries({orderId:active.orderId,claim:active.claim,grantId:active.grantId})){const i=document.createElement("input");i.type="hidden";i.name=name;i.value=value;f.append(i);}
-  document.body.append(f);f.submit();f.remove();
+ const save=document.querySelector("#save-file");
+ function clearFile(){
+  if(saveURL)URL.revokeObjectURL(saveURL);
+  saveURL=undefined;save.removeAttribute("href");save.hidden=true;
+  clearTimeout(cleanupTimer);
  }
+ function expired(){
+  clearFile();download.hidden=true;
+  status.textContent="This download expired. Recover again for a new 15-minute download.";
+ }
+ async function deliver(){
+  if(downloading)return;
+  if(!active||Date.now()>=active.expiry){expired();return;}
+  const grant=active;
+  downloading=true;download.disabled=true;form.querySelector("button").disabled=true;
+  status.textContent="Retrieving your verified test file…";
+  clearFile();
+  try{
+   // A no-referrer HTML form navigation may send Origin: null. Explicit
+   // CORS fetch preserves the site's Origin and lets us report actual errors.
+   const res=await fetch(API+"/download",{method:"POST",mode:"cors",redirect:"error",credentials:"omit",cache:"no-store",
+     headers:{"Content-Type":"application/json"},body:JSON.stringify({orderId:grant.orderId,claim:grant.claim,grantId:grant.grantId})});
+   if(res.status===410){expired();return;}
+   if(!res.ok)throw Error("Download unavailable");
+   const type=(res.headers.get("Content-Type")||"").split(";")[0].toLowerCase();
+   if(!["audio/wav","application/zip"].includes(type))throw Error("Unexpected file type");
+   const blob=await res.blob();
+   if(blob.size<1||blob.size>1048576||active!==grant||Date.now()>=grant.expiry){expired();return;}
+   const ext=type==="application/zip"?"zip":"wav";
+   const title=String(grant.title||"CCBG").replace(/[^a-z0-9 -]/gi,"").slice(0,100).trim()||"CCBG";
+   saveURL=URL.createObjectURL(blob);
+   save.href=saveURL;save.download=title+" - Sandbox Download Test."+ext;save.hidden=false;
+   cleanupTimer=setTimeout(expired,Math.max(0,grant.expiry-Date.now()));
+   status.textContent="Original Sandbox payment verified. Test file ready ("+Math.ceil(blob.size/1024)+" KB). If it does not save automatically, click Save test file below.";
+   save.click();
+  }catch{
+   status.textContent="The test file could not be downloaded. Click Download test file again to retry. No new payment was made.";
+  }finally{downloading=false;download.disabled=false;form.querySelector("button").disabled=false;}
+ }
+ save.addEventListener("click",e=>{if(!active||Date.now()>=active.expiry||!saveURL){e.preventDefault();expired();}});
  download.addEventListener("click",deliver);
  form.addEventListener("submit",async e=>{
-  e.preventDefault();if(busy)return;
+  e.preventDefault();if(busy||downloading)return;
   const match=regex.exec(code.value.trim());if(!match){status.textContent="Enter a valid private recovery code.";return;}
   const [,orderId,recoverySecret]=match;
-  busy=true;download.hidden=true;active=null;form.querySelector("button").disabled=true;
+  busy=true;download.hidden=true;clearFile();active=null;form.querySelector("button").disabled=true;
   status.textContent="Checking the original Sandbox payment…";
   try{
    // If checkout was interrupted, only the original browser has the initial
@@ -66,9 +99,9 @@
    const claim=newClaim(),grantId=crypto.randomUUID();
    const r=await post("/recover",{orderId,recoverySecret,claim,grantId});
    if(r.mode!=="sandbox"||r.status!=="COMPLETED"||!Number.isFinite(r.expiresAt)||r.expiresAt<=Date.now())throw Error("Unavailable");
-   active={orderId,claim,grantId,expiry:r.expiresAt};
+   active={orderId,claim,grantId,expiry:r.expiresAt,title:r.title};
    status.textContent="Original Sandbox payment verified. Downloading your test file; the new download expires in 15 minutes.";
-   showReceipt(match[0]);download.hidden=false;deliver();
+   showReceipt(match[0]);download.hidden=false;await deliver();
   }catch{status.textContent="Recovery unavailable. Check the private code and that the original test payment completed. No new payment was made.";}
   finally{busy=false;form.querySelector("button").disabled=false;}
  });
