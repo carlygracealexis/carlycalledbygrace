@@ -14,13 +14,15 @@ function fixture(enable,statusCode=200){
    addEventListener(_type,fn){this.click=fn;},after(x){this.afterElement=x;},
    submit(){downloads.push({action:this.action,method:this.method,fields:Object.fromEntries(this.children.map(x=>[x.name,x.value]))});}};
  }
- const window={},root=node("article"),status=node("p");
- const env={window,crypto:webcrypto,btoa,URL,Date,document:{createElement:node},
+ const window={location:{search:enable?"?shopTest="+(enable===2?2:1):""}},root=node("article"),status=node("p");
+ const store=new Map();
+ const localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+ const env={window,localStorage,crypto:webcrypto,btoa,URL,URLSearchParams,Date,document:{createElement:node},
   fetch:async(url,opts)=>{requests.push({url,opts,payload:JSON.parse(opts.body)});
    return url.endsWith("/create")?{ok:true,json:async()=>({orderId:ORDER})}
     :{ok:statusCode===200,json:async()=>({status:"COMPLETED",mode:"sandbox",expiresAt:Date.now()+900000})};}};
- vm.runInNewContext(enable?src.replace("ENABLE_SANDBOX_DELIVERY=false","ENABLE_SANDBOX_DELIVERY=true"):src,env);
- return {api:window.CCBG_MUSIC_DELIVERY(root,status),requests,downloads,status};
+ vm.runInNewContext(src,env);
+ return {api:window.CCBG_MUSIC_DELIVERY(root,status),requests,downloads,status,store};
 }
 test("production homepage delivery flag is off by default",()=>{
  const x=fixture(false);assert.equal(x.api,null);assert.equal(x.requests.length,0);
@@ -42,4 +44,19 @@ test("browser does not download on failed server verification",async()=>{
  const x=fixture(true,409);await x.api.create("CCBG-MUS-0001");await x.api.approve({orderID:ORDER});
  assert.equal(x.downloads.length,0);
  assert.match(x.status.textContent,/verification couldn’t finish/);
+});
+
+
+test("new pilot persists the distinct recovery credential before approval, and removes the paid initial claim",async()=>{
+ const x=fixture(2);await x.api.create("CCBG-MUS-0001");
+ const p=x.requests[0].payload;
+ assert.match(p.recoverySecret,/^[A-Za-z0-9_-]{43}$/);
+ assert.notEqual(p.claim,p.recoverySecret);
+ let row=JSON.parse(x.store.get("ccbg-shop-sandbox-receipts-v1"))[ORDER];
+ assert.equal(row.recoverySecret,p.recoverySecret);assert.equal(row.claim,p.claim);
+ await x.api.approve({orderID:ORDER});
+ assert.equal(x.requests[1].payload.recoverySecret,p.recoverySecret);
+ assert.equal(x.downloads[0].fields.claim,p.claim);
+ row=JSON.parse(x.store.get("ccbg-shop-sandbox-receipts-v1"))[ORDER];
+ assert.equal(row.paid,true);assert.equal(row.claim,undefined);
 });

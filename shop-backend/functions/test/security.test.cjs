@@ -21,6 +21,7 @@ function st(products){
    return {id:ORDER};
   },
   get:async()=>structuredClone(order),
+  getCapture:async()=>structuredClone(order.purchase_units[0].payments?.captures[0]),
   capture:async(_id,key)=>{observed.captureCalls++;observed.captureKey=key;paid();}
  };
  const state={get:async(kind,id)=>map.get(kind+"/"+id)||null,putOnce:async(kind,id,value)=>{
@@ -122,12 +123,12 @@ test("a second catalog entry supplies the price to both player and PayPal, using
  const {readFileSync}=require("node:fs");
  const {resolve}=require("node:path");
  const {script}=require("../public-catalog.cjs");
- const next="CCBG-MUS-0002";
- const catalog={...require("../products.json"),[next]:{title:"Synthetic second product",artist:"Test artist",priceCents:349,currency:"USD",preview:"./audio/synthetic-preview.mp3",privateObject:"private-music/never-export.mp3"}};
+ const next="CCBG-MUS-0099";
+ const catalog={...require("../products.json"),[next]:{title:"Synthetic second product",artist:"Test artist",priceCents:349,currency:"USD",preview:"./audio/synthetic-preview.mp3"}};
  const window={}; const output=script(catalog);
  assert.doesNotMatch(output,/private-music|privateObject/);
- runInNewContext(output,{window});
- runInNewContext(readFileSync(resolve(__dirname,"../../../gothic-ipod-tracks.js"),"utf8"),{window});
+ runInNewContext(output,{window,URLSearchParams});
+ runInNewContext(readFileSync(resolve(__dirname,"../../../gothic-ipod-tracks.js"),"utf8"),{window,URLSearchParams});
  assert.equal(window.CCBG_IPOD_TRACKS.length,13);
  assert.equal(window.CCBG_IPOD_TRACKS.find(track=>track.sku===next)?.priceCents,349);
  assert.equal(window.CCBG_IPOD_TRACKS.find(track=>track.sku===SKU)?.priceCents,199);
@@ -138,4 +139,60 @@ test("a second catalog entry supplies the price to both player and PayPal, using
  x.approve();await x.shop.capture(valid);
  assert.match((await x.shop.download(valid)).name,/^Synthetic second product/);
  assert.deepEqual(x.observed.asset,["private-shop-test/shared/download-test.wav","1234"]);
+});
+
+const recoverySecret=randomBytes(32).toString("base64url");
+const recoveryReq=()=>({orderId:ORDER,recoverySecret,grantId:randomUUID(),claim:randomBytes(32).toString("base64url")});
+test("recovery requires distinct secret, paid receipt, fresh 15 minute grant and never charges again",async()=>{
+ const x=st();await x.shop.create({...req(),recoverySecret});
+ const r=recoveryReq();
+ await assert.rejects(x.shop.recover(r),e=>[403,409].includes(e.status));
+ x.approve();
+ await assert.rejects(x.shop.capture(valid),{status:403});
+ await x.shop.capture({...valid,recoverySecret});
+ x.advance(900000);
+ await assert.rejects(x.shop.download(valid),{status:410});
+ await assert.rejects(x.shop.recover({...r,recoverySecret:CLAIM}),{status:403});
+ await assert.rejects(x.shop.recover({...r,claim:recoverySecret}),{status:403});
+ await assert.rejects(x.shop.recover({...r,claim:CLAIM}),{status:403});
+ const renewed=await x.shop.recover(r);
+ assert.equal(renewed.status,"COMPLETED");
+ assert.equal(x.observed.captureCalls,1);
+ assert.equal((await x.shop.recover(r)).expiresAt,renewed.expiresAt);
+ await assert.rejects(x.shop.download({...r,claim:CLAIM}),{status:403});
+ assert.equal((await x.shop.download(r)).size,64);
+ assert.ok(!JSON.stringify([...x.map]).includes(recoverySecret));
+ x.advance(900000);
+ await assert.rejects(x.shop.download(r),{status:410});
+ await assert.rejects(x.shop.recover(r),{status:410});
+ const fresh=recoveryReq();await x.shop.recover(fresh);
+ assert.equal((await x.shop.download(fresh)).size,64);
+ assert.equal(x.observed.captureCalls,1);
+});
+test("refunded, pending or mismatched capture cannot renew a purchase",async()=>{
+ const x=st();await x.shop.create({...req(),recoverySecret});x.approve();await x.shop.capture({...valid,recoverySecret});
+ for(const state of ["REFUNDED","PARTIALLY_REFUNDED","PENDING","DECLINED"]){
+  x.getOrder().purchase_units[0].payments.captures[0].status=state;
+  await assert.rejects(x.shop.recover(recoveryReq()),e=>[403,409].includes(e.status));
+ }
+});
+test("recovery repairs missing local receipt only if PayPal already completed capture",async()=>{
+ const x=st();await x.shop.create({...req(),recoverySecret});x.paid();
+ assert.equal((await x.shop.recover(recoveryReq())).status,"COMPLETED");assert.equal(x.observed.captureCalls,0);
+});
+test("the recovery secret cannot match the initial download claim",async()=>{
+ const x=st();await assert.rejects(x.shop.create({...req(),recoverySecret:CLAIM}),{status:400});
+});
+
+test("Sandbox collection uses a ZIP fixture and cannot reach any real master",async()=>{
+ const sku="CCBG-MUS-0098",catalog={...require("../products.json"),[sku]:{title:"Test Collection",artist:"Test",priceCents:599,currency:"USD",kind:"collection",tracks:[SKU,"CCBG-MUS-0002"],preview:"./audio/synthetic-collection-preview.mp3",sandboxOnly:true}};
+ const x=st(catalog);
+ x.assets.metadata=async path=>({generation:"1234",size:64,contentType:path.endsWith(".zip")?"application/zip":"audio/wav",hasPublicToken:false});
+ await x.shop.create({...req(),sku,recoverySecret});
+ x.approve();await x.shop.capture({...valid,recoverySecret});
+ const d=await x.shop.download(valid);
+ assert.equal(d.contentType,"application/zip");assert.match(d.name,/\.zip$/);
+ assert.deepEqual(x.observed.asset,["private-shop-test/shared/download-test.zip","1234"]);
+ x.advance(900000);const r=recoveryReq();await x.shop.recover(r);
+ assert.equal((await x.shop.download(r)).contentType,"application/zip");
 });

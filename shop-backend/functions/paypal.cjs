@@ -27,7 +27,14 @@ function paypalSandbox(clientId,secret,{fetcher=fetch,now=Date.now}={}){
     if(!res.ok)throw new ShopError(res.status===422||res.status===409?409:503,"PAYPAL_ORDER_UNAVAILABLE");
     return res.json();
   }
-  return {create:(p,r)=>orders("","POST",p,r),get:id=>orders("/"+encodeURIComponent(id),"GET"),
+  async function getCapture(id){
+    const r=await request("/v2/payments/captures/"+encodeURIComponent(id),{
+      method:"GET",headers:{Authorization:"Bearer "+await access(),Accept:"application/json"}
+    });
+    if(!r.ok)throw new ShopError(503,"PAYPAL_CAPTURE_UNAVAILABLE");
+    return r.json();
+  }
+  return {getCapture,create:(p,r)=>orders("","POST",p,r),get:id=>orders("/"+encodeURIComponent(id),"GET"),
     capture:(id,r)=>orders("/"+encodeURIComponent(id)+"/capture","POST",{},r)};
 }
 module.exports={paypalSandbox,SANDBOX};

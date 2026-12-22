@@ -16,7 +16,7 @@ function makeHandler(shop,{clock=Date.now,limit=45}={}){
     res.set("Access-Control-Allow-Headers","Content-Type");
     res.set("Access-Control-Allow-Methods","POST, OPTIONS");
     const route=req.path.replace(/\/$/,"");
-    if(!["/create","/capture","/download"].includes(route))return res.status(404).json({error:"NOT_FOUND"});
+    if(!["/create","/capture","/recover","/download"].includes(route))return res.status(404).json({error:"NOT_FOUND"});
     if(req.method==="OPTIONS")return res.status(204).end();
     if(req.method!=="POST")return res.status(405).json({error:"METHOD_NOT_ALLOWED"});
     if(req.rawBody?.length>2048||Number(req.get("Content-Length"))>2048)
@@ -34,8 +34,9 @@ function makeHandler(shop,{clock=Date.now,limit=45}={}){
     try{
       if(route==="/create")return res.json(await shop.create(body));
       if(route==="/capture")return res.json(await shop.capture(body));
+      if(route==="/recover")return res.json(await shop.recover(body));
       const d=await shop.download(body);
-      res.set("Content-Type","audio/wav");
+      res.set("Content-Type",d.contentType==="application/zip"?"application/zip":"audio/wav");
       res.set("Content-Disposition",'attachment; filename="'+d.name+'"');
       res.set("Content-Length",String(d.size));
       await pipeline(d.stream,res);

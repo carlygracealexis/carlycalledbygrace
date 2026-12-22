@@ -2,7 +2,8 @@
 const {onRequest}=require("firebase-functions/v2/https");
 const {defineSecret}=require("firebase-functions/params");
 const {Storage}=require("@google-cloud/storage");
-const {makeShop,ShopError}=require("./checkout.cjs");
+const {makeShop,ShopError,verifyCapture}=require("./checkout.cjs");
+const {makeConfirmation}=require("./confirmation-email.cjs");
 const {paypalSandbox}=require("./paypal.cjs");
 const {makeHandler}=require("./http.cjs");
 const PROJECT="ccbg-digital-shop";
@@ -34,7 +35,7 @@ const state={
   }
 };
 function assetPath(path){
-  if(path!=="private-shop-test/shared/download-test.wav")throw new ShopError(403,"DOWNLOAD_NOT_AUTHORIZED");
+  if(!["private-shop-test/shared/download-test.wav","private-shop-test/shared/download-test.zip"].includes(path))throw new ShopError(403,"DOWNLOAD_NOT_AUTHORIZED");
   return path;
 }
 const assets={
@@ -54,6 +55,12 @@ exports.shopSandbox=onRequest({
 },(req,res)=>{
   const active=process.env.GCLOUD_PROJECT||process.env.GOOGLE_CLOUD_PROJECT;
   if(active!==PROJECT)return res.status(503).json({error:"PROJECT_NOT_ENABLED"});
-  if(!handler)handler=makeHandler(makeShop({paypal:paypalSandbox(SANDBOX_CLIENT_ID,apiSecret.value()),state,assets}));
+  if(!handler){
+    const paypal=paypalSandbox(SANDBOX_CLIENT_ID,apiSecret.value());
+    // Sender remains off until owner authorizes the sender domain, secure key
+    // and one explicit Sandbox inbox. No missing email secret is bound.
+    const confirmEmail=makeConfirmation({state,paypal,verifyCapture,enabled:false,mode:"sandbox"});
+    handler=makeHandler(makeShop({paypal,state,assets,confirmEmail}));
+  }
   return handler(req,res);
 });

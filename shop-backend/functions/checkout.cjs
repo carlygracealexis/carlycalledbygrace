@@ -22,14 +22,19 @@ function verifiedClaim(raw, expected){
   return validClaim(raw)&&typeof expected==="string"&&/^[a-f0-9]{64}$/.test(expected)&&
     timingSafeEqual(Buffer.from(hash(raw),"hex"),Buffer.from(expected,"hex"));
 }
-const TEST_ASSET="private-shop-test/shared/download-test.wav";
+const TEST_ASSET="private-shop-test/shared/download-test.wav", TEST_ZIP="private-shop-test/shared/download-test.zip";
 function productFor(sku,catalog){
   if(!validSKU(sku)||!Object.hasOwn(catalog,sku))fail(404,"PRODUCT_UNAVAILABLE");
   const p=catalog[sku];
   if(!Number.isSafeInteger(p.priceCents)||p.priceCents<1||p.currency!=="USD")fail(503,"PRODUCT_UNAVAILABLE");
   // Never authorize a real /private-music object with a simulated payment.
+  const kind=p.kind||"track";
+  if(!["track","collection"].includes(kind)||
+    (kind==="collection"&&(!Array.isArray(p.tracks)||p.tracks.length<2||new Set(p.tracks).size!==p.tracks.length||
+      p.tracks.some(member=>!validSKU(member)||!Object.hasOwn(catalog,member)||catalog[member].kind==="collection"))))
+    fail(503,"PRODUCT_UNAVAILABLE");
   return {sku,title:p.title,artist:p.artist,currency:p.currency,value:(p.priceCents/100).toFixed(2),
-    asset:TEST_ASSET};
+    kind,asset:kind==="collection"?TEST_ZIP:TEST_ASSET};
 }
 function orderPayload(p, ref){
   return {
@@ -61,23 +66,26 @@ function verifyCapture(order,saved){
     fail(502,"PAYMENT_NOT_VERIFIED");
   return c[0].id;
 }
-function makeShop({paypal,state,assets,now=Date.now,products=catalog}){
-  async function create({sku,attempt,claim}){
+function makeShop({paypal,state,assets,now=Date.now,products=catalog,confirmEmail=async()=>"disabled"}){
+  async function create({sku,attempt,claim,recoverySecret}){
     if(!validClaim(claim)||typeof attempt!=="string"||!UUID.test(attempt))fail(400,"INVALID_REQUEST");
+    if(recoverySecret!==undefined&&(!validClaim(recoverySecret)||recoverySecret===claim))fail(400,"INVALID_REQUEST");
     const p=productFor(sku,products),claimHash=hash(claim);
+    const recoveryHash=recoverySecret===undefined?null:hash(recoverySecret);
     const asset=await assets.metadata(p.asset);
-    if(!asset?.generation||asset.contentType!=="audio/wav"||!Number.isSafeInteger(asset.size)||asset.size<1||asset.size>1048576||asset.hasPublicToken)
+    if(!asset?.generation||asset.contentType!==(p.kind==="collection"?"application/zip":"audio/wav")||!Number.isSafeInteger(asset.size)||asset.size<1||asset.size>1048576||asset.hasPublicToken)
       fail(503,"TEST_FILE_UNAVAILABLE");
-    const ref=hash(attempt+":"+claimHash+":"+sku).slice(0,32);
+    const ref=hash(attempt+":"+claimHash+":"+sku+(recoveryHash?":"+recoveryHash:"")).slice(0,32);
     const made=await paypal.create(orderPayload(p,ref),"new-"+ref);
     if(!validOrder(made?.id))fail(502,"PAYMENT_UNAVAILABLE");
     const fresh=await paypal.get(made.id);
     const merchant=fresh.purchase_units?.[0]?.payee?.merchant_id;
-    const saved={...p,ref,merchant,orderId:made.id,claimHash,generation:asset.generation,size:asset.size,createdAt:now()};
+    const saved={...p,ref,merchant,orderId:made.id,claimHash,recoveryHash,generation:asset.generation,size:asset.size,createdAt:now()};
     verifyOrder(fresh,saved);
     const stored=await state.putOnce("orders",saved.orderId,saved);
     if(!verifiedClaim(claim,stored.claimHash)||stored.sku!==saved.sku||stored.ref!==ref||
-      stored.currency!==saved.currency||stored.value!==saved.value||stored.merchant!==saved.merchant)
+      stored.currency!==saved.currency||stored.value!==saved.value||stored.merchant!==saved.merchant||
+      (stored.recoveryHash||null)!==recoveryHash)
       fail(409,"ORDER_CONFLICT");
     return {orderId:stored.orderId};
   }
@@ -87,8 +95,9 @@ function makeShop({paypal,state,assets,now=Date.now,products=catalog}){
     if(!saved||!verifiedClaim(claim,saved.claimHash))fail(403,"DOWNLOAD_NOT_AUTHORIZED");
     return saved;
   }
-  async function capture({orderId,claim}){
+  async function capture({orderId,claim,recoverySecret}){
     const saved=await owned(orderId,claim);
+    if(saved.recoveryHash&&!verifiedClaim(recoverySecret,saved.recoveryHash))fail(403,"DOWNLOAD_NOT_AUTHORIZED");
     let paid=await state.get("paid",orderId);
     if(!paid){
       if(now()-saved.createdAt>CHECKOUT_WINDOW)fail(410,"CHECKOUT_EXPIRED");
@@ -107,17 +116,67 @@ function makeShop({paypal,state,assets,now=Date.now,products=catalog}){
       if(paid.captureId!==captureId)fail(502,"PAYMENT_NOT_VERIFIED");
     }
     if(!Number.isFinite(paid.expiresAt)||paid.expiresAt<=now())fail(410,"DOWNLOAD_EXPIRED");
-    return {status:"COMPLETED",expiresAt:paid.expiresAt,mode:"sandbox"};
+    const email=saved.recoveryHash?await confirmEmail({saved,paid,recoverySecret}).catch(()=>"retry"):"disabled";
+    return {status:"COMPLETED",expiresAt:paid.expiresAt,mode:"sandbox",email};
   }
-  async function download({orderId,claim}){
-    const saved=await owned(orderId,claim);
-    const paid=await state.get("paid",orderId);
-    if(!paid||!validOrder(paid.captureId))fail(403,"DOWNLOAD_NOT_AUTHORIZED");
-    if(!Number.isFinite(paid.expiresAt)||paid.expiresAt<=now())fail(410,"DOWNLOAD_EXPIRED");
-    if(saved.asset!==TEST_ASSET)fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+  async function recover({orderId,recoverySecret,grantId,claim}){
+    if(!validOrder(orderId)||!validClaim(recoverySecret)||!validClaim(claim)||
+      recoverySecret===claim||typeof grantId!=="string"||!UUID.test(grantId))
+      fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    const saved=await state.get("orders",orderId);
+    if(!saved||!verifiedClaim(recoverySecret,saved.recoveryHash)||verifiedClaim(claim,saved.claimHash))
+      fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    let paid=await state.get("paid",orderId);
+    // An expired initial download is deliberately not reusable. A recovered
+    // grant is independent and requires the entitlement secret and a fresh
+    // check of the exact completed capture (including any later refund).
+    const order=await paypal.get(orderId);
+    const captureId=verifyCapture(order,saved);
+    if(paid&&captureId!==paid.captureId)fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    const capture=await paypal.getCapture(captureId);
+    if(capture?.id!==captureId||capture.status!=="COMPLETED"||!matched(capture.amount,saved)||
+      (capture.supplementary_data?.related_ids?.order_id&&capture.supplementary_data.related_ids.order_id!==orderId))
+      fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    // If PayPal completed capture before durable receipt write failed, recover
+    // the entitlement from PayPal directly. Never capture an approved order here.
+    if(!paid){
+      const verifiedAt=now();
+      paid=await state.putOnce("paid",orderId,{captureId,verifiedAt,expiresAt:verifiedAt+WINDOW});
+      if(paid.captureId!==captureId)fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    }
+    const id=orderId+"-"+grantId;
+    const grant=await state.putOnce("recoveries",id,{orderId,captureId,claimHash:hash(claim),expiresAt:now()+WINDOW});
+    if(grant.orderId!==orderId||grant.captureId!==captureId||!verifiedClaim(claim,grant.claimHash))
+      fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    if(!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now())fail(410,"DOWNLOAD_EXPIRED");
+    const email=await confirmEmail({saved,paid,recoverySecret}).catch(()=>"retry");
+    return {mode:"sandbox",status:"COMPLETED",expiresAt:grant.expiresAt,title:saved.title,email};
+  }
+  async function download({orderId,claim,grantId}){
+    let saved, entitlement;
+    if(grantId!==undefined){
+      if(!validOrder(orderId)||!validClaim(claim)||typeof grantId!=="string"||!UUID.test(grantId))
+        fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+      const grant=await state.get("recoveries",orderId+"-"+grantId);
+      if(!grant||grant.orderId!==orderId||!verifiedClaim(claim,grant.claimHash))
+        fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+      saved=await state.get("orders",orderId);
+      const paid=await state.get("paid",orderId);
+      if(!saved||!paid||grant.captureId!==paid.captureId)fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+      entitlement=grant;
+    }else{
+      saved=await owned(orderId,claim);
+      entitlement=await state.get("paid",orderId);
+    }
+    if(!entitlement||!validOrder(entitlement.captureId))fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    if(!Number.isFinite(entitlement.expiresAt)||entitlement.expiresAt<=now())fail(410,"DOWNLOAD_EXPIRED");
+    const collection=saved.kind==="collection";
+    if(saved.asset!==(collection?TEST_ZIP:TEST_ASSET))fail(403,"DOWNLOAD_NOT_AUTHORIZED");
+    const ext=collection?"zip":"wav";
     return {stream:assets.open(saved.asset,saved.generation),size:saved.size,
-      name:saved.title.replace(/[^a-z0-9 -]/gi,"")+" - Sandbox Download Test.wav"};
+      contentType:collection?"application/zip":"audio/wav",
+      name:saved.title.replace(/[^a-z0-9 -]/gi,"")+" - Sandbox Download Test."+ext};
   }
-  return {create,capture,download};
+  return {create,capture,recover,download};
 }
 module.exports={makeShop,orderPayload,verifyOrder,verifyCapture,ShopError,randomUUID};

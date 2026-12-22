@@ -1,7 +1,10 @@
 (() => {
  "use strict";
  // Leave off until secure Sandbox backend deployment and acceptance checks.
- const ENABLE_SANDBOX_DELIVERY=false;
+ const mode = new URLSearchParams(window.location.search).get("shopTest");
+ const ENABLE_SANDBOX_DELIVERY = mode === "1" || mode === "2";
+ const RECOVERY = mode === "2";
+ const STORE="ccbg-shop-sandbox-receipts-v1";
  const API="https://us-central1-ccbg-digital-shop.cloudfunctions.net/shopSandbox";
  function newClaim(){
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
@@ -16,12 +19,26 @@
  window.CCBG_MUSIC_DELIVERY=(root,status)=>{
   if(!ENABLE_SANDBOX_DELIVERY)return null;
   let active,busy=false,expiry=0;
+  function remember(receipt){
+   const prior=JSON.parse(localStorage.getItem(STORE)||"{}");
+   prior[receipt.orderId]=receipt;
+   localStorage.setItem(STORE,JSON.stringify(prior));
+  }
+  const recoveryLink=document.createElement("a");
+  if(RECOVERY){
+   recoveryLink.href="./shop-recover.html?shopTest=1";
+   recoveryLink.className="ipod-buy";
+   recoveryLink.textContent="Recover a previous test purchase";
+   recoveryLink.rel="noreferrer";
+   root.append(recoveryLink);
+  }
   const button=document.createElement("button");
   button.type="button";
   button.textContent="Download test file again";
   button.className="ipod-buy";
   button.hidden=true;
   status.after(button);
+  if(RECOVERY)button.after(recoveryLink);
   const target=document.createElement("iframe");
   target.name="ccbg-test-download-"+crypto.randomUUID();
   target.title="Sandbox delivery";
@@ -50,10 +67,15 @@
    button.hidden=true;
    status.textContent="Verifying the Sandbox payment…";
    try{
-    const r=await post("/capture",{orderId:active.orderId,claim:active.claim});
+    const r=await post("/capture",{orderId:active.orderId,claim:active.claim,...(RECOVERY?{recoverySecret:active.recoverySecret}:{})});
     if(r.status!=="COMPLETED"||r.mode!=="sandbox"||!Number.isFinite(r.expiresAt)||r.expiresAt<=Date.now())
      throw Error("Unverified payment");
     expiry=r.expiresAt;
+    if(RECOVERY){
+     try{remember({...active,paid:true,claim:undefined});}catch{}
+     recoveryLink.href="./shop-recover.html?shopTest=1#"+active.orderId+"."+active.recoverySecret;
+     recoveryLink.textContent="Save or recover this test purchase";
+    }
     status.textContent="Sandbox payment verified. Your test file downloads automatically and is available for up to 15 minutes. No song or real payment.";
     button.textContent="Download test file again";
     button.hidden=false;
@@ -69,10 +91,16 @@
    async create(sku){
     if(busy)throw Error("Verification already running");
     active=null;expiry=0;button.hidden=true;
-    const claim=newClaim(),attempt=crypto.randomUUID();
-    const r=await post("/create",{sku,attempt,claim});
+    const claim=newClaim(),attempt=crypto.randomUUID(),recoverySecret=RECOVERY?newClaim():undefined;
+    if(RECOVERY){
+     // Do not start a payable order if the browser cannot retain its recovery receipt.
+     const probe=STORE+"-probe";
+     localStorage.setItem(probe,"1");localStorage.removeItem(probe);
+    }
+    const r=await post("/create",{sku,attempt,claim,...(RECOVERY?{recoverySecret}:{})});
     if(typeof r.orderId!=="string"||!/^([A-Z0-9]{10,32})$/.test(r.orderId))throw Error("Sandbox order unavailable");
-    active={orderId:r.orderId,claim};
+    active={orderId:r.orderId,claim,sku,...(RECOVERY?{recoverySecret}: {})};
+    if(RECOVERY)remember(active);
     return active.orderId;
    },
    approve(data){
@@ -82,3 +110,4 @@
   };
  };
 })();
+
