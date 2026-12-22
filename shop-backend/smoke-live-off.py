@@ -114,7 +114,26 @@ def verify(root,client_js):
     wait=max(0,max(deadline for _,deadline in shorts)/1000-time.time()+3)
     time.sleep(wait)
     stage("short-expired-denial")
-    for url,_ in shorts:assert_denied(url,headers={"Range":"bytes=0-0"})
+    # GCS XML API documents expired signed tokens as HTTP 400 ExpiredToken.
+    # Accept the documented expiry denial only for the identical URL that was
+    # successfully read before its signed expiry. An HTTP 2xx must fail.
+    for url,deadline in shorts:
+        assert time.time()*1000>=deadline
+        try:
+            with request(url,headers={"Range":"bytes=0-0"}) as response:
+                HTTP=response.status
+                raise AssertionError("EXPIRED_URL_STILL_READABLE")
+        except urllib.error.HTTPError as error:
+            HTTP=error.code
+            with error:
+                if HTTP==400:
+                    import xml.etree.ElementTree as ET
+                    raw=error.read(8193)
+                    assert len(raw)<=8192
+                    root=ET.fromstring(raw)
+                    assert root.tag=="Error" and (root.findtext("Code")=="ExpiredToken" or "expired" in (root.findtext("Message") or "").lower())
+                else:
+                    assert HTTP in (401,403)
     print("PASS: private IAM, anonymous denial, exact generation, signed MP3/ZIP hashes, expired URL denial, actual browser validator.")
     # Private verification proof contains checksums only, no URLs, IDs, or buyer data.
     (root/"smoke-passed.json").write_text(json.dumps({"version":"ccbg-off-v1","verified":True,"manifest":manifest}))
