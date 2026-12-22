@@ -37,4 +37,4 @@ if ! gcloud secrets versions list "$SECRET" --project "$PROJECT" --filter='state
  firebase functions:secrets:set "$SECRET" --config firebase.shop.json --project "$PROJECT"
 fi
 gcloud secrets add-iam-policy-binding "$SECRET" --project "$PROJECT" --member="serviceAccount:$ACCOUNT" --role=roles/secretmanager.secretAccessor
-firebase deploy --config firebase.shop.json --project "$PROJECT" --only functions:shopSandbox
+firebase deploy --config firebase.shop.json --project "$PROJECT" --only functions:digital-shop
